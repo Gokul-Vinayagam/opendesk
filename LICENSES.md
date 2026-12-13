@@ -16,3 +16,5 @@
 Packages in the lockfile can include transitive dependencies; their license texts remain in installed packages. Review dependency licenses when adding new phases.
 
 Fixture generator only: `pypdf` (BSD-3-Clause) and `reportlab` (BSD-style). Generated fixture content is original OpenDesk work under MIT.
+
+PDF security and stream optimization use `@arshad-shah/qpdf-wasm` 0.1.0 (MIT wrapper, qpdf Apache-2.0). Its distribution includes zlib and libjpeg-turbo under their permissive notices. This software is based in part on the work of the Independent JPEG Group. The build copies the wrapper license and complete bundled notices into `qpdf-LICENSE.txt` and `qpdf-THIRD_PARTY_LICENSES.txt` beside the app.

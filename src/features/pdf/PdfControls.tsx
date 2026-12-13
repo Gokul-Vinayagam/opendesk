@@ -21,6 +21,7 @@ interface Props {
   selected: number;
   zoom: number;
   busy: boolean;
+  disabled: boolean;
   error: string;
   query: string;
   searching: boolean;
@@ -42,7 +43,7 @@ interface Props {
   onCancelOperation: () => void;
 }
 export default function PdfControls(props: Props) {
-  const p = props;
+  const p = { ...props, busy: props.busy || props.disabled };
   const mergeInput = useRef<HTMLInputElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const closeAfter = (action: () => void) => {
@@ -144,7 +145,7 @@ export default function PdfControls(props: Props) {
           </button>
         )}
       </div>
-      {p.busy && (
+      {props.busy && (
         <div className="pdf-progress" role="status">
           <LoaderCircle size={17} /> Processing PDF… <progress aria-label="Processing PDF" />
           <button onClick={p.onCancelOperation}>Cancel</button>

@@ -1,9 +1,12 @@
+import type { Studio } from './useStudio';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PageRef } from './operations';
 import PdfPage from './PdfPage';
 export default function PdfLayout({
   pdf,
+  studio,
+  busy,
   pages,
   selected,
   zoom,
@@ -15,6 +18,8 @@ export default function PdfLayout({
   onClickPage,
 }: {
   pdf: PDFDocumentProxy;
+  studio: Studio;
+  busy: boolean;
   pages: PageRef[];
   selected: number;
   zoom: number;
@@ -70,6 +75,8 @@ export default function PdfLayout({
           >
             <PdfPage
               pdf={pdf}
+              studio={studio}
+              busy={busy}
               pageNumber={page.index + 1}
               displayNumber={index + 1}
               rotation={page.rotation}

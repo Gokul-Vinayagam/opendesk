@@ -1,3 +1,6 @@
+import type { Studio } from './useStudio';
+import { studioBytes } from './studioClient';
+import { safeText } from './studioTypes';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { documentUrl } from '../../lib/documentUrl';
@@ -18,6 +21,7 @@ function download(buffer: ArrayBuffer, name: string) {
 }
 export function usePdfProcessing({
   file,
+  studio,
   pages,
   encrypted,
   onFile,
@@ -25,6 +29,7 @@ export function usePdfProcessing({
   onCopyNavigation,
 }: {
   file: StoredFile | undefined;
+  studio: Studio;
   pages: PageRef[];
   encrypted: boolean;
   onFile: (file: StoredFile) => void;
@@ -36,14 +41,22 @@ export function usePdfProcessing({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const process = async (action: PdfAction, payload?: File[] | SplitMode): Promise<boolean> => {
-    if (!file || busy) return false;
+    if (!file || busy || studio.sanitizing || studio.progress) return false;
+    if (
+      studio.marks.some(
+        (m) => !safeText(m.text) || (['text', 'note', 'stamp'].includes(m.kind) && !m.text.trim()),
+      )
+    ) {
+      setError('Fill in the text or delete empty marks. Use Latin characters for PDF text.');
+      return false;
+    }
     if (action === 'download' && encrypted) {
       download(await file.blob.arrayBuffer(), file.name);
       return true;
     }
     if (encrypted) {
       setError(
-        'This password-protected PDF can be viewed, but page editing is unavailable because the local PDF editor cannot decrypt it. The original is unchanged.',
+        'This password-protected PDF can be viewed, but direct editing is locked. Choose Security to save an unlocked copy. The original is unchanged.',
       );
       return false;
     }
@@ -52,11 +65,21 @@ export function usePdfProcessing({
     setBusy(true);
     setError('');
     try {
-      const [arranged] = await runPdfOperation(
+      const [base] = await runPdfOperation(
         await file.blob.arrayBuffer(),
         { kind: 'arrange', pages },
         controller.signal,
       );
+      const marks = studio.marks.map((mark) => ({
+        ...mark,
+        page: pages.findIndex((p) => p.index === mark.page),
+      }));
+      const arranged = studio.pending
+        ? await studioBytes(
+            { kind: 'edit', input: base, marks, values: studio.values },
+            controller.signal,
+          )
+        : base;
       if (action === 'merge' && Array.isArray(payload)) {
         const extras = await Promise.all(payload.map((item) => item.arrayBuffer()));
         const [merged] = await runPdfOperation(
@@ -104,7 +127,9 @@ export function usePdfProcessing({
       setError(
         /cancel/i.test(message)
           ? 'Operation cancelled.'
-          : /range|pages|positive|choose|select/i.test(message)
+          : /range|pages|positive|choose|select|^This PDF contains|^Could not process/i.test(
+                message,
+              )
             ? message
             : 'Could not finish this PDF operation. The source file is unchanged. Check that each PDF is valid and unprotected.',
       );
@@ -120,7 +145,7 @@ export function usePdfProcessing({
     error,
     rejectEncrypted: () =>
       setError(
-        'This password-protected PDF can be viewed, but page editing is unavailable because the local PDF editor cannot decrypt it. The original is unchanged.',
+        'This password-protected PDF can be viewed, but direct editing is locked. Choose Security to save an unlocked copy. The original is unchanged.',
       ),
     cancel: () => abort.current?.abort(),
   };

@@ -1,4 +1,4 @@
-import { degrees, PDFDocument } from 'pdf-lib';
+import { degrees, PDFDocument, PDFName } from 'pdf-lib';
 export interface PageRef {
   index: number;
   rotation: number;
@@ -47,6 +47,29 @@ export async function transformPdf(
   operation: Operation,
 ): Promise<Uint8Array[]> {
   const source = await PDFDocument.load(input);
+  const hasForm = (doc: PDFDocument) => {
+    const form = doc.catalog.getAcroForm();
+    return form && (form.dict.has(PDFName.of('XFA')) || form.getFields().length > 0);
+  };
+  const guardForm = (doc: PDFDocument) => {
+    if (hasForm(doc))
+      throw Error(
+        'This PDF contains form data. Use a flattened image copy before merging, splitting or removing pages.',
+      );
+  };
+  if (
+    operation.kind === 'arrange' &&
+    operation.pages.length === source.getPageCount() &&
+    operation.pages.every((p, i) => p.index === i)
+  ) {
+    if (operation.pages.every((p) => !p.rotation)) return [new Uint8Array(input)];
+    operation.pages.forEach(({ index, rotation }) => {
+      const page = source.getPage(index);
+      page.setRotation(degrees((page.getRotation().angle + rotation) % 360));
+    });
+    return [await source.save({ updateFieldAppearances: false })];
+  }
+  guardForm(source);
   const make = async (indices: number[], rotations?: number[]) => {
     const output = await PDFDocument.create();
     const copies = await output.copyPages(source, indices);
@@ -59,6 +82,7 @@ export async function transformPdf(
   if (operation.kind === 'merge') {
     for (const extra of operation.extras) {
       const document = await PDFDocument.load(extra);
+      guardForm(document);
       const copies = await source.copyPages(document, document.getPageIndices());
       copies.forEach((page) => source.addPage(page));
     }

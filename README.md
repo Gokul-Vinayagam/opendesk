@@ -1,6 +1,6 @@
 # OpenDesk
 
-A free, local-first workspace for files in your browser. Phase 1 is complete. The first PDF Studio slice is available. OCR, Writer, Sheets, Slides and converters remain planned.
+A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR, Writer, Sheets, Slides and converters remain planned.
 
 ![Desktop workspace](docs/screenshots/1440.png)
 
@@ -41,17 +41,25 @@ Open local PDFs with pdf.js in a Web Worker. Visible pages and thumbnails render
 
 Changes show an unsaved indicator. Leaving the editor offers Save, Discard, and Cancel. Save overwrites the local original with one undo version; Save copy creates a separate file. Select thumbnails with checkboxes or a long press, then extract selected pages. Split after a page, every N pages, or by custom ranges such as `1-3,5,8-10`. Merge several PDFs and arrange them before combining them.
 
-Password-protected PDFs can be viewed after a local password prompt. The current page editor cannot decrypt them, so page operations are unavailable and show a clear explanation. **Merging or rearranging pages currently drops bookmarks and interactive form fields** from the output. Download a backup before editing a PDF that depends on those features.
+### Editing and exporting
 
-Annotations, signatures, forms, security, compression, outline navigation and direct text/image edits are still on the Phase 2 roadmap. Search works on PDFs with a text layer; OCR for scans is Phase 3.
+Choose a page with its thumbnail. All editing stays in the browser. Save copy creates a separate IndexedDB file. Ordinary Save original keeps one undo version. The specialized export tools always create separate files. Open or download the result from the tool status. The source stays open.
+
+- **Markup** places highlights, underline, strikethrough, boxes, ellipses, lines, arrows, comments, text, stamps, images and freehand strokes. Drag to move, use the corner to resize, or adjust the position and size sliders. Select marks to edit or delete them before saving. Marks become permanent page artwork, so a saved comment is visible text rather than a popup. Markup does not remove underlying content. Text overlays use Helvetica with Latin text.
+- **Sign** draws, types or imports visual signatures and initials. Add the date separately. Remembering one signature stores its image locally until forgotten. These marks carry no digital certificate.
+- **Forms** edits supported standard AcroForm text fields, checkboxes, radio groups and single-choice dropdowns in a panel. Save and reopen to see the updated PDF appearance. XFA, certificate fields and complex scripts are unsupported. Structural page operations on interactive forms are refused to prevent losing values. Use an image copy if you explicitly want flattened pages. Rebuilding pages can drop bookmarks. Editing a certified document can invalidate its existing digital signature.
+- **Edit** replaces a unique whole text run on the selected page when it uses a supported standard Type 1 font with WinAnsi encoding, simple standalone Tj instructions and printable ASCII. Replacements must fit the original width. It can also replace one directly embedded image used once on that page. Complex streams, fragmented text, custom fonts and multiple images may be refused. Old objects may remain recoverable. Use Redact to remove sensitive material.
+- **Security** saves an AES-256 encrypted copy with distinct open and owner passwords. Print, copy and modification flags depend on the PDF reader. Passwords are not saved in the workspace. An opened protected PDF stays read-only. Use Security to save an unlocked copy using the supplied password. Store that unprotected copy carefully.
+- **Compress** offers lossless stream optimization and image-only JPEG presets at 144 or 90 dpi. The latter lose text selection, links, interactive fields and other nonvisual data. Compare both byte counts before choosing a copy. Small or already compressed documents may grow.
+- **Redact** uses normalized page rectangles. Mark every occurrence and inspect the edges, including repeated text elsewhere in the file. Optionally insert replacement pixels from text or an image. Save sanitized copy renders every page, overwrites the chosen pixels, checks their color and builds a fresh PDF solely from lossless PNG page images. No original PDF objects, searchable text, attachments, hidden layers, original metadata or form fields are copied. The result cannot hide information you left visible. The original remains unredacted. Verify the sanitized copy before sharing it. Invalid coordinates, failed renders, unsupported dynamic forms and oversized pages or image batches stop export. The current limits are 12 megapixels and 8,192 pixels per edge per page, and 96 MiB of encoded page images per batch.
 
 ## Supported formats now
 
-| Format         | Import and retain | Edit        | Download      |
-| -------------- | ----------------- | ----------- | ------------- |
-| TXT / MD / CSV | Yes               | Plain text  | Yes           |
-| PDF            | Yes               | Page tools  | Yes           |
-| Other files    | Yes               | Later phase | Original file |
+| Format         | Import and retain | Edit                                                      | Download      |
+| -------------- | ----------------- | --------------------------------------------------------- | ------------- |
+| TXT / MD / CSV | Yes               | Plain text                                                | Yes           |
+| PDF            | Yes               | Page tools, markup, forms and limited content replacement | Yes           |
+| Other files    | Yes               | Later phase                                               | Original file |
 
 No conversion is offered in Phase 1. A conversion matrix will be added when converters have verified outputs.
 
@@ -74,7 +82,7 @@ All file content stays in IndexedDB. The service worker caches app assets, inclu
 ## Roadmap
 
 1. **Phase 1 — complete:** project foundation, themes, responsive shell, local file manager, installable PWA, CI.
-2. **Phase 2 — in progress:** viewer and page operations are built; annotations, signatures, forms, security, compression and advanced editing remain. Direct content edits and true redaction require careful feasibility and security validation.
+2. **Phase 2:** PDF Studio includes page operations, annotations, visual signatures, form filling, security, compression, limited direct editing and raster redaction. More complex editing, form creation, outline navigation and comparison remain future work.
 3. OCR and camera scanning, searchable exports.
 4. Writer, DOCX import and export, original templates.
 5. Verified universal conversions with explicit supported-format matrix.
@@ -86,7 +94,7 @@ The roadmap distinguishes delivered work from intended features. Opening a 100-p
 
 ## Current validation
 
-The Phase 2 fixes pass local build, lint and seven unit tests. Browser checks pass on Chromium desktop/mobile (33), Firefox (16), and WebKit mobile (16): 65 passing tests, with three duplicate screenshot runs intentionally skipped. The screenshot sweep covers 360, 390, 768, 1024, 1440 and 1920 pixels. The E2E suite tests a production build through Vite preview, preventing development dependency optimization from reloading a page during an edit. Save-copy coverage reloads the stored copy and verifies its exported page count and rotation. GitHub CI run #4 passed all 65 E2E checks (Chromium 33, Firefox 16, WebKit 16), plus build, lint and seven unit tests. GitHub Pages is enabled; main run #5 successfully deployed commit `4e151ed`. Static entry pages now support HTTP 200 responses for Settings and Starred; document URLs use static entry pages with an ID query parameter.
+CI runs build, lint, unit tests and production-preview Playwright tests on Chromium desktop/mobile, Firefox and WebKit mobile. Studio tests reopen exported documents, inspect form data, check encryption and permissions, verify geometry and inspect sanitized PDF streams and pixels. The screenshot sweep covers 360, 390, 768, 1024, 1440 and 1920 pixels.
 
 File storage uses binary buffers for WebKit compatibility and reads older Blob records. Persistent-storage permission requests run after saving without blocking navigation or import while a browser prompt is pending.
 

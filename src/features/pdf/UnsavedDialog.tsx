@@ -5,7 +5,7 @@ export default function UnsavedDialog({
   onCancel,
   busy,
 }: {
-  onSave: () => void;
+  onSave?: () => void;
   onDiscard: () => void;
   onCancel: () => void;
   busy: boolean;
@@ -44,7 +44,11 @@ export default function UnsavedDialog({
         }}
       >
         <h2 id="unsaved-title">Unsaved changes</h2>
-        <p id="unsaved-description">Save your PDF changes before leaving this page?</p>
+        <p id="unsaved-description">
+          {onSave
+            ? 'Save your PDF changes before leaving this page?'
+            : 'Cancel to finish your sanitized copy, or discard the marked areas.'}
+        </p>
         <div className="dialog-actions">
           <button ref={cancel} className="secondary-button" onClick={onCancel} disabled={busy}>
             Cancel
@@ -52,9 +56,11 @@ export default function UnsavedDialog({
           <button className="secondary-button" onClick={onDiscard} disabled={busy}>
             Discard
           </button>
-          <button className="primary-button" onClick={onSave} disabled={busy}>
-            Save
-          </button>
+          {onSave && (
+            <button className="primary-button" onClick={onSave} disabled={busy}>
+              Save
+            </button>
+          )}
         </div>
       </div>
     </div>
