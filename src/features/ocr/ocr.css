@@ -1,0 +1,235 @@
+.ocr-studio {
+  max-width: 1600px;
+}
+.ocr-title,
+.ocr-toolbar,
+.ocr-selection,
+.ocr-preview-controls,
+.ocr-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ocr-title {
+  justify-content: space-between;
+}
+.ocr-studio h1 {
+  margin-bottom: 12px;
+}
+.ocr-studio h2 {
+  font-size: 22px;
+}
+.ocr-studio h3 {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.ocr-studio button,
+.ocr-studio select {
+  min-height: 44px;
+}
+.ocr-studio label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.ocr-studio input[type='checkbox'] {
+  min-width: 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+.ocr-studio select,
+.ocr-studio input:not([type='checkbox']):not([type='range']):not([type='file']),
+.ocr-studio textarea {
+  background: var(--surface, #fff);
+  color: inherit;
+  border: 1px solid var(--border, #bbb);
+  border-radius: 8px;
+  padding: 12px;
+}
+.ocr-project-name {
+  margin-bottom: 16px;
+  width: 100%;
+}
+.ocr-project-name input {
+  width: min(100%, 420px);
+  min-width: 0;
+}
+.ocr-settings,
+.ocr-export,
+.ocr-editor,
+.ocr-empty {
+  border: 1px solid var(--border, #ccc);
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+  background: var(--surface, #fff);
+}
+.ocr-settings summary,
+.ocr-editor summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.ocr-settings fieldset {
+  border: 0;
+  padding: 16px 0;
+  min-width: 0;
+}
+.ocr-settings fieldset > label {
+  margin-right: 16px;
+}
+.ocr-settings p,
+.ocr-export p,
+.ocr-editor p,
+.ocr-note {
+  line-height: 1.6;
+}
+.ocr-languages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.ocr-selection {
+  margin: 24px 0 16px;
+}
+.ocr-pages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.ocr-page-card {
+  border: 2px solid var(--border, #ccc);
+  border-radius: 12px;
+  padding: 8px;
+  overflow: hidden;
+}
+.ocr-page-card.active {
+  border-color: var(--accent);
+}
+.ocr-page-card button {
+  display: block;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+.ocr-page-card span,
+.ocr-page-card small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ocr-thumbnail img {
+  height: 100px;
+  object-fit: contain;
+  background: white;
+}
+.ocr-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+.ocr-editor {
+  margin-top: 0;
+  min-width: 0;
+}
+.ocr-editor textarea {
+  width: 100%;
+  min-height: 280px;
+  resize: vertical;
+  line-height: 1.6;
+}
+.ocr-editor li {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.ocr-editor li small {
+  display: block;
+}
+.ocr-low-confidence {
+  border-left: 4px solid #ac6514;
+  padding-left: 8px;
+}
+.ocr-image-scroll {
+  overflow: auto;
+  max-height: 75vh;
+  background: #e4e7e5;
+  border-radius: 8px;
+}
+.ocr-preview img {
+  display: block;
+  height: auto;
+}
+.ocr-preview-controls {
+  margin-bottom: 16px;
+}
+.ocr-preview-controls input {
+  width: 90px;
+}
+.ocr-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.ocr-progress progress {
+  flex: 1;
+  min-width: 120px;
+  accent-color: var(--accent);
+}
+.ocr-message {
+  padding: 16px;
+  border-left: 4px solid var(--accent);
+}
+.ocr-note {
+  margin-top: 24px;
+}
+.ocr-studio dialog::backdrop {
+  background: #0008;
+}
+@media (max-width: 1100px) {
+  .ocr-pages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ocr-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .ocr-pages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ocr-studio .ocr-toolbar > button {
+    flex: 1 1 140px;
+  }
+  .ocr-settings,
+  .ocr-editor,
+  .ocr-export {
+    padding: 16px;
+  }
+  .ocr-project-name {
+    flex-wrap: wrap;
+  }
+  .ocr-title h1 {
+    font-size: 36px;
+  }
+  .ocr-image-scroll {
+    max-height: 55vh;
+  }
+}
+
+.ocr-export label {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+.ocr-export select {
+  max-width: 100%;
+  min-width: 0;
+}

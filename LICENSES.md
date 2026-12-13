@@ -18,3 +18,14 @@ Packages in the lockfile can include transitive dependencies; their license text
 Fixture generator only: `pypdf` (BSD-3-Clause) and `reportlab` (BSD-style). Generated fixture content is original OpenDesk work under MIT.
 
 PDF security and stream optimization use `@arshad-shah/qpdf-wasm` 0.1.0 (MIT wrapper, qpdf Apache-2.0). Its distribution includes zlib and libjpeg-turbo under their permissive notices. This software is based in part on the work of the Independent JPEG Group. The build copies the wrapper license and complete bundled notices into `qpdf-LICENSE.txt` and `qpdf-THIRD_PARTY_LICENSES.txt` beside the app.
+
+## OCR additions
+
+| Dependency                                                        | Version                        | License                                                             | Use                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [Tesseract.js](https://github.com/naptha/tesseract.js)            | 7.0.0                          | Apache-2.0                                                          | Local recognition workers                                                                                             |
+| [Tesseract.js-core](https://github.com/naptha/tesseract.js-core)  | transitive, pinned in lockfile | Apache-2.0                                                          | Bundled Tesseract/Leptonica WASM core; see its included LICENSE                                                       |
+| [@tesseract.js-data packages](https://github.com/naptha/tessdata) | 1.0.0                          | MIT package distribution; Apache-2.0 upstream Tesseract traineddata | eng, tam, hin, spa, fra, deu, por, ita, nld, rus, ukr, ara, heb, ben, tel, kan, mal, mar, guj, chi_sim, jpn, kor, osd |
+| [docx](https://github.com/dolanmiu/docx)                          | 9.16.2                         | MIT                                                                 | Editable OCR text exports                                                                                             |
+
+Core and engine license files ship alongside the generated assets. OCR's invisible PDF glyph definitions and synthetic test image text are original OpenDesk code/content under this repository's MIT license. No external font assets are required for the invisible Unicode layer. Model binaries are retrieved only from the same origin as the application; no third-party OCR service is used.

@@ -175,9 +175,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
                 file={file}
                 onOpen={() =>
                   navigate(
-                    file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-                      ? documentUrl('pdf', file.id)
-                      : documentUrl('file', file.id),
+                    file.type === 'application/x-opendesk-ocr+json'
+                      ? '/ocr/?id=' + encodeURIComponent(file.id)
+                      : file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+                        ? documentUrl('pdf', file.id)
+                        : documentUrl('file', file.id),
                   )
                 }
                 onStar={() => void toggleStar(file)}
