@@ -2,6 +2,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { saveAsset, getAsset, deleteAsset } from './assets';
 import { defaults, type OcrPage } from './types';
+import { abortable } from './cancel';
 GlobalWorkerOptions.workerSrc = workerUrl;
 export const inputTypes = '.pdf,.png,.jpg,.jpeg,.webp,.bmp';
 export async function importSource(
@@ -28,7 +29,7 @@ export async function importSource(
       );
     } finally {
       signal.removeEventListener('abort', cancel);
-      await task.destroy();
+      void task.destroy();
     }
   } else {
     if (!/\.(png|jpe?g|webp|bmp)$/i.test(name))
@@ -61,8 +62,8 @@ async function renderPage(page: OcrPage, signal: AbortSignal, maxPixels: number)
   };
   signal.addEventListener('abort', cancel, { once: true });
   try {
-    const pdf = await task.promise;
-    const p = await pdf.getPage(page.number);
+    const pdf = await abortable(task.promise, signal);
+    const p = await abortable(pdf.getPage(page.number), signal);
     const size = p.getViewport({ scale: 1 });
     const scale = Math.min(2, Math.sqrt(maxPixels / (size.width * size.height)));
     const viewport = p.getViewport({ scale });
@@ -70,7 +71,7 @@ async function renderPage(page: OcrPage, signal: AbortSignal, maxPixels: number)
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     try {
-      await p.render({ canvas, viewport }).promise;
+      await abortable(p.render({ canvas, viewport }).promise, signal);
       signal.throwIfAborted();
       return await new Promise<Blob>((resolve, reject) =>
         canvas.toBlob(
@@ -84,7 +85,7 @@ async function renderPage(page: OcrPage, signal: AbortSignal, maxPixels: number)
     }
   } finally {
     signal.removeEventListener('abort', cancel);
-    await task.destroy();
+    void task.destroy();
   }
 }
 
@@ -97,7 +98,7 @@ export function renderSource(
 ): Promise<Blob> {
   const result = rendering.then(() => {
     signal.throwIfAborted();
-    return renderPage(page, signal, maxPixels);
+    return abortable(renderPage(page, signal, maxPixels), signal);
   });
   rendering = result.then(
     () => {},

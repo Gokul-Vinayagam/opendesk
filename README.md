@@ -1,6 +1,6 @@
 # OpenDesk
 
-A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR, Writer, Sheets, Slides and converters remain planned.
+A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer, Sheets, Slides and converters remain planned.
 
 ![Desktop workspace](docs/screenshots/1440.png)
 
@@ -55,11 +55,13 @@ Choose a page with its thumbnail. All editing stays in the browser. Save copy cr
 
 ## Supported formats now
 
-| Format         | Import and retain | Edit                                                      | Download      |
-| -------------- | ----------------- | --------------------------------------------------------- | ------------- |
-| TXT / MD / CSV | Yes               | Plain text                                                | Yes           |
-| PDF            | Yes               | Page tools, markup, forms and limited content replacement | Yes           |
-| Other files    | Yes               | Later phase                                               | Original file |
+| Format                  | Import and retain     | Edit                                                      | Download                        |
+| ----------------------- | --------------------- | --------------------------------------------------------- | ------------------------------- |
+| TXT / MD / CSV          | Yes                   | Plain text                                                | Yes                             |
+| PDF                     | Yes                   | Page tools, markup, forms and limited content replacement | Yes                             |
+| PNG / JPEG / WebP / BMP | Yes                   | OCR preprocessing and recognized text                     | Original + OCR exports          |
+| OCR projects            | Yes (local workspace) | Recognized text and processing settings                   | TXT, JSON, DOCX, searchable PDF |
+| Other files             | Yes                   | Later phase                                               | Original file                   |
 
 No conversion is offered in Phase 1. A conversion matrix will be added when converters have verified outputs.
 
@@ -83,7 +85,7 @@ All file content stays in IndexedDB. The service worker caches app assets, inclu
 
 1. **Phase 1 — complete:** project foundation, themes, responsive shell, local file manager, installable PWA, CI.
 2. **Phase 2:** PDF Studio includes page operations, annotations, visual signatures, form filling, security, compression, limited direct editing and raster redaction. More complex editing, form creation, outline navigation and comparison remain future work.
-3. OCR and camera scanning, searchable exports.
+3. **Phase 3:** OCR Studio includes PDF/image batches, camera/photo import, 22 language models, preprocessing, corrections, local persistence and searchable PDF/TXT/JSON/DOCX exports. Camera perspective correction, automatic language identification and semantic layout reconstruction remain future work.
 4. Writer, DOCX import and export, original templates.
 5. Verified universal conversions with explicit supported-format matrix.
 6. Sheets.
