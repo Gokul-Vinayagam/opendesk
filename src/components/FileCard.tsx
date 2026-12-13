@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ScanText, ArrowDownToLine, FileText, Star, Trash2 } from 'lucide-react';
+import { FilePenLine, ScanText, ArrowDownToLine, FileText, Star, Trash2 } from 'lucide-react';
 import { downloadFile, type StoredFile } from '../lib/storage';
 import { dateLabel, editable, fileSize } from '../lib/fileFormat';
 
@@ -34,6 +34,16 @@ export default function FileCard({
       <span className="file-date">{dateLabel(file.updatedAt)}</span>
       <span className="file-size">{fileSize(file.size)}</span>
       <div className="file-actions">
+        {/\.(txt|md|html?|docx)$/i.test(file.name) && (
+          <Link
+            className="icon-button"
+            title="Edit a copy in Writer"
+            aria-label={`Edit ${file.name} in Writer`}
+            to={'/writer/?source=' + encodeURIComponent(file.id)}
+          >
+            <FilePenLine size={17} />
+          </Link>
+        )}
         {(file.type.startsWith('image/') ||
           file.type === 'application/pdf' ||
           /\.pdf$/i.test(file.name)) && (

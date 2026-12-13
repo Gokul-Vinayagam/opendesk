@@ -29,3 +29,16 @@ PDF security and stream optimization use `@arshad-shah/qpdf-wasm` 0.1.0 (MIT wra
 | [docx](https://github.com/dolanmiu/docx)                          | 9.16.2                         | MIT                                                                 | Editable OCR text exports                                                                                             |
 
 Core and engine license files ship alongside the generated assets. OCR's invisible PDF glyph definitions and synthetic test image text are original OpenDesk code/content under this repository's MIT license. No external font assets are required for the invisible Unicode layer. Model binaries are retrieved only from the same origin as the application; no third-party OCR service is used.
+
+## Writer additions
+
+| Dependency                                               | Version                                  | License                                      | Use                                                                  |
+| -------------------------------------------------------- | ---------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------- |
+| TipTap core, React, PM, StarterKit and listed extensions | 3.35.2                                   | MIT                                          | Rich document editing, tables and image resizing; no paid extensions |
+| ProseMirror packages (via TipTap)                        | Locked transitive versions               | MIT                                          | Document model, transactions and editing history                     |
+| mammoth                                                  | 1.13.1                                   | BSD-2-Clause                                 | Local DOCX import worker                                             |
+| DOMPurify                                                | 3.5.1                                    | Apache-2.0 OR MPL-2.0; used under Apache-2.0 | Sanitized HTML imports and paste                                     |
+| html2canvas                                              | 1.4.1                                    | MIT                                          | Local print/PDF page rendering                                       |
+| fflate                                                   | Locked version, existing docx dependency | MIT                                          | DOCX archive inspection and regression tests                         |
+
+Writer reuses `docx`, `pdf-lib`, the existing OFL fonts and OCR's Unicode PDF text layer. Its eleven starter templates are original MIT-licensed OpenDesk content. System font choices depend on fonts installed on the device and do not bundle proprietary fonts. No remote font or document service is used.

@@ -1,6 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { ScanText, HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
+import {
+  FilePenLine,
+  ScanText,
+  HardDrive,
+  Menu,
+  Settings2,
+  ShieldCheck,
+  Star,
+  X,
+} from 'lucide-react';
 import Logo from './Logo';
 export default function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,6 +48,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
             <Star size={18} /> Starred
           </NavLink>
+          <NavLink to="/writer/" onClick={() => setMenuOpen(false)}>
+            <FilePenLine size={18} /> Writer
+          </NavLink>
           <NavLink to="/ocr" onClick={() => setMenuOpen(false)}>
             <ScanText size={18} /> OCR Studio
           </NavLink>
@@ -70,15 +82,17 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
-              {pathname.replace(/\/$/, '') === '/ocr'
-                ? 'OCR Studio'
-                : pathname === '/settings'
-                  ? 'Settings'
-                  : pathname === '/starred'
-                    ? 'Starred'
-                    : pathname.startsWith('/file/')
-                      ? 'Document'
-                      : 'All files'}
+              {pathname.replace(/\/$/, '') === '/writer'
+                ? 'Writer'
+                : pathname.replace(/\/$/, '') === '/ocr'
+                  ? 'OCR Studio'
+                  : pathname === '/settings'
+                    ? 'Settings'
+                    : pathname === '/starred'
+                      ? 'Starred'
+                      : pathname.startsWith('/file/')
+                        ? 'Document'
+                        : 'All files'}
             </strong>
           </div>
           <span className="topbar-badge">
