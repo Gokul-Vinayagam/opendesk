@@ -19,7 +19,7 @@ export default defineConfig({
           );
         }
         copyFileSync('dist/index.html', 'dist/404.html');
-        for (const route of ['settings', 'starred', 'file', 'pdf']) {
+        for (const route of ['settings', 'starred', 'file', 'pdf', 'ocr']) {
           mkdirSync(`dist/${route}`, { recursive: true });
           copyFileSync('dist/index.html', `dist/${route}/index.html`);
         }
@@ -29,6 +29,14 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       workbox: {
+        globIgnores: ['ocr-assets/**'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/ocr-assets\//,
+            handler: 'CacheFirst',
+            options: { cacheName: 'opendesk-ocr-v1', cacheableResponse: { statuses: [200] } },
+          },
+        ],
         globPatterns: ['**/*.{js,mjs,wasm,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },

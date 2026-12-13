@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
+import { ScanText, HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
 import Logo from './Logo';
 export default function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,6 +39,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
             <Star size={18} /> Starred
           </NavLink>
+          <NavLink to="/ocr" onClick={() => setMenuOpen(false)}>
+            <ScanText size={18} /> OCR Studio
+          </NavLink>
           <NavLink to="/settings" onClick={() => setMenuOpen(false)}>
             <Settings2 size={18} /> Settings
           </NavLink>
@@ -67,13 +70,15 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
-              {pathname === '/settings'
-                ? 'Settings'
-                : pathname === '/starred'
-                  ? 'Starred'
-                  : pathname.startsWith('/file/')
-                    ? 'Document'
-                    : 'All files'}
+              {pathname.replace(/\/$/, '') === '/ocr'
+                ? 'OCR Studio'
+                : pathname === '/settings'
+                  ? 'Settings'
+                  : pathname === '/starred'
+                    ? 'Starred'
+                    : pathname.startsWith('/file/')
+                      ? 'Document'
+                      : 'All files'}
             </strong>
           </div>
           <span className="topbar-badge">

@@ -5,7 +5,7 @@ import { readFile, stat } from 'node:fs/promises';
 const prefix = '/opendesk/';
 const html = await readFile('dist/index.html', 'utf8');
 assert.equal(await readFile('dist/404.html', 'utf8'), html, 'SPA fallback must match index.html');
-for (const route of ['settings', 'starred', 'file', 'pdf']) {
+for (const route of ['settings', 'starred', 'file', 'pdf', 'ocr']) {
   assert.equal(
     await readFile(`dist/${route}/index.html`, 'utf8'),
     html,

@@ -1,4 +1,5 @@
-import { ArrowDownToLine, FileText, Star, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ScanText, ArrowDownToLine, FileText, Star, Trash2 } from 'lucide-react';
 import { downloadFile, type StoredFile } from '../lib/storage';
 import { dateLabel, editable, fileSize } from '../lib/fileFormat';
 
@@ -21,12 +22,30 @@ export default function FileCard({
         </span>
         <span className="file-title">
           <strong>{file.name}</strong>
-          <small>{editable(file) ? 'Text document' : file.type || 'File'}</small>
+          <small>
+            {editable(file)
+              ? 'Text document'
+              : file.type === 'application/x-opendesk-ocr+json'
+                ? 'OCR project'
+                : file.type || 'File'}
+          </small>
         </span>
       </button>
       <span className="file-date">{dateLabel(file.updatedAt)}</span>
       <span className="file-size">{fileSize(file.size)}</span>
       <div className="file-actions">
+        {(file.type.startsWith('image/') ||
+          file.type === 'application/pdf' ||
+          /\.pdf$/i.test(file.name)) && (
+          <Link
+            className="icon-button"
+            title="Recognize text with OCR"
+            aria-label={`OCR ${file.name}`}
+            to={'/ocr/?source=' + encodeURIComponent(file.id)}
+          >
+            <ScanText size={17} />
+          </Link>
+        )}
         <button
           className={`icon-button ${file.starred ? 'is-starred' : ''}`}
           onClick={onStar}
