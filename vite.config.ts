@@ -5,12 +5,19 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 
 export default defineConfig({
   base: process.env.GITHUB_PAGES === 'true' ? '/opendesk/' : '/',
+  worker: { format: 'es' },
   server: { watch: { ignored: ['**/docs/screenshots/**'] } },
   plugins: [
     react(),
     {
       name: 'pages-spa-fallback',
       closeBundle() {
+        for (const notice of ['LICENSE', 'THIRD_PARTY_LICENSES']) {
+          copyFileSync(
+            'node_modules/@arshad-shah/qpdf-wasm/' + notice,
+            'dist/qpdf-' + notice + '.txt',
+          );
+        }
         copyFileSync('dist/index.html', 'dist/404.html');
         for (const route of ['settings', 'starred', 'file', 'pdf']) {
           mkdirSync(`dist/${route}`, { recursive: true });
@@ -22,7 +29,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,wasm,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
       manifest: {

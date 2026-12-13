@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useBlocker, useNavigate } from 'react-router-dom';
-import { hasUndoVersion, undoOverwrite, type StoredFile } from '../../lib/storage';
+import Opening from './Opening';
+import { useStudio } from './useStudio';
+import { useProtection } from './useProtection';
+import StudioTools from './StudioTools';
+import { useRef, useState, type ChangeEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { undoOverwrite, type StoredFile } from '../../lib/storage';
 import type { SplitMode } from './operations';
 import { usePdfPages } from './usePdfPages';
 import { usePdfDocument } from './usePdfDocument';
@@ -17,8 +21,8 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
   const navigate = useNavigate();
   const [file, setFile] = useState<StoredFile>(initialFile);
   const [zoom, setZoom] = useState(1);
-  const [dirty, setDirty] = useState(false);
-  const [undoAvailable, setUndoAvailable] = useState(false);
+  const [pageDirty, setDirty] = useState(false);
+
   const [mergeFiles, setMergeFiles] = useState<File[]>([]);
   const [splitOpen, setSplitOpen] = useState(false);
   const allowNavigation = useRef(false);
@@ -30,6 +34,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     submit,
     cancel: cancelPassword,
     encrypted,
+    password,
   } = usePdfDocument(file, () => navigate('/'));
   const {
     query,
@@ -52,6 +57,13 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     rotate,
     remove,
   } = usePdfPages(pdf, () => setDirty(true));
+  const studio = useStudio(file, pdf, encrypted.current, password.current, pageDirty);
+  const dirty = pageDirty || studio.pending;
+  const { blocker, undoAvailable, setUndoAvailable } = useProtection(
+    initialFile.id,
+    dirty,
+    allowNavigation,
+  );
   const {
     process,
     busy,
@@ -62,37 +74,16 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     file,
     pages,
     encrypted: encrypted.current,
-    onFile: setFile,
+    studio,
+    onFile: (updated) => {
+      studio.reset();
+      setFile(updated);
+    },
     onSaved: () => setDirty(false),
     onCopyNavigation: () => {
       allowNavigation.current = true;
     },
   });
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      dirty &&
-      !allowNavigation.current &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search),
-  );
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
-  useEffect(() => {
-    let active = true;
-    void hasUndoVersion(initialFile.id).then((value) => {
-      if (active) setUndoAvailable(value);
-    });
-    return () => {
-      active = false;
-    };
-  }, [initialFile.id]);
   const merge = (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     if (files.length) setMergeFiles(files);
@@ -112,6 +103,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
   const undo = async () => {
     const previous = await undoOverwrite(file.id);
     if (previous) {
+      studio.reset();
       setFile(previous);
       setUndoAvailable(false);
       setDirty(false);
@@ -135,22 +127,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         onCancel={cancelPassword}
       />
     );
-  if (!file || !pdf || source !== file.blob)
-    return (
-      <div className="content" role="status">
-        {openError ? (
-          <div className="pdf-empty-error" role="alert">
-            <h2>Could not open PDF</h2>
-            <p>{openError}</p>
-            <button className="primary-button" onClick={() => navigate('/')}>
-              Back to files
-            </button>
-          </div>
-        ) : (
-          'Opening PDF…'
-        )}
-      </div>
-    );
+  if (!pdf || source !== file.blob) return <Opening openError={openError} />;
   return (
     <div className="pdf-studio">
       <PdfControls
@@ -159,6 +136,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         selected={selected}
         zoom={zoom}
         busy={busy}
+        disabled={!!studio.progress || studio.sanitizing}
         error={error || searchError}
         query={query}
         searching={searching}
@@ -173,8 +151,20 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
           void process('copy');
         }}
         onMove={(direction) => (encrypted.current ? rejectEncrypted() : move(direction))}
-        onRotate={() => (encrypted.current ? rejectEncrypted() : rotate())}
-        onDelete={() => (encrypted.current ? rejectEncrypted() : remove())}
+        onRotate={() =>
+          encrypted.current
+            ? rejectEncrypted()
+            : studio.marks.length
+              ? studio.report('Save the marks before rotating pages.')
+              : rotate()
+        }
+        onDelete={() =>
+          encrypted.current
+            ? rejectEncrypted()
+            : studio.pending
+              ? studio.report('Save edits before deleting pages.')
+              : remove()
+        }
         onMerge={merge}
         onSplit={() => setSplitOpen((open) => !open)}
         onDownload={() => {
@@ -188,10 +178,16 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         }}
         onCancelOperation={cancelOperation}
       />
+      <StudioTools
+        studio={studio}
+        page={pages[selected]?.index ?? 0}
+        size={file.size}
+        busy={busy}
+      />
       <PdfSaveBar
         dirty={dirty}
         undoAvailable={undoAvailable}
-        busy={busy}
+        busy={busy || !!studio.progress || studio.sanitizing}
         onSave={() => {
           void save();
         }}
@@ -211,6 +207,8 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         />
       )}
       <PdfLayout
+        studio={studio}
+        busy={busy || !!studio.progress}
         pdf={pdf}
         pages={pages}
         selected={selected}
@@ -236,9 +234,10 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
       )}
       {blocker.state === 'blocked' && (
         <UnsavedDialog
-          busy={busy}
-          onSave={leaveWithSave}
+          busy={busy || !!studio.progress}
+          onSave={studio.sanitizing ? undefined : leaveWithSave}
           onDiscard={() => {
+            studio.reset();
             setDirty(false);
             blocker.proceed();
           }}

@@ -1,8 +1,13 @@
+import type { Studio } from './useStudio';
+import MarkLayer from './MarkLayer';
+import Draw from './Draw';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 export default function PdfPage({
   pdf,
+  studio,
+  busy,
   pageNumber,
   displayNumber,
   rotation,
@@ -16,6 +21,8 @@ export default function PdfPage({
   onCheck,
 }: {
   pdf: PDFDocumentProxy;
+  studio?: Studio;
+  busy?: boolean;
   pageNumber: number;
   displayNumber: number;
   rotation: number;
@@ -44,7 +51,13 @@ export default function PdfPage({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setVisible(true);
-        else if (!thumbnail) setVisible(false);
+        else if (!thumbnail) {
+          setVisible(false);
+          if (canvas.current) {
+            canvas.current.width = 0;
+            canvas.current.height = 0;
+          }
+        }
       },
       { rootMargin: thumbnail ? '200px' : '450px' },
     );
@@ -126,6 +139,12 @@ export default function PdfPage({
       ) : (
         <>
           <canvas ref={canvas} aria-label={`Page ${displayNumber}`} role="img" />
+          {studio && visible && !renderError && (
+            <MarkLayer studio={studio} page={pageNumber - 1} width={width} busy={!!busy} />
+          )}
+          {studio?.panel === 'Draw' && visible && !busy && (
+            <Draw studio={studio} page={pageNumber - 1} />
+          )}
           <span className="page-number">{displayNumber}</span>
         </>
       )}
