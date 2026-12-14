@@ -25,12 +25,14 @@ export function useOcrJobs(
       await work(task.signal);
     } catch (error) {
       setMessage(
-        error instanceof Error &&
-          /safety limit|Recognize every selected|Offline worker|No recognized text|Export downloaded|Language model/.test(
-            error.message,
-          )
-          ? error.message
-          : ocrError(error),
+        task.signal.aborted
+          ? ocrError(error, true)
+          : error instanceof Error &&
+              /safety limit|Recognize every selected|Offline worker|No recognized text|Export downloaded|Language model/.test(
+                error.message,
+              )
+            ? error.message
+            : ocrError(error),
       );
     } finally {
       controller.current = undefined;

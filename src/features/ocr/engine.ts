@@ -139,8 +139,8 @@ export async function recognizePage(
   bitmap.close();
   return output;
 }
-export const ocrError = (error: unknown): string => {
-  if (error instanceof Error && error.name === 'AbortError')
+export const ocrError = (error: unknown, cancelled = false): string => {
+  if (cancelled || (error instanceof Error && error.name === 'AbortError'))
     return 'Cancelled. Completed pages are saved; you can resume the remaining pages.';
   if (error instanceof Error && /storage|quota/i.test(error.name + error.message))
     return 'Local storage is full. Export your results, free space in Settings, then retry.';

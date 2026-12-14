@@ -1,4 +1,5 @@
 import { abortable } from '../src/features/ocr/cancel';
+import { ocrError } from '../src/features/ocr/engine';
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, PDFDict, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import {
@@ -33,6 +34,12 @@ const source: OcrPage = {
   ],
 };
 describe('OCR persistence and exports', () => {
+  it('reports cancellation when an aborted response body rejects with TypeError', () => {
+    expect(ocrError(new TypeError('Response body stream errored'), true)).toMatch(/^Cancelled\./);
+    expect(ocrError(new TypeError('Response body stream errored'))).toMatch(
+      /could not be processed/,
+    );
+  });
   it('cancels a worker operation even when its underlying promise never settles', async () => {
     const controller = new AbortController();
     const pending = abortable(new Promise<never>(() => {}), controller.signal);
