@@ -19,6 +19,17 @@ export async function openEngine(
   signal.throwIfAborted();
   const codes = orientation ? ['osd'] : languages;
   const cache = await caches.open('opendesk-ocr-v1');
+  // Worker startup can use the HTTP cache without populating the service-worker
+  // cache (notably WebKit's 304 responses). Persist it before reporting readiness.
+  const workerUrl = base + 'worker.min.js';
+  if (!(await cache.match(workerUrl))?.ok) {
+    const response = await fetch(workerUrl, { signal, cache: 'reload' });
+    if (!response.ok)
+      throw new Error(
+        'Offline worker is unavailable. Connect and prepare offline languages again.',
+      );
+    await cache.put(workerUrl, response);
+  }
   for (const [index, code] of codes.entries()) {
     progress({ stage: 'Loading language ' + code, fraction: index / codes.length });
     const url = base + 'lang/' + code + '.traineddata.gz';
