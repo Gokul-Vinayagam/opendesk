@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { documentUrl } from '../../lib/documentUrl';
+import { fileRoute } from '../../lib/fileRoute';
 import {
   ArrowUpRight,
   File,
@@ -49,11 +49,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
   const create = async () => {
     const file = createTextFile();
     await putFile(file);
-    navigate(
-      file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-        ? documentUrl('pdf', file.id)
-        : documentUrl('file', file.id),
-    );
+    navigate(fileRoute(file));
   };
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -173,15 +169,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
               <FileCard
                 key={file.id}
                 file={file}
-                onOpen={() =>
-                  navigate(
-                    file.type === 'application/x-opendesk-ocr+json'
-                      ? '/ocr/?id=' + encodeURIComponent(file.id)
-                      : file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-                        ? documentUrl('pdf', file.id)
-                        : documentUrl('file', file.id),
-                  )
-                }
+                onOpen={() => navigate(fileRoute(file))}
                 onStar={() => void toggleStar(file)}
                 onDelete={() => setPending(file)}
               />

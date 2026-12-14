@@ -1,0 +1,36 @@
+import type { WriterDocument, WriterNode } from './model';
+export const localImage = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+export function validateDocument(doc: WriterDocument) {
+  const fail = () => {
+    throw new Error(
+      'This Writer document contains unsupported or unsafe content. The original file is unchanged.',
+    );
+  };
+  if (
+    !doc.setup ||
+    !Number.isFinite(doc.setup.margin) ||
+    doc.setup.margin < 10 ||
+    doc.setup.margin > 40 ||
+    typeof doc.setup.header !== 'string' ||
+    typeof doc.setup.footer !== 'string'
+  )
+    fail();
+  let count = 0;
+  const visit = (node: WriterNode, depth: number) => {
+    if (!node || typeof node.type !== 'string' || ++count > 100000 || depth > 60) fail();
+    if (node.type === 'image' && !localImage.test(String(node.attrs?.src))) fail();
+    for (const attrs of [node.attrs, ...(node.marks ?? []).map((m) => m.attrs)]) {
+      if (!attrs) continue;
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key === 'src' || key === 'text' || key === 'alt') continue;
+        if (key === 'href') {
+          if (!/^(https?:|mailto:|#)/i.test(String(value))) fail();
+        } else if (typeof value === 'string' && /url\s*\(|expression\s*\(|javascript:/i.test(value))
+          fail();
+      }
+    }
+    if (node.content && !Array.isArray(node.content)) fail();
+    node.content?.forEach((n) => visit(n, depth + 1));
+  };
+  visit(doc.body, 0);
+}

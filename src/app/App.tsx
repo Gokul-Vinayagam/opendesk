@@ -5,6 +5,7 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import StoredFileRoute from '../components/StoredFileRoute';
 import LegacyDocumentRoute from '../components/LegacyDocumentRoute';
 import { usePreferences } from '../lib/store';
+const WriterStudio = lazy(() => import('../features/writer/WriterStudio'));
 const OcrStudio = lazy(() => import('../features/ocr/OcrStudio'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
@@ -32,6 +33,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/starred" element={<Home starredOnly />} />
+            <Route path="/writer" element={<WriterStudio />} />
             <Route path="/ocr" element={<OcrStudio />} />
             <Route path="/settings" element={<Settings />} />
             <Route
