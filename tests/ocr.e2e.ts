@@ -161,11 +161,21 @@ test('language selection, cancellation, recovery and offline recognition', async
   await page.getByLabel('Hindi', { exact: true }).uncheck();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
+    // Simulate an online startup served by the HTTP cache, without a CacheStorage entry.
+    const cache = await caches.open('opendesk-ocr-v1');
+    await cache.delete(new URL('/ocr-assets/worker.min.js', location.origin).href);
   });
   await page.getByRole('button', { name: 'Prepare offline languages', exact: true }).click();
   await expect(
     page.getByText('Selected language models are available locally.', { exact: false }),
   ).toBeVisible({ timeout: 120_000 });
+  expect(
+    await page.evaluate(async () => {
+      const cache = await caches.open('opendesk-ocr-v1');
+      const worker = await cache.match(new URL('/ocr-assets/worker.min.js', location.origin).href);
+      return worker?.ok && (await worker.text()).length > 1000;
+    }),
+  ).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByLabel('Recognized text page 1')).toHaveValue(/12345/);

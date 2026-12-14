@@ -1,0 +1,317 @@
+.converter {
+  color: var(--ink);
+}
+.converter button,
+.converter select,
+.converter input {
+  font: inherit;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.converter button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.converter button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.converter button.primary-button {
+  background: var(--accent);
+  color: white;
+}
+.converter a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.converter-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+.converter-heading h1 {
+  font-size: clamp(30px, 4vw, 48px);
+}
+.converter-heading p {
+  color: var(--muted);
+}
+.converter-heading > button {
+  flex-shrink: 0;
+}
+.converter summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.converter-matrix,
+.converter-options {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+}
+.converter-matrix p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.converter-table-wrap {
+  overflow: auto;
+  max-height: 400px;
+}
+.converter table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.converter td,
+.converter th {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.converter-settings {
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+.converter-settings legend {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.converter label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.converter-settings input:not([type='checkbox']),
+.converter-settings select {
+  width: 100%;
+}
+.converter-settings .converter-check {
+  flex-direction: row;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink);
+}
+.converter input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+}
+.converter-settings p {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.converter-queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+}
+.converter-queue-actions strong {
+  font-size: 13px;
+  margin-right: auto;
+}
+.converter-queue-actions a {
+  padding: 12px;
+}
+.converter-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+  width: 100%;
+  border: 2px dashed var(--border) !important;
+  background: var(--accent-soft) !important;
+}
+.converter-drop span {
+  font-size: 22px;
+  font-weight: 700;
+}
+.converter-drop small {
+  color: var(--muted);
+}
+.converter-queue {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.conversion-job {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  min-width: 0;
+}
+.conversion-job header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.conversion-job header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.conversion-job small {
+  color: var(--muted);
+}
+.converter-status {
+  font-size: 12px;
+  background: var(--canvas);
+  padding: 8px 12px;
+  border-radius: 16px;
+}
+.converter-status.done {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.converter-job-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+.converter-job-controls label {
+  min-width: 120px;
+}
+.converter-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.converter-sizes {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 20px;
+}
+.converter-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.converter-results li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.converter-results span {
+  margin-right: auto;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.conversion-job progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.converter-history {
+  display: grid;
+  gap: 8px;
+}
+.converter-history > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.converter-history span,
+.converter-history a {
+  font-size: 13px;
+}
+.converter-history strong {
+  margin-right: auto;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.converter-preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 50%/20px 20px;
+}
+.converter-preview-text {
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .converter-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .converter-heading > button {
+    width: 100%;
+  }
+  .converter-queue-actions {
+    gap: 8px;
+  }
+  .converter-queue-actions strong {
+    width: 100%;
+  }
+  .conversion-job {
+    padding: 16px;
+  }
+  .converter-job-controls label {
+    flex: 1;
+    min-width: 100px;
+  }
+  .converter-settings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .converter-settings input,
+  .converter-settings select {
+    min-width: 0;
+  }
+  .converter-results span {
+    width: 100%;
+  }
+  .converter-history > div {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .converter-options summary,
+  .converter-matrix summary {
+    line-height: 1.5;
+  }
+}
+.converter button.primary-button:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(0.92);
+}
+@media (max-width: 767px) {
+  .converter input,
+  .converter select {
+    font-size: 16px;
+  }
+}

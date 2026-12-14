@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
+  Repeat2,
   FilePenLine,
   ScanText,
   HardDrive,
@@ -48,6 +49,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
             <Star size={18} /> Starred
           </NavLink>
+          <NavLink to="/convert/" onClick={() => setMenuOpen(false)}>
+            <Repeat2 size={18} /> Converter
+          </NavLink>
           <NavLink to="/writer/" onClick={() => setMenuOpen(false)}>
             <FilePenLine size={18} /> Writer
           </NavLink>
@@ -82,17 +86,19 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
-              {pathname.replace(/\/$/, '') === '/writer'
-                ? 'Writer'
-                : pathname.replace(/\/$/, '') === '/ocr'
-                  ? 'OCR Studio'
-                  : pathname === '/settings'
-                    ? 'Settings'
-                    : pathname === '/starred'
-                      ? 'Starred'
-                      : pathname.startsWith('/file/')
-                        ? 'Document'
-                        : 'All files'}
+              {pathname.replace(/\/$/, '') === '/convert'
+                ? 'Converter'
+                : pathname.replace(/\/$/, '') === '/writer'
+                  ? 'Writer'
+                  : pathname.replace(/\/$/, '') === '/ocr'
+                    ? 'OCR Studio'
+                    : pathname === '/settings'
+                      ? 'Settings'
+                      : pathname === '/starred'
+                        ? 'Starred'
+                        : pathname.startsWith('/file/')
+                          ? 'Document'
+                          : 'All files'}
             </strong>
           </div>
           <span className="topbar-badge">

@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom';
-import { FilePenLine, ScanText, ArrowDownToLine, FileText, Star, Trash2 } from 'lucide-react';
+import {
+  Repeat2,
+  FilePenLine,
+  ScanText,
+  ArrowDownToLine,
+  FileText,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import { downloadFile, type StoredFile } from '../lib/storage';
 import { dateLabel, editable, fileSize } from '../lib/fileFormat';
 
@@ -34,6 +42,14 @@ export default function FileCard({
       <span className="file-date">{dateLabel(file.updatedAt)}</span>
       <span className="file-size">{fileSize(file.size)}</span>
       <div className="file-actions">
+        <Link
+          className="icon-button"
+          title="Convert a copy"
+          aria-label={`Convert ${file.name}`}
+          to={'/convert/?source=' + encodeURIComponent(file.id)}
+        >
+          <Repeat2 size={17} />
+        </Link>
         {/\.(txt|md|html?|docx)$/i.test(file.name) && (
           <Link
             className="icon-button"

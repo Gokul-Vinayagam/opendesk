@@ -42,3 +42,15 @@ Core and engine license files ship alongside the generated assets. OCR's invisib
 | fflate                                                   | Locked version, existing docx dependency | MIT                                          | DOCX archive inspection and regression tests                         |
 
 Writer reuses `docx`, `pdf-lib`, the existing OFL fonts and OCR's Unicode PDF text layer. Its eleven starter templates are original MIT-licensed OpenDesk content. System font choices depend on fonts installed on the device and do not bundle proprietary fonts. No remote font or document service is used.
+
+## Converter additions
+
+| Dependency                         | Version                                         | License    | Use                                                                 |
+| ---------------------------------- | ----------------------------------------------- | ---------- | ------------------------------------------------------------------- |
+| SheetJS Community Edition (`xlsx`) | 0.20.3, official CDN tarball pinned in lockfile | Apache-2.0 | Local spreadsheet parsing/writing and output round-trip checks      |
+| marked                             | 18.4.1                                          | MIT        | Markdown parsing; output is sanitized with existing DOMPurify       |
+| UTIF.js                            | 3.1.0                                           | MIT        | Local TIFF decoding                                                 |
+| @types/utif                        | 3.0.6                                           | MIT        | Development-only type declarations                                  |
+| fflate                             | 0.8.4                                           | MIT        | Existing dependency promoted to direct use for bounded ZIP handling |
+
+SheetJS is bundled into the application; the CDN is used only during package installation, never for user file processing. Converter reuses Writer's mammoth, docx and html2canvas, pdf.js/pdf-lib, DOMPurify and existing fonts. Presentation/ODT/RTF/JSON/XML adapters and synthetic fixtures are original OpenDesk work under MIT. The supported adapters are deliberately bounded; no external conversion service is used.

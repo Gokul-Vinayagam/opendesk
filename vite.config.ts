@@ -19,7 +19,7 @@ export default defineConfig({
           );
         }
         copyFileSync('dist/index.html', 'dist/404.html');
-        for (const route of ['settings', 'starred', 'file', 'pdf', 'ocr', 'writer']) {
+        for (const route of ['settings', 'starred', 'file', 'pdf', 'ocr', 'writer', 'convert']) {
           mkdirSync(`dist/${route}`, { recursive: true });
           copyFileSync('dist/index.html', `dist/${route}/index.html`);
         }

@@ -1,6 +1,6 @@
 # OpenDesk
 
-A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Sheets, Slides and converters remain planned.
+A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Converter adds local document, spreadsheet, image, presentation and structured-data conversions. Sheets and Slides remain planned.
 
 ![Desktop workspace](docs/screenshots/1440.png)
 
@@ -183,3 +183,44 @@ Targeted tests cover native persistence, safe imports, DOCX structure, find/repl
 ![Writer mobile](docs/screenshots/writer-mobile-chrome.png)
 
 Next priorities: Universal Converter with an honest conversion matrix; Sheets; Slides; then remaining Writer depth, templates/fonts, accessibility/performance and PWA polish. These modules are not part of the Writer branch.
+
+## Universal Converter (Phase 5)
+
+Open **Converter**, drop or select files, choose a destination for each row, review the compatibility note and select **Convert queue**. All outputs are validated before success, saved as new IndexedDB files and available individually or in a bulk ZIP. Originals are never overwritten. The file manager's **Convert a copy** action opens an existing file in the queue.
+
+| Source                                             | Implemented destinations                                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| DOCX, ODT, RTF, TXT, HTML, Markdown, native Writer | DOCX, ODT, RTF, TXT, HTML, Markdown, PDF, ZIP                                             |
+| XLSX, XLS (BIFF8), ODS, CSV, TSV                   | XLSX, XLS, ODS, CSV, TSV, typed JSON, HTML, PDF, ZIP                                      |
+| JSON                                               | XML; spreadsheet destinations for row arrays, flat records or OpenDesk workbook JSON; ZIP |
+| XML                                                | OpenDesk XML-tree JSON, ZIP                                                               |
+| PDF                                                | TXT, HTML, Markdown, PNG, JPEG, WebP, ZIP                                                 |
+| PNG, JPEG, WebP, SVG, BMP, TIFF                    | PNG, JPEG, WebP, BMP, image PDF, ZIP                                                      |
+| PPTX, ODP                                          | TXT/JSON extraction; simplified PDF/PNG/JPEG; ZIP                                         |
+| ZIP                                                | Extract regular entries as separate copies                                                |
+| DOC or unknown formats                             | ZIP archival only; decoding is unsupported                                                |
+
+ZIP archival is not format conversion. Unsupported destinations are absent from controls. Raster-to-vector SVG, TIFF output, legacy binary DOC decoding, PDF-to-editable-DOCX/table reconstruction, PPTX↔ODP and perfect presentation rendering remain roadmap items. OCR Studio remains the correct tool for scanned PDF text recognition.
+
+### Fidelity and safety
+
+- **Documents:** reuse Writer structure/import/export. RTF is explicitly text-only. ODT supports basic paragraphs/headings/lists/tables/embedded PNG or JPEG; merged-cell output, shapes and complex layouts may be refused. Imported styles, comments, page settings and advanced fields can change. Markdown cannot preserve every rich-text style. Writer PDF is raster page appearance plus a Unicode searchable layer, not a tagged/vector document. Use Writer directly when native document page setup must be retained.
+- **Workbooks:** all sheets are retained. CSV/TSV creates one file per worksheet; a typed JSON workbook preserves cell types, formulas, number formats and merges. Generic flat JSON rows are also accepted. Text files import as strings to preserve leading zeros. Formulas are never calculated. Select cached values or explicit formula expressions for text exports; missing cached values are refused. XLSX/XLS/ODS outputs are reopened and checked for cell values, formulas, worksheet names and merges; unsupported round trips fail rather than silently losing them. Charts/macros/advanced styling are not transferred. Safe CSV/TSV prefixes dangerous text with an apostrophe and reports this; disable only for trusted exact-text workflows.
+- **Presentations:** basic slide text, embedded PNG/JPEG and simple shapes can be rasterized with explicit **Allow simplified slide layout** consent. Themes/master decorations, exact fonts, animation/transitions and notes are not transferred. Unresolved positions, groups/charts, rotated/cropped images, unsupported objects and overflowing text cause refusal for PDF/images. TXT/JSON are extraction outputs. Generated slide PDFs are image-only.
+- **Images:** resize with aspect controls, quality, background and presets. PNG/WebP preserve alpha where supported; JPEG/BMP flatten it. Metadata/color profiles may change. All TIFF directories and PDF pages become separate outputs or image-PDF pages. Active/external SVG and animation are rejected. No vector tracing is claimed.
+- **XML/JSON:** XML element/attribute/text order is represented in a documented-by-example `opendeskXml` tree; comments/processing instructions are omitted. JSON objects become typed XML value/entry elements. External entities/DTDs are refused; XML/HTML previews are inert source text.
+
+The queue supports cancel/retry, output naming tokens `{name}`, `{index}`, `{format}`, a prefix, before/after byte counts, safe previews and local history. History survives reload; queued source files are held in memory and must be reselected after closing the tab. Leaving during conversion requires a dialog. Offline operation works after the application assets are cached.
+
+### Resource limits and verification
+
+Limits: 50 queued sources, 30 MB per source (Writer DOCX uses its existing 20 MB limit), 100 PDF/presentation pages, 50 TIFF images; 24 MP decoded images and 12 MP/8,192 px output images; 100 workbook sheets, 200,000 populated cells, 50,000 rows/1,000 columns. ZIP expansion is bounded by file count and total bytes; image/bulk outputs are capped near 100–120 MB. Spreadsheet PDF is limited to 1,000 rows plus Writer's 50-page rendering limit. Errors preserve sources and identify alternatives.
+
+Conversion adapters live in `src/features/converter/`; expensive workbook parsing/writing, archive work, image codecs, DOCX and PDF assembly use disposable workers. PDF rendering uses pdf.js's worker and one canvas at a time. All output copies reuse the existing file manager and IndexedDB schema. The static `/convert/?source=…` route is included in the Pages build under `/opendesk/`.
+
+Unit coverage exercises all 48 spreadsheet source/destination combinations plus Unicode, formula/date handling, archive bounds, malformed inputs, ODT/RTF/Markdown/XML/SVG and BMP helpers. Browser tests process real document, image, PDF and presentation matrices; inspect resulting files; verify batch ZIPs, cancellation/retry, offline use, history and file-manager integration. Existing PDF, OCR and Writer regressions remain in the CI matrix. The Converter branch also runs CI on push so the complete matrix can finish before the review PR is opened.
+
+![Converter desktop](docs/screenshots/converter-chromium.png)
+![Converter mobile](docs/screenshots/converter-mobile-chrome.png)
+
+Next: Sheets, then Slides, then remaining fidelity work and final integration/accessibility/performance/PWA polish. Difficult unsupported conversion directions remain on the roadmap rather than being silently removed.
