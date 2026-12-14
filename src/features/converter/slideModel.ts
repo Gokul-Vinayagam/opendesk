@@ -1,0 +1,39 @@
+export interface SlideItem {
+  kind: 'text' | 'image' | 'rect' | 'ellipse';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text?: string;
+  src?: string;
+  fontSize?: number;
+  color?: string;
+  fill?: string;
+}
+export interface Slide {
+  name: string;
+  width: number;
+  height: number;
+  items: SlideItem[];
+  text: string;
+  unsupported: string[];
+}
+export function imageData(entries: Record<string, Uint8Array>, path: string) {
+  const bytes = entries[path];
+  if (!bytes) throw new Error('A presentation image is missing or externally linked.');
+  const type = /\.png$/i.test(path) ? 'image/png' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : null;
+  if (!type) throw new Error('Only embedded PNG/JPEG presentation images are supported.');
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return 'data:' + type + ';base64,' + btoa(binary);
+}
+export function relativePath(path: string, target: string) {
+  if (/^[a-z]+:|^\//i.test(target))
+    throw new Error('External presentation resources are not loaded.');
+  const parts = path.split('/').slice(0, -1);
+  for (const part of target.split('/')) {
+    if (part === '..') parts.pop();
+    else if (part !== '.') parts.push(part);
+  }
+  return parts.join('/');
+}
