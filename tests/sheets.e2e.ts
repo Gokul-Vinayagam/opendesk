@@ -19,6 +19,10 @@ test('Sheets calculates, autosaves, recovers, navigates and works offline', asyn
   await cell(page, 'B1', 'தமிழ் café 😀');
   await page.getByLabel('Cell value or formula').fill('Recovered edit');
   await page.reload();
+  await calculated(page);
+  // Firefox may blur/commit before reload; otherwise the pending-edit journal restores it.
+  if ((await page.getByLabel('Cell value or formula').inputValue()) !== 'Recovered edit')
+    await select(page, 'B1');
   await expect(page.getByLabel('Cell value or formula')).toHaveValue('Recovered edit');
   await page.getByLabel('Cell value or formula').press('Enter');
   await calculated(page);
