@@ -1,7 +1,7 @@
 import { strFromU8 } from 'fflate';
 import { xmlDocument, descendants, attribute } from './xml';
 import { type Slide, type SlideItem, imageData, relativePath } from './slideModel';
-export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
+export function pptxSlides(entries: Record<string, Uint8Array>, editable = false): Slide[] {
   const read = (path: string) => {
     if (!entries[path]) throw new Error('PPTX is missing ' + path);
     return xmlDocument(strFromU8(entries[path]));
@@ -51,7 +51,28 @@ export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
         )
         .join('\n'),
       unsupported: [],
+      background: '#ffffff',
+      notes: '',
     };
+    if (editable) {
+      const bg = descendants(doc, 'bg')[0];
+      const color = bg && descendants(bg, 'srgbClr')[0];
+      if (color) slide.background = '#' + attribute(color, 'val');
+      const notesPath = [...relationships.values()].find((r) =>
+        r.type.endsWith('/notesSlide'),
+      )?.path;
+      if (notesPath)
+        slide.notes = descendants(read(notesPath), 'sp')
+          .filter((s) => attribute(descendants(s, 'ph')[0] ?? s, 'type') === 'body')
+          .flatMap((s) =>
+            descendants(s, 'p').map((p) =>
+              descendants(p, 't')
+                .map((t) => t.textContent ?? '')
+                .join(''),
+            ),
+          )
+          .join('\n');
+    }
     const tree = descendants(doc, 'spTree')[0];
     if (!tree) throw new Error('PPTX slide content is missing.');
     for (const element of Array.from(tree.children)) {
@@ -82,7 +103,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
         continue;
       }
       if (
-        Number(attribute(transform, 'rot')) ||
+        (!editable && Number(attribute(transform, 'rot'))) ||
         attribute(transform, 'flipH') === '1' ||
         attribute(transform, 'flipV') === '1'
       ) {
@@ -95,6 +116,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
         y: Number(attribute(off, 'y')) / 9525,
         width: Number(attribute(ext, 'cx')) / 9525,
         height: Number(attribute(ext, 'cy')) / 9525,
+        rotation: Number(attribute(transform, 'rot')) / 60000,
       };
       if (element.localName === 'pic') {
         const blip = descendants(element, 'blip')[0],
@@ -129,7 +151,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
         const rgb = fill ? descendants(fill, 'srgbClr')[0] : undefined;
         item.fill = rgb ? '#' + attribute(rgb, 'val') : 'transparent';
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
-        if (texts.length) {
+        if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
           item.kind = 'text';
           item.text = texts
             .map((p) =>
@@ -144,6 +166,13 @@ export function pptxSlides(entries: Record<string, Uint8Array>): Slide[] {
             Math.min(144, ((Number(rp ? attribute(rp, 'sz') : 1800) / 100) * 96) / 72 || 24),
           );
           item.color = '#202824';
+          if (editable) {
+            const color = rp && descendants(rp, 'srgbClr')[0];
+            if (color) item.color = '#' + attribute(color, 'val');
+            item.bold = !!rp && attribute(rp, 'b') === '1';
+            const alignment = descendants(element, 'pPr')[0]?.getAttribute('algn');
+            item.align = alignment === 'ctr' ? 'center' : alignment === 'r' ? 'right' : 'left';
+          }
         }
       }
       slide.items.push(item);

@@ -65,3 +65,34 @@ test('Slides edits, recovers, presents and exports actual files', async ({
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('Slides imports an editable PowerPoint copy and preserves its original', async ({ page }) => {
+  await page.goto('/slides/');
+  await page.getByRole('button', { name: 'Project proposal', exact: true }).click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PPTX', exact: true }).click();
+  const download = await pending;
+  const bytes = await readFile(await download.path());
+  await expect(page.getByText('Export saved as a separate copy.')).toBeVisible();
+  await page.goto('/slides/');
+  await page.getByLabel('Open PPTX or OpenDesk presentation').setInputFiles({
+    name: 'Imported proposal.pptx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    buffer: bytes,
+  });
+  await expect(page.getByText('Review imported presentation', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Create editable copy', exact: true }).click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.getByRole('button', { name: 'text: The opportunity', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Object text', exact: true }).fill('Updated opportunity');
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'text: Updated opportunity', exact: true }),
+  ).toBeVisible();
+  await page.goto('/');
+  await expect(
+    page.locator('.file-name').filter({ hasText: 'Imported proposal.pptx' }),
+  ).toHaveCount(1);
+});

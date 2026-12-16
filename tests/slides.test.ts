@@ -42,3 +42,42 @@ it('creates original templates and applies themes without changing originals', a
     expect(d.slides[0].background).toBe('#f5faf6');
   }
 });
+
+it('reopens editable PPTX text, geometry, shapes, colors and notes', async () => {
+  const { fromPptx } = await import('../src/features/slides/import');
+  const d = deck('Round trip');
+  const s = d.slides[0];
+  s.background = '#123456';
+  s.notes = 'Presenter notes';
+  s.items[0] = {
+    ...s.items[0],
+    text: 'தமிழ் café',
+    bold: true,
+    color: '#abcdef',
+    align: 'center',
+    rotation: 30,
+  };
+  s.items.push(item('ellipse'));
+  const bytes = await pptxExport(d);
+  const restored = fromPptx(unzipSync(new Uint8Array(bytes)), 'Round trip.pptx');
+  expect(restored.slides[0].notes).toContain('Presenter notes');
+  expect(restored.slides[0].background).toBe('#123456');
+  expect(restored.slides[0].items[0]).toMatchObject({
+    text: 'தமிழ் café',
+    bold: true,
+    color: '#ABCDEF',
+    align: 'center',
+    rotation: 30,
+  });
+  expect(restored.slides[0].items[1].kind).toBe('ellipse');
+  expect(restored.id).not.toBe(d.id);
+});
+it('refuses unsupported PPTX objects rather than silently discarding them', async () => {
+  const { fromPptx } = await import('../src/features/slides/import');
+  const { strToU8 } = await import('fflate');
+  const zip = unzipSync(new Uint8Array(await pptxExport(deck())));
+  zip['ppt/slides/slide1.xml'] = strToU8(
+    strFromU8(zip['ppt/slides/slide1.xml']).replace('</p:spTree>', '<p:graphicFrame/></p:spTree>'),
+  );
+  expect(() => fromPptx(zip, 'test.pptx')).toThrow('unsupported objects');
+});

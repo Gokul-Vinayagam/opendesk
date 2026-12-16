@@ -7,6 +7,9 @@ export interface SlideItem {
   text?: string;
   src?: string;
   fontSize?: number;
+  rotation?: number;
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right';
   color?: string;
   fill?: string;
 }
@@ -17,6 +20,8 @@ export interface Slide {
   items: SlideItem[];
   text: string;
   unsupported: string[];
+  background?: string;
+  notes?: string;
 }
 export function imageData(entries: Record<string, Uint8Array>, path: string) {
   const bytes = entries[path];
