@@ -1,0 +1,134 @@
+import { putFile, type StoredFile } from '../../lib/storage';
+export const mime = 'application/x-opendesk-slides+json';
+export interface Item {
+  id: string;
+  kind: 'text' | 'rect' | 'ellipse' | 'image';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+  src: string;
+  color: string;
+  fill: string;
+  fontSize: number;
+  bold: boolean;
+  align: 'left' | 'center' | 'right';
+  rotation: number;
+}
+export interface Slide {
+  id: string;
+  name: string;
+  background: string;
+  notes: string;
+  transition: 'none' | 'fade' | 'push' | 'zoom';
+  items: Item[];
+}
+export interface Deck {
+  version: 1;
+  id: string;
+  name: string;
+  slides: Slide[];
+}
+export const item = (kind: Item['kind'] = 'text'): Item => ({
+  id: crypto.randomUUID(),
+  kind,
+  x: 80,
+  y: 80,
+  width: 600,
+  height: 120,
+  text: kind === 'text' ? 'Your text' : '',
+  src: '',
+  color: '#202824',
+  fill: kind === 'text' ? '#ffffff' : '#d3eadc',
+  fontSize: 40,
+  bold: false,
+  align: 'left',
+  rotation: 0,
+});
+export const slide = (): Slide => ({
+  id: crypto.randomUUID(),
+  name: 'Untitled slide',
+  background: '#ffffff',
+  notes: '',
+  transition: 'fade',
+  items: [],
+});
+export function deck(name = 'Untitled presentation'): Deck {
+  const s = slide();
+  s.items = [{ ...item(), text: name, fontSize: 56, bold: true }];
+  return { version: 1, id: crypto.randomUUID(), name, slides: [s] };
+}
+export function readDeck(text: string): Deck {
+  if (text.length > 30_000_000) throw new Error('Presentation exceeds 30 MB.');
+  const d = JSON.parse(text) as Deck;
+  if (
+    !d ||
+    d.version !== 1 ||
+    typeof d.name !== 'string' ||
+    !Array.isArray(d.slides) ||
+    !d.slides.length ||
+    d.slides.length > 100
+  )
+    throw new Error('Invalid presentation.');
+  const color = (s: unknown) => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
+  for (const s of d.slides) {
+    if (
+      !s ||
+      typeof s.id !== 'string' ||
+      typeof s.name !== 'string' ||
+      typeof s.notes !== 'string' ||
+      s.notes.length > 32767 ||
+      !color(s.background) ||
+      !['none', 'fade', 'push', 'zoom'].includes(s.transition) ||
+      !Array.isArray(s.items) ||
+      s.items.length > 200
+    )
+      throw new Error('Invalid slide.');
+    for (const o of s.items) {
+      if (
+        !o ||
+        typeof o.id !== 'string' ||
+        !['text', 'rect', 'ellipse', 'image'].includes(o.kind) ||
+        typeof o.text !== 'string' ||
+        o.text.length > 32767 ||
+        typeof o.src !== 'string' ||
+        !color(o.color) ||
+        !color(o.fill) ||
+        typeof o.bold !== 'boolean' ||
+        !['left', 'center', 'right'].includes(o.align)
+      )
+        throw new Error('Invalid slide object.');
+      if (
+        ![o.x, o.y, o.width, o.height, o.fontSize, o.rotation].every(Number.isFinite) ||
+        o.x < 0 ||
+        o.y < 0 ||
+        o.width < 10 ||
+        o.height < 10 ||
+        o.x + o.width > 1280 ||
+        o.y + o.height > 720 ||
+        o.fontSize < 8 ||
+        o.fontSize > 144 ||
+        Math.abs(o.rotation) > 360
+      )
+        throw new Error('Slide object is outside the supported bounds.');
+      if (o.kind === 'image' && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.src))
+        throw new Error('Images must be local PNG, JPEG or WEBP data.');
+    }
+  }
+  return d;
+}
+export async function saveDeck(d: Deck, previous?: StoredFile) {
+  const blob = new Blob([JSON.stringify(d)], { type: mime });
+  const f = {
+    id: d.id,
+    name: d.name + '.openslides',
+    blob,
+    type: mime,
+    size: blob.size,
+    updatedAt: Date.now(),
+    starred: previous?.starred ?? false,
+  };
+  await putFile(f);
+  return f;
+}

@@ -71,3 +71,11 @@ SheetJS is bundled into the application; the CDN is used only during package ins
 | tslib                | Locked versions | 0BSD         | Runtime helpers                                |
 
 Sheets reuses SheetJS CE, fflate, pdf-lib and the existing Writer font/PDF stack. Its eight templates are original MIT-licensed content. Formula engines and charts are bundled locally; no remote calculation service is used. HyperFormula is not included because its GPL/commercial license does not meet this project's permissive-only policy.
+
+## Slides additions
+
+- PptxGenJS 4.0.1 — MIT; locally bundled editable PPTX generation.
+- JSZip 3.10.2 — used under its MIT option; existing dependency reused by PptxGenJS.
+- image-size 1.2.1 — MIT; PptxGenJS image metadata dependency.
+
+Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unicode text-layer code. Starter decks and themes are original MIT-licensed OpenDesk work. No external export service or font download is required.

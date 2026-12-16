@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { unzipSync, strFromU8 } from 'fflate';
+import { PDFDocument } from 'pdf-lib';
+test('Slides edits, recovers, presents and exports actual files', async ({
+  page,
+  context,
+}, info) => {
+  await page.goto('/slides/');
+  await page.getByRole('button', { name: 'New presentation', exact: true }).click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.getByRole('button', { name: 'Add text', exact: true }).click();
+  await page
+    .getByRole('textbox', { name: 'Object text', exact: true })
+    .fill('Hello presentation 2026');
+  await page.getByLabel('Object x', { exact: true }).fill('120');
+  await page.getByLabel('Object width', { exact: true }).fill('700');
+  await page.getByLabel('Speaker notes', { exact: true }).fill('Explain the plan');
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'text: Hello presentation 2026', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Duplicate slide', exact: true }).click();
+  await page.getByRole('button', { name: 'Present', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Presentation', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.getByText(/Slide 2 \/ 2/)).toBeVisible();
+  await page.getByRole('button', { name: 'Exit presentation', exact: true }).click();
+  for (const format of ['PPTX', 'PDF']) {
+    const event = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export ' + format, exact: true }).click();
+    const out = await event;
+    const bytes = await readFile(await out.path());
+    if (format === 'PPTX') {
+      const zip = unzipSync(bytes);
+      expect(strFromU8(zip['ppt/slides/slide1.xml'])).toContain('Hello presentation 2026');
+      expect(zip['ppt/slides/slide2.xml']).toBeDefined();
+    } else expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
+    await expect(page.getByText('Export saved as a separate copy.')).toBeVisible();
+  }
+  await page.goto('/');
+  await page.locator('.file-name').filter({ hasText: 'Untitled presentation.pdf' }).click();
+  await page.getByPlaceholder('Search this PDF').fill('2026');
+  await expect(page.getByText('2 pages found')).toBeVisible();
+  await page.goBack();
+  await page
+    .locator('.file-name')
+    .filter({ hasText: 'Untitled presentation.openslides' })
+    .first()
+    .click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await context.setOffline(true);
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'text: Hello presentation 2026', exact: true }),
+  ).toBeVisible();
+  await context.setOffline(false);
+  await page.screenshot({
+    path: `docs/screenshots/slides-${info.project.name}.png`,
+    fullPage: true,
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

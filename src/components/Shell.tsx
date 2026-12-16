@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
+  Presentation,
   Table2,
   Repeat2,
   FilePenLine,
@@ -50,6 +51,9 @@ export default function Shell({ children }: { children: ReactNode }) {
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
             <Star size={18} /> Starred
           </NavLink>
+          <NavLink to="/slides/" onClick={() => setMenuOpen(false)}>
+            <Presentation size={18} /> Slides
+          </NavLink>
           <NavLink to="/sheets/" onClick={() => setMenuOpen(false)}>
             <Table2 size={18} /> Sheets
           </NavLink>
@@ -90,21 +94,23 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
-              {pathname.replace(/\/$/, '') === '/sheets'
-                ? 'Sheets'
-                : pathname.replace(/\/$/, '') === '/convert'
-                  ? 'Converter'
-                  : pathname.replace(/\/$/, '') === '/writer'
-                    ? 'Writer'
-                    : pathname.replace(/\/$/, '') === '/ocr'
-                      ? 'OCR Studio'
-                      : pathname === '/settings'
-                        ? 'Settings'
-                        : pathname === '/starred'
-                          ? 'Starred'
-                          : pathname.startsWith('/file/')
-                            ? 'Document'
-                            : 'All files'}
+              {pathname.replace(/\/$/, '') === '/slides'
+                ? 'Slides'
+                : pathname.replace(/\/$/, '') === '/sheets'
+                  ? 'Sheets'
+                  : pathname.replace(/\/$/, '') === '/convert'
+                    ? 'Converter'
+                    : pathname.replace(/\/$/, '') === '/writer'
+                      ? 'Writer'
+                      : pathname.replace(/\/$/, '') === '/ocr'
+                        ? 'OCR Studio'
+                        : pathname === '/settings'
+                          ? 'Settings'
+                          : pathname === '/starred'
+                            ? 'Starred'
+                            : pathname.startsWith('/file/')
+                              ? 'Document'
+                              : 'All files'}
             </strong>
           </div>
           <span className="topbar-badge">

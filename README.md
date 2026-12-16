@@ -255,3 +255,13 @@ Safety limits: 30 MB imports, 200,000 populated cells, 100 worksheets, 50,000 ro
 Architecture: `src/features/sheets/` owns the native model, validation, worker calculation/import/export, virtualized grid and tool panels. It reuses Converter's bounded archive/SheetJS adapters, Writer's local PDF pipeline, shared file routing and IndexedDB. Original PDF, OCR, Writer and Converter modules remain available.
 
 Remaining roadmap: extend spreadsheet compatibility and advanced formula/pivot fidelity, then Slides, followed by accessibility/performance/PWA audits, additional templates/fonts and final integration. WPS/Excel feature parity has not been claimed.
+
+## Slides — editable presentation workspace
+
+Slides adds local 16:9 presentations with text, rectangles, ellipses and embedded images; pointer dragging, keyboard nudging, numeric positioning/resizing, rotation, text color/alignment, fills and object stacking. Slides can be added, duplicated, reordered and deleted with Undo/Redo. Autosave and interruption recovery reuse the existing IndexedDB/journal design. Native `.openslides` imports create separate projects. Save Copy preserves the original.
+
+Six original starter decks and four document themes are included. Presentation mode provides keyboard navigation, fullscreen, speaker notes, timer, laser pointer and fade/push/zoom transitions, with reduced-motion support. PPTX generation runs in a cancellable worker and creates editable objects and speaker notes. PNG and PDF exports retain page appearance; PDF includes a searchable Unicode text layer using the existing OCR/Writer pipeline. Export copies appear in the file manager. Editing works offline once app assets have loaded.
+
+This is an incremental Slides implementation, not completion of the original presentation roadmap or WPS parity. Remaining work includes editable general PPTX/ODP import, master slides, tables/charts, media, animation timelines/triggers, additional transitions, pen tools, MP4, font fidelity and broader accessibility/performance audits. PPTX transitions are not exported; native projects retain OpenDesk transitions. Fonts depend on the target viewer, and PDF selection positions for rotated objects are approximate. Import limits: 30 MB native project, 100 slides, 200 objects/slide, 5 MB and 20 megapixels per image. PDF rendering yields between slides but each canvas render remains on the UI thread; large decks require further performance work.
+
+The Slides branch is stacked on the unmerged Sheets branch; neither feature is deployed until reviewed and merged. Existing presentation conversion remains available through Converter.
