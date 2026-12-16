@@ -127,7 +127,7 @@ test('Sheets exports real workbooks, JSON, text and searchable PDF without chang
   const pdf = await exported(page, 'pdf');
   expect((await PDFDocument.load(pdf.data)).getPageCount()).toBeGreaterThan(0);
   await page.goto('/');
-  await page.locator('.file-name').filter({ hasText: pdf.name }).click();
+  await page.locator('.file-name').filter({ hasText: 'Monthly budget-Sheet1.pdf' }).click();
   await page.getByPlaceholder('Search this PDF').fill('98765');
   await expect(page.getByText('1 pages found')).toBeVisible();
   await page.goto('/sheets/');
