@@ -216,3 +216,26 @@
     padding: 8px;
   }
 }
+.master-dialog {
+  width: min(1200px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.master-dialog::backdrop {
+  background: #0008;
+}
+.master-dialog button {
+  min-height: 44px;
+  padding: 8px;
+}
+.master-dialog input,
+.master-dialog textarea {
+  min-height: 44px;
+  max-width: 100%;
+}

@@ -81,3 +81,33 @@ it('refuses unsupported PPTX objects rather than silently discarding them', asyn
   );
   expect(() => fromPptx(zip, 'test.pptx')).toThrow('unsupported objects');
 });
+
+it('inherits one master across slides, supports hiding, and preserves native saves', async () => {
+  const { visibleSlide, promoteToMaster } = await import('../src/features/slides/master');
+  const { slide } = await import('../src/features/slides/model');
+  let d = deck();
+  const original = JSON.stringify(d);
+  d = promoteToMaster(d, d.slides[0].id, d.slides[0].items[0].id);
+  d.slides.push(slide());
+  expect(d.slides[0].items).toHaveLength(0);
+  expect(visibleSlide(d, d.slides[1]).items[0].text).toBe('Untitled presentation');
+  d.master![0].text = 'Shared brand';
+  expect(visibleSlide(d, d.slides[0]).items[0].text).toBe('Shared brand');
+  d.slides[1].hideMaster = true;
+  expect(visibleSlide(d, d.slides[1]).items).toHaveLength(0);
+  await saveDeck(d);
+  expect(readDeck(await (await getFile(d.id))!.blob.text())).toEqual(d);
+  expect(JSON.parse(original).slides[0].items).toHaveLength(1);
+});
+it('exports master objects on visible slides only', async () => {
+  const { slide } = await import('../src/features/slides/model');
+  const d = deck();
+  d.master = [{ ...item(), text: 'Brand footer', y: 650, height: 40 }];
+  d.slides.push({ ...slide(), hideMaster: true });
+  const zip = unzipSync(new Uint8Array(await pptxExport(d)));
+  expect(strFromU8(zip['ppt/slides/slide1.xml'])).toContain('Brand footer');
+  expect(strFromU8(zip['ppt/slides/slide2.xml'])).not.toContain('Brand footer');
+  d.master[0].src = 'https://example.com/x';
+  d.master[0].kind = 'image';
+  expect(() => readDeck(JSON.stringify(d))).toThrow('local');
+});

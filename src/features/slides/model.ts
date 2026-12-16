@@ -17,6 +17,7 @@ export interface Item {
   rotation: number;
 }
 export interface Slide {
+  hideMaster?: boolean;
   id: string;
   name: string;
   background: string;
@@ -25,6 +26,7 @@ export interface Slide {
   items: Item[];
 }
 export interface Deck {
+  master?: Item[];
   version: 1;
   id: string;
   name: string;
@@ -72,9 +74,12 @@ export function readDeck(text: string): Deck {
   )
     throw new Error('Invalid presentation.');
   const color = (s: unknown) => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
-  for (const s of d.slides) {
+  if (d.master !== undefined && (!Array.isArray(d.master) || d.master.length > 100))
+    throw new Error('Invalid presentation master.');
+  for (const s of [...d.slides, ...(d.master ? [{ ...slide(), items: d.master }] : [])]) {
     if (
       !s ||
+      (s.hideMaster !== undefined && typeof s.hideMaster !== 'boolean') ||
       typeof s.id !== 'string' ||
       typeof s.name !== 'string' ||
       typeof s.notes !== 'string' ||

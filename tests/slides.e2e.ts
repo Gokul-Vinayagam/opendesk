@@ -96,3 +96,39 @@ test('Slides imports an editable PowerPoint copy and preserves its original', as
     page.locator('.file-name').filter({ hasText: 'Imported proposal.pptx' }),
   ).toHaveCount(1);
 });
+
+test('Slides master edits propagate, can be hidden, and survive reload and export', async ({
+  page,
+}) => {
+  await page.goto('/slides/');
+  await page.getByRole('button', { name: 'New presentation', exact: true }).click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.getByRole('button', { name: 'Add slide', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit presentation master', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Presentation master', exact: true });
+  await dialog.getByRole('button', { name: 'Add master text', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Object text', exact: true }).fill('Shared brand');
+  await dialog.getByRole('button', { name: 'Close master editor', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'text: Shared brand', exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel('Hide master on this slide').check();
+  await expect(page.getByRole('button', { name: 'text: Shared brand', exact: true })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole('navigation', { name: 'Slides', exact: true })
+    .getByRole('button')
+    .first()
+    .click();
+  await expect(page.getByRole('button', { name: 'text: Shared brand', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'text: Shared brand', exact: true })).toBeVisible();
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export PPTX', exact: true }).click();
+  const file = await pending;
+  const zip = unzipSync(await readFile(await file.path()));
+  expect(strFromU8(zip['ppt/slides/slide1.xml'])).toContain('Shared brand');
+  expect(strFromU8(zip['ppt/slides/slide2.xml'])).not.toContain('Shared brand');
+});

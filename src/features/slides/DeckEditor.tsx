@@ -8,7 +8,8 @@ import Stage from './Stage';
 import SlideTools from './SlideTools';
 import Properties from './Properties';
 import Presenter from './Presenter';
-import { themes, applyTheme } from './templates';
+import DeckDesign from './DeckDesign';
+import { visibleSlide } from './master';
 import ExportControls from './ExportControls';
 export default function DeckEditor({ id }: { id: string }) {
   const state = useDeck(id),
@@ -137,20 +138,7 @@ export default function DeckEditor({ id }: { id: string }) {
       </header>
       {(error || state.error) && <p role="alert">{error || state.error}</p>}
       <p role="status">{message}</p>
-      <label>
-        Apply document theme
-        <select
-          defaultValue=""
-          onChange={(e) => change((d) => applyTheme(d, e.target.value as keyof typeof themes))}
-        >
-          <option value="" disabled>
-            Choose a theme
-          </option>
-          {Object.keys(themes).map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </label>
+      <DeckDesign d={d} s={s} selected={selected} change={change} />
       <SlideTools
         d={d}
         s={s}
@@ -162,7 +150,13 @@ export default function DeckEditor({ id }: { id: string }) {
         task={task}
       />
       <div className="slide-workspace">
-        <Stage slide={s} selected={selected} select={setSelected} update={update} />
+        <Stage
+          slide={visibleSlide(d, s)}
+          locked={(d.master ?? []).map((o) => 'master:' + o.id)}
+          selected={selected}
+          select={setSelected}
+          update={update}
+        />
         {o && (
           <Properties
             object={o}
@@ -233,7 +227,7 @@ export default function DeckEditor({ id }: { id: string }) {
       </p>
       <div ref={exportHost} className="slide-export-host" aria-hidden="true">
         {d.slides.map((s) => (
-          <Stage key={s.id} slide={s} readonly />
+          <Stage key={s.id} slide={visibleSlide(d, s)} readonly />
         ))}
       </div>
       {present && <Presenter deck={d} exit={() => setPresent(false)} />}

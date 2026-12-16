@@ -1,3 +1,4 @@
+import { visibleSlide } from './master';
 import PptxGenJS from 'pptxgenjs';
 import { readDeck, type Deck } from './model';
 export async function pptxExport(input: Deck) {
@@ -11,7 +12,7 @@ export async function pptxExport(input: Deck) {
     const out = p.addSlide();
     out.background = { color: s.background.slice(1) };
     out.addNotes(s.notes);
-    for (const o of s.items) {
+    for (const o of visibleSlide(d, s).items) {
       const box = {
         x: o.x / 96,
         y: o.y / 96,

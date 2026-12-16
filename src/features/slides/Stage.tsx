@@ -6,12 +6,14 @@ export default function Stage({
   select,
   update,
   readonly = false,
+  locked = [],
 }: {
   slide: Slide;
   selected?: string;
   select?: (id: string) => void;
   update?: (id: string, patch: Partial<Item>) => void;
   readonly?: boolean;
+  locked?: string[];
 }) {
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
@@ -26,7 +28,7 @@ export default function Stage({
       {slide.items.map((o) => (
         <button
           key={o.id}
-          disabled={readonly}
+          disabled={readonly || locked.includes(o.id)}
           className={'slide-object ' + (selected === o.id ? 'selected' : '')}
           aria-label={o.kind + ': ' + (o.text || 'object')}
           style={{
@@ -44,7 +46,7 @@ export default function Stage({
           }}
           onClick={() => select?.(o.id)}
           onPointerDown={(e) => {
-            if (readonly) return;
+            if (readonly || locked.includes(o.id)) return;
             select?.(o.id);
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current = { id: o.id, x: o.x, y: o.y, px: e.clientX, py: e.clientY };

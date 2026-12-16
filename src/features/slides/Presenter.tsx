@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { visibleSlide } from './master';
 import Stage from './Stage';
 import type { Deck } from './model';
 export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void }) {
@@ -50,7 +51,7 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
         className={'slide-present-page transition-' + deck.slides[index].transition}
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
-        <Stage slide={deck.slides[index]} readonly />
+        <Stage slide={visibleSlide(deck, deck.slides[index])} readonly />
       </div>
       {laser && <span className="slide-laser" style={{ left: point.x, top: point.y }} />}
       <div className="slide-tools">

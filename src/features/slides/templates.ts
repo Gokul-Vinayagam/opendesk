@@ -17,6 +17,13 @@ export function applyTheme(d: Deck, name: keyof typeof themes): Deck {
   const [bg, ink, accent] = themes[name];
   return {
     ...d,
+    ...(d.master
+      ? {
+          master: d.master.map((o) =>
+            o.kind === 'image' ? o : { ...o, color: ink, fill: o.kind === 'text' ? bg : accent },
+          ),
+        }
+      : {}),
     slides: d.slides.map((s) => ({
       ...s,
       background: bg,
