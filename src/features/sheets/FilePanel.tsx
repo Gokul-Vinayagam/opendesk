@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { downloadFile, putFile } from '../../lib/storage';
+import { sheetTask } from './client';
+import { sheetPdf, printHtml } from './printing';
+import type { Output } from '../converter/types';
+import type { Book, Sheet, Results } from './model';
+export default function FilePanel({
+  book,
+  sheet,
+  values,
+  busy,
+  run,
+  update,
+}: {
+  book: Book;
+  sheet: Sheet;
+  values: Results;
+  busy: boolean;
+  run: (fn: (signal: AbortSignal) => Promise<void>) => void;
+  update: (fn: (s: Sheet) => Sheet) => void;
+}) {
+  const [format, setFormat] = useState('xlsx'),
+    [formulas, setFormulas] = useState(false),
+    [valuesOnly, setValuesOnly] = useState(false),
+    [message, setMessage] = useState(''),
+    [preview, setPreview] = useState('');
+  const exportFiles = () =>
+    run(async (signal) => {
+      setMessage('Building export…');
+      let outputs: Output[];
+      if (format === 'pdf') {
+        const result = await sheetPdf(book, sheet, values, signal, setMessage);
+        outputs = [{ name: book.name + '-' + sheet.name + '.pdf', blob: result.blob }];
+      } else
+        outputs = await sheetTask<Output[]>(
+          { mode: 'export', book, format, formulaText: formulas, valuesOnly },
+          signal,
+        );
+      for (const output of outputs) {
+        signal.throwIfAborted();
+        const file = {
+          id: crypto.randomUUID(),
+          name: output.name,
+          blob: output.blob,
+          type: output.blob.type,
+          size: output.blob.size,
+          updatedAt: Date.now(),
+          starred: false,
+        };
+        await putFile(file);
+        downloadFile(file);
+      }
+      setMessage('Export saved as ' + outputs.length + ' separate file(s). Original unchanged.');
+    });
+  return (
+    <section className="sheets-panel">
+      <section>
+        <h3>Export a copy</h3>
+        <label>
+          Workbook export format
+          <select value={format} onChange={(e) => setFormat(e.target.value)}>
+            {['xlsx', 'xls', 'ods', 'csv', 'tsv', 'json', 'opensheet', 'pdf'].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        {format === 'xls' && (
+          <label>
+            <input
+              type="checkbox"
+              checked={valuesOnly}
+              onChange={(e) => setValuesOnly(e.target.checked)}
+            />
+            Export calculated values only (removes formulas from the copy)
+          </label>
+        )}
+        {['csv', 'tsv'].includes(format) && (
+          <label>
+            <input
+              type="checkbox"
+              checked={formulas}
+              onChange={(e) => setFormulas(e.target.checked)}
+            />
+            Export formula expressions
+          </label>
+        )}
+        <button disabled={busy} onClick={exportFiles}>
+          Export workbook
+        </button>
+        <p role="status">{message}</p>
+        <p>
+          OpenDesk and JSON retain all editor features. XLSX exports values, formulas, cell styles,
+          comments, merges, validation and frozen panes; chart objects and conditional rules remain
+          in the native project. XLS/ODS retain supported cell data/formulas with reduced
+          formatting. CSV/TSV creates one file per sheet and escapes potentially executable text.
+          PDF exports the active sheet's print area.
+        </p>
+      </section>
+      <section>
+        <h3>Print and PDF setup</h3>
+        <label>
+          Print area
+          <input
+            placeholder="Used cells"
+            value={sheet.printArea}
+            onChange={(e) => update((s) => ({ ...s, printArea: e.target.value.toUpperCase() }))}
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={sheet.landscape}
+            onChange={(e) => update((s) => ({ ...s, landscape: e.target.checked }))}
+          />
+          Landscape
+        </label>
+        <button
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              setPreview(printHtml(sheet, values));
+            })
+          }
+        >
+          Print preview
+        </button>
+        {preview && (
+          <>
+            <div className="sheet-print-preview" dangerouslySetInnerHTML={{ __html: preview }} />
+            <button
+              onClick={() => {
+                const frame = document.createElement('iframe');
+                frame.title = 'Workbook print';
+                frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+                document.body.append(frame);
+                const doc = frame.contentDocument!;
+                doc.open();
+                doc.write(
+                  '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 ' +
+                    (sheet.landscape ? 'landscape' : 'portrait') +
+                    ';margin:15mm}body{font-family:sans-serif}tr{break-inside:avoid}</style></head><body>' +
+                    preview +
+                    '</body></html>',
+                );
+                doc.close();
+                frame.contentWindow?.focus();
+                frame.contentWindow?.print();
+                setTimeout(() => frame.remove(), 60000);
+              }}
+            >
+              Print worksheet
+            </button>
+          </>
+        )}
+      </section>
+    </section>
+  );
+}
