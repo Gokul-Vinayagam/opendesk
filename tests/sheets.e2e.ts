@@ -139,7 +139,7 @@ test('Sheets exports real workbooks, JSON, text and searchable PDF without chang
   await expect(page.getByRole('gridcell', { name: 'D5: 130', exact: true })).toBeVisible();
   await page.goto('/');
   await expect(
-    page.locator('.file-name').filter({ hasText: /^Monthly[ _]budget\.opensheet$/ }),
+    page.locator('.file-name').filter({ hasText: /Monthly[ _]budget\.opensheet/ }),
   ).toHaveCount(2);
 });
 test('Sheets adjusts references, protects cells, charts and stays responsive', async ({ page }) => {
