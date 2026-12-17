@@ -36,6 +36,12 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
   }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (
+        e.key !== 'Escape' &&
+        e.target instanceof HTMLElement &&
+        ['AUDIO', 'VIDEO', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
+      )
+        return;
       if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
         e.preventDefault();
         if (step < steps) setStep((v) => v + 1);

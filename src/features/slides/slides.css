@@ -301,3 +301,48 @@
     animation-delay: 0ms !important;
   }
 }
+.slide-object video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.slide-object audio {
+  width: 100%;
+  height: 100%;
+}
+.slide-media-label {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 1.6cqw;
+}
+.slide-timeline {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.slide-timeline summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.slide-timeline ol {
+  padding-left: 24px;
+}
+.slide-timeline li {
+  padding: 8px 0;
+}
+.slide-time-track {
+  height: 24px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.slide-time-track span {
+  display: block;
+  height: 100%;
+  background: #23845c;
+  min-width: 2px;
+}

@@ -78,7 +78,7 @@ export default function ExportControls({
       >
         Export slide PNG
       </button>
-      {busy && <button onClick={() => controller.current?.abort()}>Cancel export</button>}
+      {busy && <button onClick={() => controller.current?.abort()}>Cancel operation</button>}
     </div>
   );
 }

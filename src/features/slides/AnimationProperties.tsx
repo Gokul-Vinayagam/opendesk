@@ -2,7 +2,9 @@ import type { Item } from './model';
 export default function AnimationProperties({
   object,
   update,
+  labelPrefix = '',
 }: {
+  labelPrefix?: string;
   object: Item;
   update: (p: Partial<Item>) => void;
 }) {
@@ -13,7 +15,7 @@ export default function AnimationProperties({
       <label>
         Animation effect
         <select
-          aria-label="Animation effect"
+          aria-label={labelPrefix + 'Animation effect'}
           value={a?.effect ?? 'none'}
           onChange={(e) =>
             update({
@@ -21,6 +23,7 @@ export default function AnimationProperties({
                 e.target.value === 'none'
                   ? undefined
                   : {
+                      ...(a?.order !== undefined ? { order: a.order } : {}),
                       effect: e.target.value as NonNullable<Item['animation']>['effect'],
                       trigger: a?.trigger ?? 'click',
                       delay: a?.delay ?? 0,
@@ -39,7 +42,7 @@ export default function AnimationProperties({
           <label>
             Animation trigger
             <select
-              aria-label="Animation trigger"
+              aria-label={labelPrefix + 'Animation trigger'}
               value={a.trigger}
               onChange={(e) =>
                 update({ animation: { ...a, trigger: e.target.value as typeof a.trigger } })
@@ -53,7 +56,7 @@ export default function AnimationProperties({
             <label key={k}>
               Animation {k} (seconds)
               <input
-                aria-label={'Animation ' + k}
+                aria-label={labelPrefix + 'Animation ' + k}
                 type="number"
                 min={k === 'delay' ? 0 : 0.1}
                 max="30"

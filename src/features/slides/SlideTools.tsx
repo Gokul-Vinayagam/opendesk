@@ -1,3 +1,4 @@
+import MediaInsert from './MediaInsert';
 import { item, slide, type Deck, type Slide } from './model';
 export default function SlideTools({
   d,
@@ -98,6 +99,14 @@ export default function SlideTools({
             Add {kind}
           </button>
         ))}
+        <MediaInsert
+          disabled={busy || s.items.length >= 200}
+          task={task}
+          insert={(n) => {
+            edit((s) => ({ ...s, items: [...s.items, n] }));
+            setSelected(n.id);
+          }}
+        />
         <label>
           Add image
           <input

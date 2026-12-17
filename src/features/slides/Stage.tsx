@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { activeObject } from './animation';
+import MediaVisual from './MediaVisual';
+import { isMedia } from './media';
 import DataVisual from './DataVisual';
 import type { Slide, Item } from './model';
 export default function Stage({
@@ -29,94 +31,101 @@ export default function Stage({
       style={{ background: slide.background }}
       aria-label={slide.name}
     >
-      {slide.items.map((o, index) => (
-        <button
-          key={o.id}
-          disabled={readonly || locked.includes(o.id)}
-          className={'slide-object ' + (selected === o.id ? 'selected' : '')}
-          aria-label={o.kind + ': ' + (o.text || 'object')}
-          style={{
-            left: (offset?.id === o.id ? offset.x : o.x) / 12.8 + '%',
-            top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
-            width: o.width / 12.8 + '%',
-            height: o.height / 7.2 + '%',
-            background: 'transparent',
-            visibility:
-              playback !== undefined && !activeObject(slide, index, playback)
-                ? 'hidden'
-                : undefined,
-            color: o.color,
-            borderRadius: o.kind === 'ellipse' ? '50%' : 0,
-            fontSize: `${o.fontSize / 12.8}cqw`,
-            fontWeight: o.bold ? 700 : 400,
-            textAlign: o.align,
-            transform: `rotate(${o.rotation}deg)`,
-          }}
-          onClick={() => select?.(o.id)}
-          onPointerDown={(e) => {
-            if (readonly || locked.includes(o.id)) return;
-            select?.(o.id);
-            e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = { id: o.id, x: o.x, y: o.y, px: e.clientX, py: e.clientY };
-          }}
-          onPointerMove={(e) => {
-            const d = drag.current;
-            if (!d || d.id !== o.id) return;
-            const scale = 1280 / (host.current?.clientWidth || 1280);
-            setOffset({
-              id: o.id,
-              x: Math.max(0, Math.min(1280 - o.width, d.x + (e.clientX - d.px) * scale)),
-              y: Math.max(0, Math.min(720 - o.height, d.y + (e.clientY - d.py) * scale)),
-            });
-          }}
-          onPointerUp={() => {
-            if (offset?.id === o.id)
-              update?.(o.id, { x: Math.round(offset.x), y: Math.round(offset.y) });
-            drag.current = undefined;
-            setOffset(undefined);
-          }}
-          onPointerCancel={() => {
-            drag.current = undefined;
-            setOffset(undefined);
-          }}
-          onKeyDown={(e) => {
-            const move: Record<string, [number, number]> = {
-              ArrowLeft: [-1, 0],
-              ArrowRight: [1, 0],
-              ArrowUp: [0, -1],
-              ArrowDown: [0, 1],
-            };
-            const m = move[e.key];
-            if (m) {
-              e.preventDefault();
-              update?.(o.id, {
-                x: Math.max(0, Math.min(1280 - o.width, o.x + m[0] * (e.shiftKey ? 10 : 1))),
-                y: Math.max(0, Math.min(720 - o.height, o.y + m[1] * (e.shiftKey ? 10 : 1))),
-              });
-            }
-          }}
-        >
-          <span
-            className="slide-object-content"
+      {slide.items.map((o, index) => {
+        const Frame = isMedia(o) && playback !== undefined ? 'div' : 'button';
+        return (
+          <Frame
+            key={o.id}
+            disabled={Frame === 'button' ? readonly || locked.includes(o.id) : undefined}
+            role={Frame === 'div' ? 'group' : undefined}
+            className={'slide-object ' + (selected === o.id ? 'selected' : '')}
+            aria-label={o.kind + ': ' + (o.text || 'object')}
             style={{
-              background: o.kind === 'image' ? 'transparent' : o.fill,
-              borderRadius: o.kind === 'ellipse' ? '50%' : 0,
-              animation:
-                playback !== undefined && o.animation && activeObject(slide, index, playback)
-                  ? `object-${o.animation.effect} ${o.animation.duration}s ease ${o.animation.delay}s both`
+              left: (offset?.id === o.id ? offset.x : o.x) / 12.8 + '%',
+              top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
+              width: o.width / 12.8 + '%',
+              height: o.height / 7.2 + '%',
+              background: 'transparent',
+              visibility:
+                playback !== undefined && !activeObject(slide, index, playback)
+                  ? 'hidden'
                   : undefined,
+              color: o.color,
+              borderRadius: o.kind === 'ellipse' ? '50%' : 0,
+              fontSize: `${o.fontSize / 12.8}cqw`,
+              fontWeight: o.bold ? 700 : 400,
+              textAlign: o.align,
+              transform: `rotate(${o.rotation}deg)`,
+            }}
+            onClick={() => select?.(o.id)}
+            onPointerDown={(e) => {
+              if (readonly || locked.includes(o.id)) return;
+              select?.(o.id);
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { id: o.id, x: o.x, y: o.y, px: e.clientX, py: e.clientY };
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d || d.id !== o.id) return;
+              const scale = 1280 / (host.current?.clientWidth || 1280);
+              setOffset({
+                id: o.id,
+                x: Math.max(0, Math.min(1280 - o.width, d.x + (e.clientX - d.px) * scale)),
+                y: Math.max(0, Math.min(720 - o.height, d.y + (e.clientY - d.py) * scale)),
+              });
+            }}
+            onPointerUp={() => {
+              if (offset?.id === o.id)
+                update?.(o.id, { x: Math.round(offset.x), y: Math.round(offset.y) });
+              drag.current = undefined;
+              setOffset(undefined);
+            }}
+            onPointerCancel={() => {
+              drag.current = undefined;
+              setOffset(undefined);
+            }}
+            onKeyDown={(e) => {
+              if (readonly || locked.includes(o.id)) return;
+              const move: Record<string, [number, number]> = {
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0],
+                ArrowUp: [0, -1],
+                ArrowDown: [0, 1],
+              };
+              const m = move[e.key];
+              if (m) {
+                e.preventDefault();
+                update?.(o.id, {
+                  x: Math.max(0, Math.min(1280 - o.width, o.x + m[0] * (e.shiftKey ? 10 : 1))),
+                  y: Math.max(0, Math.min(720 - o.height, o.y + m[1] * (e.shiftKey ? 10 : 1))),
+                });
+              }
             }}
           >
-            {o.kind === 'table' || o.kind === 'chart' ? (
-              <DataVisual object={o} />
-            ) : o.kind === 'image' ? (
-              <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
-            ) : (
-              o.text
-            )}
-          </span>
-        </button>
-      ))}
+            <span
+              className="slide-object-content"
+              style={{
+                background: o.kind === 'image' ? 'transparent' : o.fill,
+                borderRadius: o.kind === 'ellipse' ? '50%' : 0,
+                animation:
+                  playback !== undefined && o.animation && activeObject(slide, index, playback)
+                    ? `object-${o.animation.effect} ${o.animation.duration}s ease ${o.animation.delay}s both`
+                    : undefined,
+              }}
+            >
+              {isMedia(o) ? (
+                <MediaVisual object={o} playing={playback !== undefined} />
+              ) : o.kind === 'table' || o.kind === 'chart' ? (
+                <DataVisual object={o} />
+              ) : o.kind === 'image' ? (
+                <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
+              ) : (
+                o.text
+              )}
+            </span>
+          </Frame>
+        );
+      })}
     </div>
   );
 }

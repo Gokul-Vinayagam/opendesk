@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { boundedHistory } from './history';
 import { useDeck } from './useDeck';
 import { saveDeck, readDeck, type Deck, type Item, type Slide } from './model';
 import { downloadFile, putFile } from '../../lib/storage';
@@ -7,6 +8,7 @@ import WriterGuard from '../writer/WriterGuard';
 import Stage from './Stage';
 import SlideTools from './SlideTools';
 import Properties from './Properties';
+import AnimationTimeline from './AnimationTimeline';
 import Presenter from './Presenter';
 import DeckDesign from './DeckDesign';
 import { visibleSlide } from './master';
@@ -36,7 +38,7 @@ export default function DeckEditor({ id }: { id: string }) {
       setError(e instanceof Error ? e.message : 'Invalid change');
       return;
     }
-    setPast((p) => [...p.slice(-19), d]);
+    setPast((p) => boundedHistory([...p, d]));
     setFuture([]);
     state.change(() => n);
   };
@@ -118,7 +120,7 @@ export default function DeckEditor({ id }: { id: string }) {
           onClick={() => {
             const prev = past[past.length - 1];
             setPast(past.slice(0, -1));
-            setFuture([d, ...future]);
+            setFuture(boundedHistory([...future].reverse().concat(d)).reverse());
             state.change(() => prev);
           }}
         >
@@ -127,7 +129,7 @@ export default function DeckEditor({ id }: { id: string }) {
         <button
           disabled={!future.length}
           onClick={() => {
-            setPast([...past, d]);
+            setPast(boundedHistory([...past, d]));
             state.change(() => future[0]);
             setFuture(future.slice(1));
           }}
@@ -210,6 +212,7 @@ export default function DeckEditor({ id }: { id: string }) {
           onChange={(e) => edit((s) => ({ ...s, notes: e.target.value }))}
         />
       </label>
+      <AnimationTimeline deck={d} slide={s} edit={edit} select={setSelected} />
       <ExportControls
         d={d}
         s={s}
@@ -223,7 +226,8 @@ export default function DeckEditor({ id }: { id: string }) {
       <p>
         PPTX contains editable objects; transitions and animations play in OpenDesk only. PDF
         preserves appearance with searchable text. Use native projects to retain all editor
-        settings. Delete actions can be restored with Undo.
+        settings. PDF/PNG contain video posters and audio labels, without playback. Delete actions
+        can be restored with Undo.
       </p>
       <div ref={exportHost} className="slide-export-host" aria-hidden="true">
         {d.slides.map((s) => (

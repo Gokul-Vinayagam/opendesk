@@ -79,3 +79,5 @@ Sheets reuses SheetJS CE, fflate, pdf-lib and the existing Writer font/PDF stack
 - image-size 1.2.1 — MIT; PptxGenJS image metadata dependency.
 
 Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unicode text-layer code. Starter decks and themes are original MIT-licensed OpenDesk work. No external export service or font download is required.
+
+`fixtures/slide-tone.wav` and `fixtures/slide-video.mp4` are original synthetic MIT-licensed OpenDesk test content. The regeneration script uses system ffmpeg only as a development tool; it is not an application dependency or browser asset.

@@ -1,3 +1,4 @@
+import { isMedia, mediaExtension } from './media';
 import { series } from './dataObjects';
 import { visibleSlide } from './master';
 import PptxGenJS from 'pptxgenjs';
@@ -21,7 +22,25 @@ export async function pptxExport(input: Deck) {
         h: o.height / 96,
         rotate: o.rotation,
       };
-      if (o.kind === 'table')
+      if (isMedia(o)) {
+        if (o.rotation !== 0)
+          throw new Error(
+            'PPTX cannot retain rotated media. Set its rotation to zero, or save a native project.',
+          );
+        const extn = mediaExtension(o.src)!;
+        if (!['wav', 'mp3', 'mp4'].includes(extn))
+          throw new Error(
+            'PPTX media export supports WAV, MP3 and MP4. Use a native project to retain OGG/WEBM playback.',
+          );
+        out.addMedia({
+          ...box,
+          type: o.kind === 'video' ? 'video' : 'audio',
+          data: o.src,
+          cover: o.poster,
+          extn,
+          objectName: o.text,
+        });
+      } else if (o.kind === 'table')
         out.addTable(
           o.rows!.map((row) => row.map((text) => ({ text }))),
           {

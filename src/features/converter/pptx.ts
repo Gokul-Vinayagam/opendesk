@@ -86,6 +86,12 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         }
         continue;
       }
+      if (['videoFile', 'audioFile', 'media'].some((tag) => descendants(element, tag).length)) {
+        slide.unsupported.push(
+          'embedded media (open the native OpenDesk project to retain playback)',
+        );
+        continue;
+      }
       if (!['sp', 'pic'].includes(element.localName)) {
         slide.unsupported.push(element.localName);
         continue;

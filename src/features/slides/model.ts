@@ -1,15 +1,18 @@
+import { isMedia, validateMedia } from './media';
 import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
 export interface Item {
   animation?: {
+    order?: number;
     effect: 'fade' | 'slide' | 'zoom';
     trigger: 'click' | 'auto';
     delay: number;
     duration: number;
   };
+  poster?: string;
   id: string;
-  kind: 'text' | 'rect' | 'ellipse' | 'image' | 'table' | 'chart';
+  kind: 'text' | 'rect' | 'ellipse' | 'image' | 'table' | 'chart' | 'audio' | 'video';
   rows?: string[][];
   chartKind?: 'column' | 'line' | 'pie';
   x: number;
@@ -115,7 +118,9 @@ export function readDeck(text: string): Deck {
       if (
         !o ||
         typeof o.id !== 'string' ||
-        !['text', 'rect', 'ellipse', 'image', 'table', 'chart'].includes(o.kind) ||
+        !['text', 'rect', 'ellipse', 'image', 'table', 'chart', 'audio', 'video'].includes(
+          o.kind,
+        ) ||
         typeof o.text !== 'string' ||
         o.text.length > 32767 ||
         typeof o.src !== 'string' ||
@@ -150,6 +155,12 @@ export function readDeck(text: string): Deck {
           o.animation.duration > 30)
       )
         throw new Error('Invalid object animation.');
+      if (isMedia(o)) validateMedia(o);
+      if (
+        o.animation?.order !== undefined &&
+        (!Number.isInteger(o.animation.order) || o.animation.order < 0 || o.animation.order > 300)
+      )
+        throw new Error('Invalid animation order.');
       if (o.kind === 'table' || o.kind === 'chart') validateRows(o.rows);
       if (o.kind === 'chart' && !chartKinds.includes(o.chartKind!))
         throw new Error('Invalid chart type.');
