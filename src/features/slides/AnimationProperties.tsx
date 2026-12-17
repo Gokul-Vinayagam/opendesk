@@ -1,0 +1,74 @@
+import type { Item } from './model';
+export default function AnimationProperties({
+  object,
+  update,
+}: {
+  object: Item;
+  update: (p: Partial<Item>) => void;
+}) {
+  const a = object.animation;
+  return (
+    <fieldset>
+      <legend>Presentation animation</legend>
+      <label>
+        Animation effect
+        <select
+          aria-label="Animation effect"
+          value={a?.effect ?? 'none'}
+          onChange={(e) =>
+            update({
+              animation:
+                e.target.value === 'none'
+                  ? undefined
+                  : {
+                      effect: e.target.value as NonNullable<Item['animation']>['effect'],
+                      trigger: a?.trigger ?? 'click',
+                      delay: a?.delay ?? 0,
+                      duration: a?.duration ?? 0.5,
+                    },
+            })
+          }
+        >
+          {['none', 'fade', 'slide', 'zoom'].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+      {a && (
+        <>
+          <label>
+            Animation trigger
+            <select
+              aria-label="Animation trigger"
+              value={a.trigger}
+              onChange={(e) =>
+                update({ animation: { ...a, trigger: e.target.value as typeof a.trigger } })
+              }
+            >
+              <option value="click">On next click</option>
+              <option value="auto">When slide opens</option>
+            </select>
+          </label>
+          {(['delay', 'duration'] as const).map((k) => (
+            <label key={k}>
+              Animation {k} (seconds)
+              <input
+                aria-label={'Animation ' + k}
+                type="number"
+                min={k === 'delay' ? 0 : 0.1}
+                max="30"
+                step="0.1"
+                value={a[k]}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (n >= (k === 'delay' ? 0 : 0.1) && n <= 30)
+                    update({ animation: { ...a, [k]: n } });
+                }}
+              />
+            </label>
+          ))}
+        </>
+      )}
+    </fieldset>
+  );
+}

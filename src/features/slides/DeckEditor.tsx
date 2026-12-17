@@ -221,9 +221,9 @@ export default function DeckEditor({ id }: { id: string }) {
         controller={controller}
       />
       <p>
-        PPTX contains editable objects; transitions play in OpenDesk only. PDF preserves appearance
-        with searchable text. Use native projects to retain all editor settings. Delete actions can
-        be restored with Undo.
+        PPTX contains editable objects; transitions and animations play in OpenDesk only. PDF
+        preserves appearance with searchable text. Use native projects to retain all editor
+        settings. Delete actions can be restored with Undo.
       </p>
       <div ref={exportHost} className="slide-export-host" aria-hidden="true">
         {d.slides.map((s) => (

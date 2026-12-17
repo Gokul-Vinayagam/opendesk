@@ -1,3 +1,4 @@
+import { series } from './dataObjects';
 import { visibleSlide } from './master';
 import PptxGenJS from 'pptxgenjs';
 import { readDeck, type Deck } from './model';
@@ -20,7 +21,43 @@ export async function pptxExport(input: Deck) {
         h: o.height / 96,
         rotate: o.rotation,
       };
-      if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
+      if (o.kind === 'table')
+        out.addTable(
+          o.rows!.map((row) => row.map((text) => ({ text }))),
+          {
+            ...box,
+            rowH: o.height / 96 / o.rows!.length,
+            fontSize: o.fontSize * 0.75,
+            color: o.color.slice(1),
+            fill: { color: o.fill.slice(1) },
+            border: { color: o.color.slice(1), pt: 1 },
+            margin: 0.03,
+            autoPage: false,
+          },
+        );
+      else if (o.kind === 'chart')
+        out.addChart(
+          o.chartKind === 'pie'
+            ? p.ChartType.pie
+            : o.chartKind === 'line'
+              ? p.ChartType.line
+              : p.ChartType.bar,
+          o.chartKind === 'pie' ? series(o).slice(0, 1) : series(o),
+          {
+            ...box,
+            showTitle: !!o.text,
+            title: o.text,
+            showLegend: true,
+            catAxisLabelColor: o.color.slice(1),
+            valAxisLabelColor: o.color.slice(1),
+            chartColors: ['23845C', '3568B0', 'B85D32', '8753A3'],
+            showValue: false,
+            barDir: 'col',
+            catAxisTitle: o.rows![0][0],
+            showCatAxisTitle: true,
+          },
+        );
+      else if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
       else if (o.kind === 'text')
         out.addText(o.text, {
           ...box,

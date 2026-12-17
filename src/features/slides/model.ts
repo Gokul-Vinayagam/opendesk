@@ -1,8 +1,17 @@
+import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
 export interface Item {
+  animation?: {
+    effect: 'fade' | 'slide' | 'zoom';
+    trigger: 'click' | 'auto';
+    delay: number;
+    duration: number;
+  };
   id: string;
-  kind: 'text' | 'rect' | 'ellipse' | 'image';
+  kind: 'text' | 'rect' | 'ellipse' | 'image' | 'table' | 'chart';
+  rows?: string[][];
+  chartKind?: 'column' | 'line' | 'pie';
   x: number;
   y: number;
   width: number;
@@ -39,11 +48,23 @@ export const item = (kind: Item['kind'] = 'text'): Item => ({
   y: 80,
   width: 600,
   height: 120,
+  ...(kind === 'table' || kind === 'chart'
+    ? {
+        rows: [
+          ['Category', 'Value'],
+          ['First', '10'],
+          ['Second', '20'],
+        ],
+        chartKind: 'column' as const,
+        height: 360,
+        fontSize: 24,
+      }
+    : {}),
   text: kind === 'text' ? 'Your text' : '',
   src: '',
   color: '#202824',
   fill: kind === 'text' ? '#ffffff' : '#d3eadc',
-  fontSize: 40,
+  fontSize: kind === 'table' || kind === 'chart' ? 24 : 40,
   bold: false,
   align: 'left',
   rotation: 0,
@@ -94,7 +115,7 @@ export function readDeck(text: string): Deck {
       if (
         !o ||
         typeof o.id !== 'string' ||
-        !['text', 'rect', 'ellipse', 'image'].includes(o.kind) ||
+        !['text', 'rect', 'ellipse', 'image', 'table', 'chart'].includes(o.kind) ||
         typeof o.text !== 'string' ||
         o.text.length > 32767 ||
         typeof o.src !== 'string' ||
@@ -117,6 +138,21 @@ export function readDeck(text: string): Deck {
         Math.abs(o.rotation) > 360
       )
         throw new Error('Slide object is outside the supported bounds.');
+      if (
+        o.animation &&
+        (!['fade', 'slide', 'zoom'].includes(o.animation.effect) ||
+          !['click', 'auto'].includes(o.animation.trigger) ||
+          !Number.isFinite(o.animation.delay) ||
+          !Number.isFinite(o.animation.duration) ||
+          o.animation.delay < 0 ||
+          o.animation.delay > 30 ||
+          o.animation.duration < 0.1 ||
+          o.animation.duration > 30)
+      )
+        throw new Error('Invalid object animation.');
+      if (o.kind === 'table' || o.kind === 'chart') validateRows(o.rows);
+      if (o.kind === 'chart' && !chartKinds.includes(o.chartKind!))
+        throw new Error('Invalid chart type.');
       if (o.kind === 'image' && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(o.src))
         throw new Error('Images must be local PNG, JPEG or WEBP data.');
     }

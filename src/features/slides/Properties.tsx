@@ -1,3 +1,5 @@
+import AnimationProperties from './AnimationProperties';
+import DataProperties from './DataProperties';
 import type { Item } from './model';
 export default function Properties({
   object,
@@ -17,6 +19,9 @@ export default function Properties({
         {object.kind === 'image' ? 'Image description' : 'Object text'}
         <textarea value={object.text} onChange={(e) => update({ text: e.target.value })} />
       </label>
+      {(object.kind === 'table' || object.kind === 'chart') && (
+        <DataProperties object={object} update={update} />
+      )}
       <div className="slide-tools">
         {(['x', 'y', 'width', 'height', 'fontSize', 'rotation'] as const).map((k) => (
           <label key={k}>
@@ -74,6 +79,7 @@ export default function Properties({
           ))}
         </select>
       </label>
+      <AnimationProperties object={object} update={update} />
       <button aria-pressed={object.bold} onClick={() => update({ bold: !object.bold })}>
         Bold
       </button>

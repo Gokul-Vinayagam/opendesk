@@ -111,3 +111,87 @@ it('exports master objects on visible slides only', async () => {
   d.master[0].kind = 'image';
   expect(() => readDeck(JSON.stringify(d))).toThrow('local');
 });
+
+it('round-trips real editable PPTX tables and chart data', async () => {
+  const { fromPptx } = await import('../src/features/slides/import');
+  const d = deck();
+  d.slides[0].items = [
+    {
+      ...item('table'),
+      rows: [
+        ['Team', 'Sales'],
+        ['தமிழ்', '42'],
+      ],
+    },
+    {
+      ...item('chart'),
+      text: 'Revenue',
+      rows: [
+        ['Quarter', 'Actual', 'Plan'],
+        ['Q1', '10', '12'],
+        ['Q2', '20', '25'],
+      ],
+      chartKind: 'column',
+    },
+  ];
+  const zip = unzipSync(new Uint8Array(await pptxExport(d)));
+  expect(strFromU8(zip['ppt/slides/slide1.xml'])).toContain('<a:tbl>');
+  expect(
+    strFromU8(zip[Object.keys(zip).find((k) => /^ppt\/charts\/chart\d+\.xml$/.test(k))!]),
+  ).toContain('<c:barChart>');
+  const restored = fromPptx(zip, 'Data.pptx');
+  expect(restored.slides[0].items[0].rows).toEqual(d.slides[0].items[0].rows);
+  expect(restored.slides[0].items[1].rows).toEqual(d.slides[0].items[1].rows);
+});
+it.each(['column', 'line', 'pie'] as const)(
+  'exports %s charts and rejects non-numeric data',
+  async (kind) => {
+    const { series } = await import('../src/features/slides/dataObjects');
+    const d = deck();
+    d.slides[0].items = [{ ...item('chart'), chartKind: kind }];
+    expect(series(d.slides[0].items[0])[0].values).toEqual([10, 20]);
+    const zip = unzipSync(new Uint8Array(await pptxExport(d)));
+    expect(
+      zip[Object.keys(zip).find((k) => /^ppt\/charts\/chart\d+\.xml$/.test(k))!],
+    ).toBeDefined();
+    d.slides[0].items[0].rows![1][1] = 'invalid';
+    await expect(pptxExport(d)).rejects.toThrow('finite number');
+  },
+);
+
+it('persists animation timing and orders click builds without hiding automatic objects', async () => {
+  const { clickSteps, activeObject } = await import('../src/features/slides/animation');
+  const d = deck();
+  d.slides[0].items = ['click', 'auto', 'click'].map((trigger) => ({
+    ...item(),
+    animation: { effect: 'fade', trigger: trigger as 'click' | 'auto', delay: 0.3, duration: 1 },
+  }));
+  await saveDeck(d);
+  const s = readDeck(await (await getFile(d.id))!.blob.text()).slides[0];
+  expect(clickSteps(s)).toBe(2);
+  expect(s.items.map((_, i) => activeObject(s, i, 0))).toEqual([false, true, false]);
+  expect(s.items.map((_, i) => activeObject(s, i, 1))).toEqual([true, true, false]);
+  expect(s.items.map((_, i) => activeObject(s, i, 2))).toEqual([true, true, true]);
+  expect(s.items[0].animation).toEqual(d.slides[0].items[0].animation);
+  s.items[0].animation!.duration = -1;
+  expect(() => readDeck(JSON.stringify(d))).not.toThrow();
+  expect(() => readDeck(JSON.stringify({ ...d, slides: [s] }))).toThrow('animation');
+});
+it('accepts package-root relationships and refuses external or escaping paths', async () => {
+  const { relativePath } = await import('../src/features/converter/slideModel');
+  expect(relativePath('ppt/slides/slide1.xml', '/ppt/charts/chart1.xml')).toBe(
+    'ppt/charts/chart1.xml',
+  );
+  for (const path of ['https://example.com/a', '//example.com/a', '../../../secret', 'file:secret'])
+    expect(() => relativePath('ppt/slides/slide1.xml', path)).toThrow();
+});
+it('refuses sparse chart caches rather than shifting data onto the wrong category', async () => {
+  const { fromPptx } = await import('../src/features/slides/import');
+  const { strToU8 } = await import('fflate');
+  const d = deck();
+  d.slides[0].items = [item('chart')];
+  const zip = unzipSync(new Uint8Array(await pptxExport(d)));
+  const path = Object.keys(zip).find((k) => /^ppt\/charts\/chart\d+\.xml$/.test(k))!;
+  zip[path] = strToU8(strFromU8(zip[path]).replace('idx="1"', 'idx="4"'));
+  expect(() => fromPptx(zip, 'Broken.pptx')).toThrow('sparse');
+});

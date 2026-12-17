@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { activeObject } from './animation';
+import DataVisual from './DataVisual';
 import type { Slide, Item } from './model';
 export default function Stage({
   slide,
@@ -7,6 +9,7 @@ export default function Stage({
   update,
   readonly = false,
   locked = [],
+  playback,
 }: {
   slide: Slide;
   selected?: string;
@@ -14,6 +17,7 @@ export default function Stage({
   update?: (id: string, patch: Partial<Item>) => void;
   readonly?: boolean;
   locked?: string[];
+  playback?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
@@ -25,7 +29,7 @@ export default function Stage({
       style={{ background: slide.background }}
       aria-label={slide.name}
     >
-      {slide.items.map((o) => (
+      {slide.items.map((o, index) => (
         <button
           key={o.id}
           disabled={readonly || locked.includes(o.id)}
@@ -36,7 +40,11 @@ export default function Stage({
             top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
             width: o.width / 12.8 + '%',
             height: o.height / 7.2 + '%',
-            background: o.kind === 'image' ? 'transparent' : o.fill,
+            background: 'transparent',
+            visibility:
+              playback !== undefined && !activeObject(slide, index, playback)
+                ? 'hidden'
+                : undefined,
             color: o.color,
             borderRadius: o.kind === 'ellipse' ? '50%' : 0,
             fontSize: `${o.fontSize / 12.8}cqw`,
@@ -88,11 +96,25 @@ export default function Stage({
             }
           }}
         >
-          {o.kind === 'image' ? (
-            <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
-          ) : (
-            o.text
-          )}
+          <span
+            className="slide-object-content"
+            style={{
+              background: o.kind === 'image' ? 'transparent' : o.fill,
+              borderRadius: o.kind === 'ellipse' ? '50%' : 0,
+              animation:
+                playback !== undefined && o.animation && activeObject(slide, index, playback)
+                  ? `object-${o.animation.effect} ${o.animation.duration}s ease ${o.animation.delay}s both`
+                  : undefined,
+            }}
+          >
+            {o.kind === 'table' || o.kind === 'chart' ? (
+              <DataVisual object={o} />
+            ) : o.kind === 'image' ? (
+              <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
+            ) : (
+              o.text
+            )}
+          </span>
         </button>
       ))}
     </div>

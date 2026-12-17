@@ -1,3 +1,4 @@
+import { editableFrame } from './pptxData';
 import { strFromU8 } from 'fflate';
 import { xmlDocument, descendants, attribute } from './xml';
 import { type Slide, type SlideItem, imageData, relativePath } from './slideModel';
@@ -77,6 +78,14 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     if (!tree) throw new Error('PPTX slide content is missing.');
     for (const element of Array.from(tree.children)) {
       if (['nvGrpSpPr', 'grpSpPr', 'extLst'].includes(element.localName)) continue;
+      if (editable && element.localName === 'graphicFrame') {
+        try {
+          slide.items.push(editableFrame(element, relationships, read));
+        } catch (e) {
+          slide.unsupported.push(e instanceof Error ? e.message : 'unsupported graphic frame');
+        }
+        continue;
+      }
       if (!['sp', 'pic'].includes(element.localName)) {
         slide.unsupported.push(element.localName);
         continue;

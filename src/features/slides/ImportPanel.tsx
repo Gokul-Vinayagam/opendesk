@@ -81,10 +81,11 @@ export default function ImportPanel() {
             {preview.slides.reduce((n, s) => n + s.items.length, 0)} editable objects
           </p>
           <p>
-            PPTX import supports basic text, rectangles, ellipses, embedded PNG/JPEG images and
-            notes. Fonts, theme inheritance, mixed text formatting, transparency, master artwork and
-            transitions may differ. Slides fit a 16:9 canvas. Complex objects are refused when
-            detected. The original file is retained; review every slide before sharing.
+            PPTX import supports basic text, rectangles, ellipses, embedded PNG/JPEG images, simple
+            tables, column/line/pie charts and notes. Fonts, theme inheritance, mixed text
+            formatting, transparency, master artwork and transitions may differ. Slides fit a 16:9
+            canvas. Complex objects are refused when detected. The original file is retained; review
+            every slide before sharing.
           </p>
           <button
             onClick={() =>

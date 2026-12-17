@@ -14,7 +14,19 @@ export function exportPptx(d: Deck, signal: AbortSignal) {
 }
 export async function pageImage(element: HTMLElement, signal: AbortSignal) {
   signal.throwIfAborted();
+  if (element.querySelector('[role="alert"]'))
+    throw new Error('Fix invalid chart data before exporting.');
   await document.fonts.ready;
+  for (const table of element.querySelectorAll<HTMLElement>('.slide-data-table')) {
+    const frame = table.closest<HTMLElement>('.slide-object');
+    if (
+      frame &&
+      (table.scrollHeight > frame.clientHeight + 2 || table.scrollWidth > frame.clientWidth + 2)
+    )
+      throw new Error(
+        'Table text does not fit. Enlarge the table, reduce its font size or split it across slides.',
+      );
+  }
   await Promise.all(Array.from(element.querySelectorAll('img')).map((img) => img.decode()));
   signal.throwIfAborted();
   const c = await html2canvas(element, {

@@ -37,6 +37,7 @@ export function fromPptx(entries: Record<string, Uint8Array>, name: string): Dec
         bold: o.bold ?? false,
         align: o.align ?? 'left',
         rotation: o.rotation ?? 0,
+        ...(o.rows ? { rows: o.rows, chartKind: o.chartKind } : {}),
       })),
     };
   });

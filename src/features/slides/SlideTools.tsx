@@ -85,7 +85,7 @@ export default function SlideTools({
         ))}
       </nav>
       <div className="slide-tools">
-        {(['text', 'rect', 'ellipse'] as const).map((kind) => (
+        {(['text', 'rect', 'ellipse', 'table', 'chart'] as const).map((kind) => (
           <button
             key={kind}
             disabled={s.items.length >= 200}

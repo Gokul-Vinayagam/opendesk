@@ -239,3 +239,65 @@
   min-height: 44px;
   max-width: 100%;
 }
+.slide-data-table {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: inherit;
+  line-height: 1.15;
+}
+.slide-data-table td,
+.slide-data-table th {
+  border: 1px solid currentColor;
+  padding: 4px;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.slide-data-grid {
+  overflow: auto;
+  max-height: 300px;
+}
+.slide-data-grid input {
+  min-width: 90px;
+  width: 100%;
+}
+.slide-object-content {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes object-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes object-slide {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes object-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-object-content {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
+}
