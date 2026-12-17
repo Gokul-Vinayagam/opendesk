@@ -52,6 +52,12 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        e.target instanceof HTMLElement &&
+        (e.target.closest('dialog') !== host.current ||
+          (e.key === ' ' && e.target.closest('button')))
+      )
+        return;
+      if (
         e.key !== 'Escape' &&
         e.target instanceof HTMLElement &&
         (['AUDIO', 'VIDEO', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||

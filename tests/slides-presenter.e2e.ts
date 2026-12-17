@@ -115,7 +115,8 @@ test('Slides retains real video caption cues and transcripts offline', async ({
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.textTracks[0]?.activeCues?.length))
     .toBe(1);
-  await page.getByRole('button', { name: 'Media transcripts', exact: true }).click();
+  await page.getByRole('button', { name: 'Media transcripts', exact: true }).focus();
+  await page.keyboard.press('Space');
   await expect(page.getByRole('region', { name: 'Media transcripts' })).toContainText(
     'The video shows a green background.',
   );
@@ -145,7 +146,8 @@ test('Slides protects unsaved ink when local storage fails', async ({ page }) =>
   await page.getByRole('button', { name: 'Exit presentation', exact: true }).click();
   const warning = page.getByRole('dialog', { name: 'Unsaved presentation ink', exact: true });
   await expect(warning).toBeVisible();
-  await warning.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await warning.getByRole('button', { name: 'Cancel', exact: true }).focus();
+  await page.keyboard.press('Space');
   await expect(warning).toHaveCount(0);
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save ink as copy', exact: true }).click();
