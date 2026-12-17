@@ -1,0 +1,117 @@
+import { isMedia, mediaExtension } from './media';
+import { series } from './dataObjects';
+import { visibleSlide } from './master';
+import PptxGenJS from 'pptxgenjs';
+import { readDeck, type Deck } from './model';
+export async function pptxExport(input: Deck) {
+  const d = readDeck(JSON.stringify(input)),
+    p = new PptxGenJS();
+  p.defineLayout({ name: 'OPENDESK', width: 13.333333, height: 7.5 });
+  p.layout = 'OPENDESK';
+  p.author = 'OpenDesk';
+  p.title = d.name;
+  for (const s of d.slides) {
+    const out = p.addSlide();
+    out.background = { color: s.background.slice(1) };
+    const mediaNotes = visibleSlide(d, s)
+      .items.filter(isMedia)
+      .map((o) =>
+        [o.text, o.transcript, o.captions?.map((c) => c.text).join('\n')]
+          .filter(Boolean)
+          .join('\n'),
+      )
+      .join('\n\n');
+    const notes = [s.notes, mediaNotes].filter(Boolean).join('\n\n');
+    if (notes.length > 32767)
+      throw new Error(
+        'Slide notes and media transcripts exceed the PPTX notes export limit (32,767 characters).',
+      );
+    out.addNotes(notes);
+    for (const o of visibleSlide(d, s).items) {
+      const box = {
+        x: o.x / 96,
+        y: o.y / 96,
+        w: o.width / 96,
+        h: o.height / 96,
+        rotate: o.rotation,
+      };
+      if (isMedia(o)) {
+        if (o.rotation !== 0)
+          throw new Error(
+            'PPTX cannot retain rotated media. Set its rotation to zero, or save a native project.',
+          );
+        const extn = mediaExtension(o.src)!;
+        if (!['wav', 'mp3', 'mp4'].includes(extn))
+          throw new Error(
+            'PPTX media export supports WAV, MP3 and MP4. Use a native project to retain OGG/WEBM playback.',
+          );
+        out.addMedia({
+          ...box,
+          type: o.kind === 'video' ? 'video' : 'audio',
+          data: o.src,
+          cover: o.poster,
+          extn,
+          objectName: o.text,
+        });
+      } else if (o.kind === 'table')
+        out.addTable(
+          o.rows!.map((row) => row.map((text) => ({ text }))),
+          {
+            ...box,
+            rowH: o.height / 96 / o.rows!.length,
+            fontSize: o.fontSize * 0.75,
+            color: o.color.slice(1),
+            fill: { color: o.fill.slice(1) },
+            border: { color: o.color.slice(1), pt: 1 },
+            margin: 0.03,
+            autoPage: false,
+          },
+        );
+      else if (o.kind === 'chart')
+        out.addChart(
+          o.chartKind === 'pie'
+            ? p.ChartType.pie
+            : o.chartKind === 'line'
+              ? p.ChartType.line
+              : p.ChartType.bar,
+          o.chartKind === 'pie' ? series(o).slice(0, 1) : series(o),
+          {
+            ...box,
+            showTitle: !!o.text,
+            title: o.text,
+            showLegend: true,
+            catAxisLabelColor: o.color.slice(1),
+            valAxisLabelColor: o.color.slice(1),
+            chartColors: ['23845C', '3568B0', 'B85D32', '8753A3'],
+            showValue: false,
+            barDir: 'col',
+            catAxisTitle: o.rows![0][0],
+            showCatAxisTitle: true,
+          },
+        );
+      else if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
+      else if (o.kind === 'text')
+        out.addText(o.text, {
+          ...box,
+          fontSize: o.fontSize * 0.75,
+          color: o.color.slice(1),
+          fill: { color: o.fill.slice(1) },
+          bold: o.bold,
+          align: o.align,
+          margin: 0,
+          breakLine: false,
+          fontFace: 'Arial',
+          valign: 'top',
+        });
+      else
+        out.addShape(o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect, {
+          ...box,
+          fill: { color: o.fill.slice(1) },
+          line: { color: o.fill.slice(1) },
+        });
+    }
+  }
+  const output = await p.write({ outputType: 'arraybuffer' });
+  if (!(output instanceof ArrayBuffer)) throw new Error('PPTX export failed.');
+  return output;
+}

@@ -1,5 +1,7 @@
 export interface SlideItem {
-  kind: 'text' | 'image' | 'rect' | 'ellipse';
+  kind: 'text' | 'image' | 'rect' | 'ellipse' | 'table' | 'chart';
+  rows?: string[][];
+  chartKind?: 'column' | 'line' | 'pie';
   x: number;
   y: number;
   width: number;
@@ -7,6 +9,9 @@ export interface SlideItem {
   text?: string;
   src?: string;
   fontSize?: number;
+  rotation?: number;
+  bold?: boolean;
+  align?: 'left' | 'center' | 'right';
   color?: string;
   fill?: string;
 }
@@ -17,6 +22,8 @@ export interface Slide {
   items: SlideItem[];
   text: string;
   unsupported: string[];
+  background?: string;
+  notes?: string;
 }
 export function imageData(entries: Record<string, Uint8Array>, path: string) {
   const bytes = entries[path];
@@ -28,12 +35,14 @@ export function imageData(entries: Record<string, Uint8Array>, path: string) {
   return 'data:' + type + ';base64,' + btoa(binary);
 }
 export function relativePath(path: string, target: string) {
-  if (/^[a-z]+:|^\//i.test(target))
+  if (/^[a-z]+:|^\/\/|[\\?#]/i.test(target))
     throw new Error('External presentation resources are not loaded.');
-  const parts = path.split('/').slice(0, -1);
+  const parts = target.startsWith('/') ? [] : path.split('/').slice(0, -1);
   for (const part of target.split('/')) {
-    if (part === '..') parts.pop();
-    else if (part !== '.') parts.push(part);
+    if (part === '..') {
+      if (!parts.length) throw new Error('Invalid package path.');
+      parts.pop();
+    } else if (part && part !== '.') parts.push(part);
   }
   return parts.join('/');
 }

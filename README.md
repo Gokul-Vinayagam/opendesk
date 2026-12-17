@@ -1,6 +1,6 @@
 # OpenDesk
 
-A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Converter adds local document, spreadsheet, image, presentation and structured-data conversions. Sheets adds local workbook editing and calculation. Slides remains planned.
+A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Converter adds local document, spreadsheet, image, presentation and structured-data conversions. Sheets adds local workbook editing and calculation. The Slides review branch adds local presentation editing; see its scope below.
 
 ![Desktop workspace](docs/screenshots/1440.png)
 
@@ -255,3 +255,49 @@ Safety limits: 30 MB imports, 200,000 populated cells, 100 worksheets, 50,000 ro
 Architecture: `src/features/sheets/` owns the native model, validation, worker calculation/import/export, virtualized grid and tool panels. It reuses Converter's bounded archive/SheetJS adapters, Writer's local PDF pipeline, shared file routing and IndexedDB. Original PDF, OCR, Writer and Converter modules remain available.
 
 Remaining roadmap: extend spreadsheet compatibility and advanced formula/pivot fidelity, then Slides, followed by accessibility/performance/PWA audits, additional templates/fonts and final integration. WPS/Excel feature parity has not been claimed.
+
+## Slides — editable presentation workspace
+
+Slides adds local 16:9 presentations with text, rectangles, ellipses and embedded images; pointer dragging, keyboard nudging, numeric positioning/resizing, rotation, text color/alignment, fills and object stacking. Slides can be added, duplicated, reordered and deleted with Undo/Redo. Autosave and interruption recovery reuse the existing IndexedDB/journal design. Native `.openslides` imports create separate projects. Save Copy preserves the original.
+
+Six original starter decks and four document themes are included. Presentation mode provides keyboard navigation, fullscreen, speaker notes, timer, laser pointer and fade/push/zoom transitions, with reduced-motion support. PPTX generation runs in a cancellable worker and creates editable objects and speaker notes. PNG and PDF exports retain page appearance; PDF includes a searchable Unicode text layer using the existing OCR/Writer pipeline. Export copies appear in the file manager. Editing works offline once app assets have loaded.
+
+This is an incremental Slides implementation, not completion of the original presentation roadmap or WPS parity. Remaining work includes advanced PPTX/ODP import fidelity, multiple master layouts, advanced table/chart styles, media trimming and advanced caption styling, motion paths and complex animation triggers, additional transitions, MP4, font fidelity and broader accessibility/performance audits. PPTX transitions are not exported; native projects retain OpenDesk transitions. Fonts depend on the target viewer, and PDF selection positions for rotated objects are approximate. Import limits: 30 MB native project, 100 slides, 200 objects/slide, 5 MB and 20 megapixels per image. PDF rendering yields between slides but each canvas render remains on the UI thread; large decks require further performance work.
+
+The Slides branch is stacked on the unmerged Sheets branch; neither feature is deployed until reviewed and merged. Existing presentation conversion remains available through Converter.
+
+### Editable PPTX import
+
+Slides can open basic PPTX files as editable copies: text, rectangles/ellipses, embedded PNG/JPEG images, geometry, rotation, basic text colors/alignment/bold, slide backgrounds and speaker notes. Archive expansion runs in a cancellable worker with 30 MB compressed/60 MB expanded bounds. XML is parsed locally with DTD/entity declarations rejected. A compatibility review precedes creation; successful reads retain the original PPTX in the file manager. Unsupported objects detected by the parser are refused.
+
+This is not an exact PowerPoint renderer. Mixed text runs, theme/master inheritance, complex fills, cropping, grouped objects, merged tables, advanced charts, transitions and fonts can differ or require refusal. Non-widescreen content is proportionally fitted to 16:9. Preview every imported slide. Tests round-trip actual exported PPTX objects/notes and verify that editing the copy preserves the source file.
+
+### Presentation master
+
+A native deck can now hold one shared master layer for logos, footers and other repeating text/shapes/images. Edit the master centrally or promote an existing slide object. Inherited objects are locked in normal slide editing; a per-slide switch hides the master without deleting it. Undo/redo, autosave, native round trips, themes, presenter mode and image/PDF/PPTX exports include the master layer.
+
+PPTX currently expands inherited objects into ordinary editable slide objects, preserving appearance and the hide setting rather than exporting a PowerPoint master/layout hierarchy. Native `.openslides` retains the live inheritance. Multiple master layouts, placeholders and import of PowerPoint master artwork remain planned. This is an original implementation; no WPS code, icons or templates are included.
+
+### Editable slide data and object builds
+
+Slides includes editable tables (up to 40 rows × 12 columns) and column, line and pie charts using the existing ECharts dependency. Add/remove data rows and columns; edit labels and numeric series, geometry, colors and font size. PPTX exports contain native editable tables/charts with embedded data, not screenshots. Basic unmerged tables and cached column/line/pie chart data can be imported into editable copies. Invalid numeric data and sparse chart caches are refused. Pie charts use the first series; native projects retain all series. Complex chart formatting, combined/stacked charts, merged table cells and exact PowerPoint typography are not supported. Preview exports; split dense tables across slides. Raster chart labels are not yet part of the PDF searchable text layer.
+
+Object entrance effects (fade, slide, zoom) have saved duration, delay and click/slide-open triggers. The presenter reveals click-triggered objects in stacking order before advancing to the next slide. Reduced-motion preferences are respected. Native projects retain animation settings; PPTX exports do not include animation timing, and PDF/PNG show every object. Exit/motion-path effects and PowerPoint animation import/export remain planned. The timeline below provides independent sequencing and timing edits.
+
+Targeted regression tests cover editable PPTX data round trips, Unicode table cells, invalid data refusal, package-path safety, animation persistence and presenter clicks. Browser scenarios include reload, table/chart PDF/PPTX exports, reopening editable chart data, and desktop/mobile interaction. No additional dependency was introduced for this batch.
+
+### Local media and animation timeline
+
+Import WAV, MP3, OGG, MP4 or WEBM (where the browser can decode the codec), up to 8 MB per clip and 20 megapixels per video frame. Local decoding validates imports and generates video posters; cancellation, timeout and corrupt-file errors leave the project intact. Media stays embedded in the native project and plays from accessible browser controls in presentation mode, including offline after reload. Playback stops when the presenter closes or changes slides. There is no automatic playback or external streaming. The whole native project remains limited to 30 MB; undo history now retains up to 20 revisions within an approximate 64 MB payload budget.
+
+PPTX embeds original WAV/MP3/MP4 bytes without uploading or transcoding. OGG/WEBM and rotated media exports are refused for PPTX; use native projects to retain them. Target viewer codec support varies. PPTX media import is explicitly refused instead of silently importing only its poster. PDF/PNG export posters and audio labels, without sound or motion. Media trimming, advanced caption styling, playback triggers and MP4 presentation recording remain on the roadmap.
+
+The animation timeline lists effect sequence separately from visual stacking, shows delay/duration bars, offers keyboard/touch reorder buttons and timing controls, and previews the current slide. Saved order survives reload and controls click builds. Basic slide-open and Next-click triggers are supported; motion paths, exit effects, simultaneous click groups and PowerPoint timing compatibility remain unfinished. No new runtime dependencies were added. Synthetic media fixtures are original MIT-licensed test data generated by `scripts/slides-media-fixtures.sh` using local ffmpeg (not bundled into the app).
+
+### Presentation ink and media accessibility
+
+Presentation mode supports mouse/touch freehand ink, a stroke eraser, color/width controls, undo and per-slide clearing. Keyboard users can focus the canvas, press Enter to start/finish a stroke and draw with arrow keys (Shift increases the step); Escape cancels the current stroke. Completed strokes are retained in a separate local ink draft across slide changes and reloads. Bounds: 25,000 points overall, 2,000 per stroke, 500 strokes per slide and 2 MB draft text. Storage failures are shown; unsaved ink triggers an exit confirmation and browser unload warning.
+
+**Save ink as copy** creates and downloads a separate native presentation in All files. Source slides are unchanged. Ink is flattened into transparent PNG overlays in the copy; it can then be exported through the existing PDF/PPTX paths. Pen strokes are not yet individually editable objects in the saved copy. Erasing/clearing remains undoable during the presenter session.
+
+Video captions import from plain-text WebVTT with validated times, Unicode, up to 1,000 cues and 200 KB input. Native video caption tracks display during local/offline playback. Cue positioning, markup and styling are explicitly refused. Editable transcripts are available for audio and video; the presenter provides a transcript panel. Native projects preserve captions/transcripts. PPTX includes their text in speaker notes, not as synchronized captions; oversized notes are refused rather than truncated. PDF/PNG still export posters, not timed captions. These additions use existing browser capabilities and add no dependencies.

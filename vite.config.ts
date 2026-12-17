@@ -28,6 +28,7 @@ export default defineConfig({
           'writer',
           'convert',
           'sheets',
+          'slides',
         ]) {
           mkdirSync(`dist/${route}`, { recursive: true });
           copyFileSync('dist/index.html', `dist/${route}/index.html`);

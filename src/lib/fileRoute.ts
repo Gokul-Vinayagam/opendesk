@@ -1,6 +1,7 @@
 import type { StoredFile } from './storage';
 import { documentUrl } from './documentUrl';
 export function fileRoute(file: StoredFile) {
+  if (/\.openslides$/i.test(file.name)) return '/slides/?id=' + encodeURIComponent(file.id);
   if (file.type === 'application/x-opendesk-sheets+json' || /\.opensheet$/i.test(file.name))
     return '/sheets/?id=' + encodeURIComponent(file.id);
   if (/\.(xlsx|xls|ods|csv|tsv)$/i.test(file.name))
