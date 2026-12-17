@@ -9,6 +9,19 @@ export default function MediaVisual({ object: o, playing }: { object: Item; play
       media?.pause();
     };
   }, [playing]);
+  useEffect(() => {
+    const video = player.current;
+    if (!(video instanceof HTMLVideoElement) || !o.captions?.length) return;
+    const track =
+      Array.from(video.textTracks).find((t) => t.kind === 'captions') ??
+      video.addTextTrack('captions', 'Captions', o.captionLanguage ?? 'en');
+    for (const cue of o.captions) track.addCue(new VTTCue(cue.start, cue.end, cue.text));
+    track.mode = 'showing';
+    return () => {
+      for (const cue of Array.from(track.cues ?? [])) track.removeCue(cue);
+      track.mode = 'disabled';
+    };
+  }, [playing, o.captions, o.captionLanguage]);
   if (error)
     return (
       <span role="alert">

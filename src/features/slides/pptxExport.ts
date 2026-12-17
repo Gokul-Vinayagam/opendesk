@@ -13,7 +13,20 @@ export async function pptxExport(input: Deck) {
   for (const s of d.slides) {
     const out = p.addSlide();
     out.background = { color: s.background.slice(1) };
-    out.addNotes(s.notes);
+    const mediaNotes = visibleSlide(d, s)
+      .items.filter(isMedia)
+      .map((o) =>
+        [o.text, o.transcript, o.captions?.map((c) => c.text).join('\n')]
+          .filter(Boolean)
+          .join('\n'),
+      )
+      .join('\n\n');
+    const notes = [s.notes, mediaNotes].filter(Boolean).join('\n\n');
+    if (notes.length > 32767)
+      throw new Error(
+        'Slide notes and media transcripts exceed the PPTX notes export limit (32,767 characters).',
+      );
+    out.addNotes(notes);
     for (const o of visibleSlide(d, s).items) {
       const box = {
         x: o.x / 96,

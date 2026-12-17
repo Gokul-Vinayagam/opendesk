@@ -1,3 +1,5 @@
+import MediaAccessibility from './MediaAccessibility';
+import { isMedia } from './media';
 import AnimationProperties from './AnimationProperties';
 import DataProperties from './DataProperties';
 import type { Item } from './model';
@@ -79,6 +81,7 @@ export default function Properties({
           ))}
         </select>
       </label>
+      {isMedia(object) && <MediaAccessibility key={object.id} object={object} update={update} />}
       <AnimationProperties object={object} update={update} />
       <button aria-pressed={object.bold} onClick={() => update({ bold: !object.bold })}>
         Bold

@@ -1,9 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { clickSteps } from './animation';
 import { visibleSlide } from './master';
+import InkCanvas from './InkCanvas';
+import InkExitDialog from './InkExitDialog';
+import { useInk } from './useInk';
+import { strokesFor } from './ink';
 import Stage from './Stage';
 import type { Deck } from './model';
 export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void }) {
+  const ink = useInk(deck);
+  const [mode, setMode] = useState<'off' | 'pen' | 'erase'>('off'),
+    [penColor, setPenColor] = useState('#e94444'),
+    [penWidth, setPenWidth] = useState(4),
+    [transcripts, setTranscripts] = useState(false),
+    [confirmExit, setConfirmExit] = useState(false);
+  const safeExit = useCallback(() => {
+    if (ink.saving) return;
+    if (ink.unsaved) setConfirmExit(true);
+    else exit();
+  }, [exit, ink.saving, ink.unsaved]);
   const [step, setStep] = useState(0);
   const [index, setIndex] = useState(0),
     [seconds, setSeconds] = useState(0),
@@ -39,7 +54,8 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
       if (
         e.key !== 'Escape' &&
         e.target instanceof HTMLElement &&
-        ['AUDIO', 'VIDEO', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
+        (['AUDIO', 'VIDEO', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||
+          e.target.hasAttribute('data-ink-canvas'))
       )
         return;
       if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
@@ -55,16 +71,16 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
         setIndex((i) => Math.max(0, i - 1));
         setStep(0);
       }
-      if (e.key === 'Escape') exit();
+      if (e.key === 'Escape') safeExit();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [deck.slides.length, exit, index, step, steps]);
+  }, [deck.slides.length, safeExit, index, step, steps]);
   return (
     <dialog
       onCancel={(e) => {
         e.preventDefault();
-        exit();
+        safeExit();
       }}
       ref={host}
       className="slide-presenter"
@@ -78,6 +94,13 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
         <Stage slide={current} readonly playback={step} />
+        <InkCanvas
+          strokes={strokesFor(ink.ink, current.id)}
+          change={(strokes) => ink.change(current.id, strokes)}
+          mode={mode}
+          color={penColor}
+          width={penWidth}
+        />
       </div>
       {laser && <span className="slide-laser" style={{ left: point.x, top: point.y }} />}
       <div className="slide-tools">
@@ -100,10 +123,93 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
         <button onClick={() => void host.current?.requestFullscreen().catch(() => {})}>
           Fullscreen
         </button>
-        <button autoFocus onClick={exit}>
+        <button autoFocus disabled={ink.saving} onClick={safeExit}>
           Exit presentation
         </button>
       </div>
+      <div className="slide-tools">
+        <label>
+          Ink tool
+          <select
+            aria-label="Ink tool"
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as typeof mode);
+              setLaser(false);
+            }}
+          >
+            <option value="off">Pointer</option>
+            <option value="pen">Pen</option>
+            <option value="erase">Eraser</option>
+          </select>
+        </label>
+        {mode !== 'off' && (
+          <>
+            <label>
+              Ink color
+              <input
+                aria-label="Ink color"
+                type="color"
+                value={penColor}
+                onChange={(e) => setPenColor(e.target.value)}
+              />
+            </label>
+            <label>
+              Ink width
+              <input
+                aria-label="Ink width"
+                type="range"
+                min="2"
+                max="24"
+                value={penWidth}
+                onChange={(e) => setPenWidth(Number(e.target.value))}
+              />
+            </label>
+          </>
+        )}
+        <button disabled={!ink.canUndo} onClick={ink.undo}>
+          Undo ink
+        </button>
+        <button
+          disabled={!strokesFor(ink.ink, current.id).length}
+          onClick={() => ink.change(current.id, [])}
+        >
+          Clear slide ink
+        </button>
+        <button
+          disabled={ink.saving || !Object.values(ink.ink).some((s) => s.length)}
+          onClick={() => void ink.save()}
+        >
+          Save ink as copy
+        </button>
+        <button aria-pressed={transcripts} onClick={() => setTranscripts(!transcripts)}>
+          Media transcripts
+        </button>
+      </div>
+      <p id="ink-help">
+        Ink stays on this device. Save a copy to export it. Keyboard: focus the canvas, Enter
+        starts/finishes a stroke, arrows draw, Shift moves faster, Escape cancels the stroke.
+      </p>
+      {ink.error && <p role="alert">{ink.error}</p>}
+      {ink.message && <p role="status">{ink.message}</p>}
+      {transcripts && (
+        <section aria-label="Media transcripts">
+          {!current.items.some((o) => o.transcript || o.captions?.length) && (
+            <p>No transcript or captions have been added to this slide.</p>
+          )}
+          {current.items
+            .filter((o) => o.transcript || o.captions?.length)
+            .map((o) => (
+              <div key={o.id}>
+                <h3>{o.text}</h3>
+                <p style={{ whiteSpace: 'pre-wrap' }}>
+                  {o.transcript || o.captions?.map((c) => c.text).join('\n')}
+                </p>
+              </div>
+            ))}
+        </section>
+      )}
+      {confirmExit && <InkExitDialog cancel={() => setConfirmExit(false)} discard={exit} />}
       {notes && <p className="slide-notes">{deck.slides[index].notes || 'No speaker notes.'}</p>}
     </dialog>
   );

@@ -1,3 +1,4 @@
+import { validateCaptions, type Caption } from './captions';
 import { isMedia, validateMedia } from './media';
 import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
@@ -11,6 +12,9 @@ export interface Item {
     duration: number;
   };
   poster?: string;
+  transcript?: string;
+  captions?: Caption[];
+  captionLanguage?: string;
   id: string;
   kind: 'text' | 'rect' | 'ellipse' | 'image' | 'table' | 'chart' | 'audio' | 'video';
   rows?: string[][];
@@ -156,6 +160,17 @@ export function readDeck(text: string): Deck {
       )
         throw new Error('Invalid object animation.');
       if (isMedia(o)) validateMedia(o);
+      if (
+        o.transcript !== undefined &&
+        (typeof o.transcript !== 'string' || o.transcript.length > 20000)
+      )
+        throw new Error('Media transcript exceeds 20,000 characters.');
+      if (o.captions !== undefined) validateCaptions(o.captions);
+      if (
+        o.captionLanguage !== undefined &&
+        !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(o.captionLanguage)
+      )
+        throw new Error('Invalid caption language.');
       if (
         o.animation?.order !== undefined &&
         (!Number.isInteger(o.animation.order) || o.animation.order < 0 || o.animation.order > 300)
