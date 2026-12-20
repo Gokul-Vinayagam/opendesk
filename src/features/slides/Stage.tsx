@@ -12,6 +12,7 @@ export default function Stage({
   readonly = false,
   locked = [],
   playback,
+  miniature = false,
 }: {
   slide: Slide;
   selected?: string;
@@ -20,6 +21,7 @@ export default function Stage({
   readonly?: boolean;
   locked?: string[];
   playback?: number;
+  miniature?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
@@ -29,10 +31,13 @@ export default function Stage({
       ref={host}
       className="slide-stage"
       style={{ background: slide.background }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) select?.('');
+      }}
       aria-label={slide.name}
     >
       {slide.items.map((o, index) => {
-        const Frame = isMedia(o) && playback !== undefined ? 'div' : 'button';
+        const Frame = miniature || (isMedia(o) && playback !== undefined) ? 'div' : 'button';
         return (
           <Frame
             key={o.id}

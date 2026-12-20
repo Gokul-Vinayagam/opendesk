@@ -14,7 +14,7 @@ export async function pptxExport(input: Deck) {
     const out = p.addSlide();
     out.background = { color: s.background.slice(1) };
     const mediaNotes = visibleSlide(d, s)
-      .items.filter(isMedia)
+      .items.filter((o) => isMedia(o) && (o.transcript || o.captions?.length))
       .map((o) =>
         [o.text, o.transcript, o.captions?.map((c) => c.text).join('\n')]
           .filter(Boolean)

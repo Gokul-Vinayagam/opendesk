@@ -27,6 +27,7 @@ test('Slides edits, recovers, presents and exports actual files', async ({
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText(/Slide 2 \/ 2/)).toBeVisible();
   await page.getByRole('button', { name: 'Exit presentation', exact: true }).click();
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   for (const format of ['PPTX', 'PDF']) {
     const event = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export ' + format, exact: true }).click();
@@ -71,6 +72,7 @@ test('Slides imports an editable PowerPoint copy and preserves its original', as
   await page.getByRole('button', { name: 'Project proposal', exact: true }).click();
   await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
   const pending = page.waitForEvent('download');
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Export PPTX', exact: true }).click();
   const download = await pending;
   const bytes = await readFile(await download.path());
@@ -104,6 +106,7 @@ test('Slides master edits propagate, can be hidden, and survive reload and expor
   await page.getByRole('button', { name: 'New presentation', exact: true }).click();
   await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
   await page.getByRole('button', { name: 'Add slide', exact: true }).click();
+  await page.getByRole('tab', { name: 'Design', exact: true }).click();
   await page.getByRole('button', { name: 'Edit presentation master', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Presentation master', exact: true });
   await dialog.getByRole('button', { name: 'Add master text', exact: true }).click();
@@ -126,6 +129,7 @@ test('Slides master edits propagate, can be hidden, and survive reload and expor
   await page.reload();
   await expect(page.getByRole('button', { name: 'text: Shared brand', exact: true })).toBeVisible();
   const pending = page.waitForEvent('download');
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Export PPTX', exact: true }).click();
   const file = await pending;
   const zip = unzipSync(await readFile(await file.path()));
@@ -145,6 +149,7 @@ test('Slides edits tables and charts and exports editable PowerPoint data', asyn
   await page.getByLabel('Data row 2 column 2', { exact: true }).fill('99');
   await page.getByLabel('Chart type', { exact: true }).selectOption('line');
   await page.getByLabel('Data row 2 column 2', { exact: true }).fill('not a number');
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
   await expect(
     page.getByText('Fix invalid chart data before exporting.', { exact: true }),
@@ -162,6 +167,7 @@ test('Slides edits tables and charts and exports editable PowerPoint data', asyn
     page.getByRole('button', { name: 'chart: Quarterly sales', exact: true }),
   ).toBeVisible();
   const pdfDownload = page.waitForEvent('download');
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Export PDF', exact: true }).click();
   expect(
     (await PDFDocument.load(await readFile(await (await pdfDownload).path()))).getPageCount(),

@@ -21,6 +21,7 @@ it.each([
     d.slides[0].items = [
       { ...item(kind), src: `data:${mime};base64,${bytes.toString('base64')}`, text: name },
     ];
+    d.slides[0].notes = 'Keep these notes';
     const original = JSON.stringify(d);
     await saveDeck(d);
     expect(readDeck(await (await getFile(d.id))!.blob.text())).toEqual(d);
@@ -31,7 +32,20 @@ it.each([
       'TargetMode="External"',
     );
     expect(JSON.stringify(d)).toBe(original);
-    expect(() => fromPptx(zip, 'Media.pptx')).toThrow('embedded media');
+    const restored = fromPptx(zip, 'Media.pptx');
+    expect(restored.slides[0].items[0]).toMatchObject({
+      kind,
+      src: d.slides[0].items[0].src,
+      text: name,
+    });
+    const roundtrip = unzipSync(new Uint8Array(await pptxExport(restored)));
+    const embedded = Object.keys(roundtrip).find(
+      (k) => k.startsWith('ppt/media/') && k.endsWith('.' + ext),
+    )!;
+    expect(Buffer.from(roundtrip[embedded])).toEqual(bytes);
+    expect(fromPptx(roundtrip, 'Again.pptx').slides[0].notes).toBe(d.slides[0].notes);
+    const { pptxSlides } = await import('../src/features/converter/pptx');
+    expect(pptxSlides(zip)[0].unsupported.join(' ')).toContain('embedded media');
   },
 );
 it('refuses remote, oversized and unsafe media/poster sources', () => {
@@ -77,4 +91,35 @@ it('bounds undo memory for media-heavy projects while retaining a recovery revis
   d.slides[0].items = [{ ...item('audio'), src: 'a'.repeat(10_000_000) }];
   expect(boundedHistory(Array(20).fill(d))).toHaveLength(3);
   expect(boundedHistory(Array(25).fill(deck()))).toHaveLength(20);
+});
+
+it('refuses linked, missing and oversized PPTX media without fetching external resources', async () => {
+  const { strToU8 } = await import('fflate');
+  const d = deck();
+  d.slides[0].items = [
+    {
+      ...item('audio'),
+      src:
+        'data:audio/wav;base64,' + (await readFile('fixtures/slide-tone.wav')).toString('base64'),
+    },
+  ];
+  const zip = unzipSync(new Uint8Array(await pptxExport(d))),
+    media = Object.keys(zip).find((k) => k.endsWith('.wav'))!;
+  const missing = { ...zip };
+  delete missing[media];
+  expect(() => fromPptx(missing, 'Missing.pptx')).toThrow('missing');
+  expect(() => fromPptx({ ...zip, [media]: new Uint8Array(8_000_001) }, 'Large.pptx')).toThrow(
+    '8 MB',
+  );
+  const rel = 'ppt/slides/_rels/slide1.xml.rels';
+  const external = {
+    ...zip,
+    [rel]: strToU8(
+      strFromU8(zip[rel]).replace(
+        /Target="[^"]+\.wav"/g,
+        'Target="https://example.com/tracker.wav" TargetMode="External"',
+      ),
+    ),
+  };
+  expect(() => fromPptx(external, 'Linked.pptx')).toThrow('external');
 });

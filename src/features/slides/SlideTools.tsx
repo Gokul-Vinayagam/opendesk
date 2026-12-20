@@ -1,3 +1,17 @@
+import {
+  Plus,
+  Copy,
+  Trash2,
+  ArrowLeft,
+  ArrowRight,
+  Type,
+  Square,
+  Circle,
+  Table2,
+  ChartColumn,
+  ImagePlus,
+} from 'lucide-react';
+const icons = { text: Type, rect: Square, ellipse: Circle, table: Table2, chart: ChartColumn };
 import MediaInsert from './MediaInsert';
 import { item, slide, type Deck, type Slide } from './model';
 export default function SlideTools({
@@ -21,8 +35,9 @@ export default function SlideTools({
 }) {
   return (
     <>
-      <div className="slide-tools">
+      <div className="slide-tools deck-actions">
         <button
+          title="Add slide"
           disabled={d.slides.length >= 100}
           onClick={() => {
             const n = slide();
@@ -31,9 +46,11 @@ export default function SlideTools({
             setSelected('');
           }}
         >
-          Add slide
+          <Plus size={17} /> Add slide
         </button>
         <button
+          aria-label="Duplicate slide"
+          title="Duplicate slide"
           disabled={d.slides.length >= 100}
           onClick={() => {
             const n = { ...structuredClone(s), id: crypto.randomUUID(), name: s.name + ' copy' };
@@ -41,20 +58,24 @@ export default function SlideTools({
             setActive(n.id);
           }}
         >
-          Duplicate slide
+          <Copy size={17} />
         </button>
         <button
+          aria-label="Delete slide"
+          title="Delete slide"
           disabled={d.slides.length === 1}
           onClick={() => {
             change((d) => ({ ...d, slides: d.slides.filter((v) => v.id !== s.id) }));
             setActive('');
           }}
         >
-          Delete slide
+          <Trash2 size={17} />
         </button>
         {[-1, 1].map((delta) => (
           <button
             key={delta}
+            title={delta < 0 ? 'Move slide earlier' : 'Move slide later'}
+            aria-label={delta < 0 ? 'Move slide earlier' : 'Move slide later'}
             disabled={
               delta < 0 ? d.slides.indexOf(s) === 0 : d.slides.indexOf(s) === d.slides.length - 1
             }
@@ -67,38 +88,30 @@ export default function SlideTools({
               })
             }
           >
-            {delta < 0 ? 'Move slide earlier' : 'Move slide later'}
+            {delta < 0 ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}
           </button>
         ))}
       </div>
-      <nav className="slide-thumbnails" aria-label="Slides">
-        {d.slides.map((v, i) => (
-          <button
-            key={v.id}
-            aria-pressed={v.id === s.id}
-            onClick={() => {
-              setActive(v.id);
-              setSelected('');
-            }}
-          >
-            {i + 1}. {v.name}
-          </button>
-        ))}
-      </nav>
-      <div className="slide-tools">
-        {(['text', 'rect', 'ellipse', 'table', 'chart'] as const).map((kind) => (
-          <button
-            key={kind}
-            disabled={s.items.length >= 200}
-            onClick={() => {
-              const n = item(kind);
-              edit((s) => ({ ...s, items: [...s.items, n] }));
-              setSelected(n.id);
-            }}
-          >
-            Add {kind}
-          </button>
-        ))}
+      <div className="slide-tools deck-insert">
+        {(['text', 'rect', 'ellipse', 'table', 'chart'] as const).map((kind) => {
+          const Icon = icons[kind];
+          return (
+            <button
+              key={kind}
+              title={kind === 'rect' ? 'Add rectangle' : 'Add ' + kind}
+              aria-label={'Add ' + kind}
+              disabled={s.items.length >= 200}
+              onClick={() => {
+                const n = item(kind);
+                edit((s) => ({ ...s, items: [...s.items, n] }));
+                setSelected(n.id);
+              }}
+            >
+              <Icon size={17} />
+              <span>{kind === 'rect' ? 'Rectangle' : kind}</span>
+            </button>
+          );
+        })}
         <MediaInsert
           disabled={busy || s.items.length >= 200}
           task={task}
@@ -107,14 +120,17 @@ export default function SlideTools({
             setSelected(n.id);
           }}
         />
-        <label>
-          Add image
+        <label title="Add image" className="deck-file">
+          <ImagePlus size={17} />
+          <span>Image</span>
           <input
+            aria-label="Add image"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             disabled={busy || s.items.length >= 200}
             onChange={(e) => {
               const f = e.target.files?.[0];
+              e.target.value = '';
               if (!f) return;
               void task(async (signal) => {
                 if (f.size > 5_000_000) throw new Error('Images are limited to 5 MB.');

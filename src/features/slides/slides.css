@@ -29,7 +29,7 @@
   max-width: 100%;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 .slide-workspace {
@@ -80,7 +80,7 @@
 }
 .slide-properties {
   padding: 16px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 .slide-properties input[type='number'] {
@@ -151,48 +151,6 @@
   max-height: 25vh;
   overflow: auto;
 }
-.transition-fade {
-  animation: slide-fade 0.4s;
-}
-.transition-push {
-  animation: slide-push 0.4s;
-}
-.transition-zoom {
-  animation: slide-zoom 0.4s;
-}
-@keyframes slide-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes slide-push {
-  from {
-    transform: translateX(30%);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes slide-zoom {
-  from {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .slide-present-page {
-    animation: none;
-  }
-}
 @media (max-width: 768px) {
   .slides-editor {
     padding: 12px;
@@ -221,7 +179,7 @@
   max-width: 96vw;
   max-height: 94vh;
   overflow: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px;
   color: var(--ink);
@@ -318,7 +276,7 @@
   font-size: 1.6cqw;
 }
 .slide-timeline {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   margin: 16px 0;
@@ -335,7 +293,7 @@
 }
 .slide-time-track {
   height: 24px;
-  background: var(--line);
+  background: var(--border);
   border-radius: 4px;
   overflow: hidden;
   margin: 8px 0;

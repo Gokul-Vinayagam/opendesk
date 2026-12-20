@@ -83,3 +83,7 @@ Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unic
 `fixtures/slide-tone.wav` and `fixtures/slide-video.mp4` are original synthetic MIT-licensed OpenDesk test content. The regeneration script uses system ffmpeg only as a development tool; it is not an application dependency or browser asset.
 
 `fixtures/slides-captions.vtt` is original MIT-licensed OpenDesk test text. Presenter ink and caption handling introduce no external dependencies or services.
+
+### Slides workspace references
+
+The media importer uses the existing fflate and PptxGenJS dependencies. The [PptxGenJS source](https://github.com/gitbrent/PptxGenJS/tree/v4.0.1/src) informed the handling of PowerPoint media relationships. Ribbon keyboard navigation follows the [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The gallery artwork and example text are original MIT-licensed OpenDesk content. No new runtime dependencies were added for this update.

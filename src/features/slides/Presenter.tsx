@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playTransition } from './transitions';
 import { clickSteps } from './animation';
 import { visibleSlide } from './master';
 import InkCanvas from './InkCanvas';
@@ -39,6 +40,11 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
     setStep(0);
   };
   const host = useRef<HTMLDialogElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const effect = playTransition(page.current!, current.transition, current.duration);
+    return () => effect?.cancel();
+  }, [index, current.transition, current.duration]);
   useEffect(() => {
     host.current?.showModal();
     return () => {
@@ -96,7 +102,8 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
     >
       <div
         key={index}
-        className={'slide-present-page transition-' + deck.slides[index].transition}
+        ref={page}
+        className="slide-present-page"
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
         <Stage slide={current} readonly playback={step} />

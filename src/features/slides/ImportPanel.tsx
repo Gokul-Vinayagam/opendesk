@@ -4,7 +4,8 @@ import { putFile } from '../../lib/storage';
 import { importPresentation } from './import';
 import { saveDeck, type Deck } from './model';
 export default function ImportPanel() {
-  const [busy, setBusy] = useState(false),
+  const [progress, setProgress] = useState(''),
+    [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [preview, setPreview] = useState<Deck>();
   const control = useRef<AbortController>();
@@ -15,10 +16,13 @@ export default function ImportPanel() {
     control.current?.abort();
     control.current = c;
     setBusy(true);
+    setProgress('Reading presentation…');
     setError('');
     setPreview(undefined);
     try {
-      const d = await importPresentation(file, c.signal);
+      const d = await importPresentation(file, c.signal, (text) => {
+        if (control.current === c) setProgress(text);
+      });
       c.signal.throwIfAborted();
       await putFile({
         id: crypto.randomUUID(),
@@ -68,7 +72,7 @@ export default function ImportPanel() {
       </label>
       {busy && (
         <>
-          <p role="status">Reading presentation…</p>
+          <p role="status">{progress}</p>
           <button onClick={() => control.current?.abort()}>Cancel import</button>
         </>
       )}
@@ -82,7 +86,9 @@ export default function ImportPanel() {
           </p>
           <p>
             PPTX import supports basic text, rectangles, ellipses, embedded PNG/JPEG images, simple
-            tables, column/line/pie charts and notes. Fonts, theme inheritance, mixed text
+            tables, column/line/pie charts, notes and embedded WAV, MP3, OGG, MP4 or WebM clips up
+            to 8 MB each when your browser can decode them. External media is refused. Playback
+            timing and synchronized captions are not imported. Fonts, theme inheritance, mixed text
             formatting, transparency, master artwork and transitions may differ. Slides fit a 16:9
             canvas. Complex objects are refused when detected. The original file is retained; review
             every slide before sharing.

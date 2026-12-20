@@ -1,3 +1,4 @@
+import { transitions, type Transition } from './transitions';
 import { validateCaptions, type Caption } from './captions';
 import { isMedia, validateMedia } from './media';
 import { validateRows, chartKinds } from './dataObjects';
@@ -38,7 +39,8 @@ export interface Slide {
   name: string;
   background: string;
   notes: string;
-  transition: 'none' | 'fade' | 'push' | 'zoom';
+  transition: Transition;
+  duration?: number;
   items: Item[];
 }
 export interface Deck {
@@ -113,7 +115,9 @@ export function readDeck(text: string): Deck {
       typeof s.notes !== 'string' ||
       s.notes.length > 32767 ||
       !color(s.background) ||
-      !['none', 'fade', 'push', 'zoom'].includes(s.transition) ||
+      !transitions.includes(s.transition) ||
+      (s.duration !== undefined &&
+        (!Number.isFinite(s.duration) || s.duration < 0.1 || s.duration > 3)) ||
       !Array.isArray(s.items) ||
       s.items.length > 200
     )

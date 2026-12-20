@@ -1,3 +1,4 @@
+import { Film } from 'lucide-react';
 import { item, type Item } from './model';
 import { readMedia } from './media';
 export default function MediaInsert({
@@ -10,8 +11,9 @@ export default function MediaInsert({
   task: (fn: (signal: AbortSignal) => Promise<void>) => Promise<void>;
 }) {
   return (
-    <label>
-      Add audio or video
+    <label title="Add audio or video" className="deck-file">
+      <Film size={17} />
+      <span>Media</span>
       <input
         aria-label="Add audio or video"
         type="file"

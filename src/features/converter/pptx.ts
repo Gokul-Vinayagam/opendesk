@@ -1,3 +1,4 @@
+import { embeddedMedia } from './pptxMedia';
 import { editableFrame } from './pptxData';
 import { strFromU8 } from 'fflate';
 import { xmlDocument, descendants, attribute } from './xml';
@@ -29,6 +30,11 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
   const links = rels('ppt/presentation.xml');
   const ids = descendants(pres, 'sldId');
   if (ids.length > 100) throw new Error('Presentation conversion is limited to 100 slides.');
+  let available = 30_000_000;
+  const reserve = (size: number) => {
+    available -= 4 * Math.ceil(size / 3) + 32;
+    if (available < 0) throw new Error('embedded content exceeds the 30 MB project limit');
+  };
   return ids.map((id, index) => {
     const rid = id.getAttribute('r:id') ?? '',
       path = links.get(rid)?.path;
@@ -86,7 +92,10 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         }
         continue;
       }
-      if (['videoFile', 'audioFile', 'media'].some((tag) => descendants(element, tag).length)) {
+      const media = ['videoFile', 'audioFile', 'media'].some(
+        (tag) => descendants(element, tag).length,
+      );
+      if (media && !editable) {
         slide.unsupported.push(
           'embedded media (open the native OpenDesk project to retain playback)',
         );
@@ -133,7 +142,14 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         height: Number(attribute(ext, 'cy')) / 9525,
         rotation: Number(attribute(transform, 'rot')) / 60000,
       };
-      if (element.localName === 'pic') {
+      if (media) {
+        try {
+          Object.assign(item, embeddedMedia(element, relationships, entries, reserve));
+        } catch (e) {
+          slide.unsupported.push(e instanceof Error ? e.message : 'unsupported media');
+          continue;
+        }
+      } else if (element.localName === 'pic') {
         const blip = descendants(element, 'blip')[0],
           rel = blip ? relationships.get(attribute(blip, 'embed')) : undefined;
         if (!rel) {
@@ -150,6 +166,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         }
         try {
           item.kind = 'image';
+          if (editable) reserve(entries[rel.path]?.length ?? 0);
           item.src = imageData(entries, rel.path);
         } catch {
           slide.unsupported.push('unsupported image encoding');

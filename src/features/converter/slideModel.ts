@@ -1,5 +1,6 @@
 export interface SlideItem {
-  kind: 'text' | 'image' | 'rect' | 'ellipse' | 'table' | 'chart';
+  kind: 'text' | 'image' | 'rect' | 'ellipse' | 'table' | 'chart' | 'audio' | 'video';
+  poster?: string;
   rows?: string[][];
   chartKind?: 'column' | 'line' | 'pie';
   x: number;
@@ -31,7 +32,8 @@ export function imageData(entries: Record<string, Uint8Array>, path: string) {
   const type = /\.png$/i.test(path) ? 'image/png' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : null;
   if (!type) throw new Error('Only embedded PNG/JPEG presentation images are supported.');
   let binary = '';
-  for (const b of bytes) binary += String.fromCharCode(b);
+  for (let i = 0; i < bytes.length; i += 16384)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 16384));
   return 'data:' + type + ';base64,' + btoa(binary);
 }
 export function relativePath(path: string, target: string) {

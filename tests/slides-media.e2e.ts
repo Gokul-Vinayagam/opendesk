@@ -22,8 +22,10 @@ test('Slides embeds audio/video, plays offline and exports the original media by
   await page.getByLabel('Object y', { exact: true }).fill('260');
   await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
   const pending = page.waitForEvent('download');
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
   await page.getByRole('button', { name: 'Export PPTX', exact: true }).click();
-  const zip = unzipSync(await readFile(await (await pending).path()));
+  const bytes = await readFile(await (await pending).path());
+  const zip = unzipSync(bytes);
   for (const [name, ext] of [
     ['slide-tone', 'wav'],
     ['slide-video', 'mp4'],
@@ -31,6 +33,17 @@ test('Slides embeds audio/video, plays offline and exports the original media by
     const path = Object.keys(zip).find((k) => k.startsWith('ppt/media/') && k.endsWith('.' + ext))!;
     expect(Buffer.from(zip[path])).toEqual(await readFile(`fixtures/${name}.${ext}`));
   }
+  await page.goto('/slides/');
+  await page.getByLabel('Open PPTX or OpenDesk presentation').setInputFiles({
+    name: 'Clips.pptx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    buffer: bytes,
+  });
+  await page.getByRole('button', { name: 'Create editable copy' }).click();
+  await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+  await expect(
+    page.getByRole('button', { name: 'audio: slide-tone.wav', exact: true }),
+  ).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

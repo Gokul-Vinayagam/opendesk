@@ -3,7 +3,12 @@ import { positionedText } from '../writer/pagination';
 import { addInvisibleText } from '../ocr/invisibleText';
 import { PDFDocument } from 'pdf-lib';
 import { workerRequest } from '../converter/worker';
-import type { Deck } from './model';
+import { createElement } from 'react';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import Stage from './Stage';
+import { visibleSlide } from './master';
+import type { Deck, Slide } from './model';
 export function exportPptx(d: Deck, signal: AbortSignal) {
   return workerRequest<ArrayBuffer>(
     () => new Worker(new URL('./slides.worker.ts', import.meta.url), { type: 'module' }),
@@ -44,20 +49,47 @@ export async function pageImage(element: HTMLElement, signal: AbortSignal) {
     c.height = 0;
   }
 }
+// Mount only the page being captured. The live editor and its selection stay untouched.
+export async function exportImage(
+  host: HTMLElement,
+  d: Deck,
+  s: Slide,
+  signal: AbortSignal,
+  pdf?: PDFDocument,
+) {
+  signal.throwIfAborted();
+  const root = createRoot(host);
+  try {
+    flushSync(() =>
+      root.render(createElement(Stage, { slide: visibleSlide(d, s), readonly: true })),
+    );
+    const element = host.querySelector<HTMLElement>('.slide-stage')!;
+    const b = await pageImage(element, signal);
+    signal.throwIfAborted();
+    if (pdf) {
+      const image = await pdf.embedPng(await b.arrayBuffer());
+      const page = pdf.addPage([960, 540]);
+      page.drawImage(image, { x: 0, y: 0, width: 960, height: 540 });
+      addInvisibleText(pdf, page, positionedText(element), 960 / element.clientWidth);
+    }
+    return b;
+  } finally {
+    root.unmount();
+  }
+}
 export async function exportPdf(
-  elements: HTMLElement[],
+  host: HTMLElement,
+  d: Deck,
   signal: AbortSignal,
   progress: (s: string) => void,
 ) {
   const pdf = await PDFDocument.create();
-  for (let i = 0; i < elements.length; i++) {
-    progress(`Rendering slide ${i + 1} of ${elements.length}`);
-    const b = await pageImage(elements[i], signal);
-    const image = await pdf.embedPng(await b.arrayBuffer());
-    const page = pdf.addPage([960, 540]);
-    page.drawImage(image, { x: 0, y: 0, width: 960, height: 540 });
-    addInvisibleText(pdf, page, positionedText(elements[i]), 960 / elements[i].clientWidth);
+  for (const [index, slide] of d.slides.entries()) {
+    progress(`Rendering slide ${index + 1} of ${d.slides.length}`);
+    await exportImage(host, d, slide, signal, pdf);
   }
   signal.throwIfAborted();
-  return new Blob([(await pdf.save()) as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
+  const data = await pdf.save();
+  signal.throwIfAborted();
+  return new Blob([data as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
 }

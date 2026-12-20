@@ -1,3 +1,4 @@
+import { isMedia, mediaExtension, mediaTypes, readMedia } from './media';
 import { pptxSlides } from '../converter/pptx';
 import { workerRequest } from '../converter/worker';
 import { deck, item, slide, readDeck, type Deck } from './model';
@@ -31,6 +32,7 @@ export function fromPptx(entries: Record<string, Uint8Array>, name: string): Dec
         height: o.height * scale,
         text: o.text ?? '',
         src: o.src ?? '',
+        ...(o.poster ? { poster: o.poster } : {}),
         fill: o.fill && o.fill !== 'transparent' ? o.fill : (p.background ?? '#ffffff'),
         color: o.color ?? '#202824',
         fontSize: Math.min(144, Math.max(8, (o.fontSize ?? 24) * scale)),
@@ -43,7 +45,11 @@ export function fromPptx(entries: Record<string, Uint8Array>, name: string): Dec
   });
   return readDeck(JSON.stringify(d));
 }
-export async function importPresentation(file: File, signal: AbortSignal) {
+export async function importPresentation(
+  file: File,
+  signal: AbortSignal,
+  report?: (text: string) => void,
+) {
   if (file.size > 30_000_000) throw new Error('Presentation import is limited to 30 MB.');
   if (/\.openslides$/i.test(file.name)) {
     const d = readDeck(await file.text());
@@ -58,5 +64,21 @@ export async function importPresentation(file: File, signal: AbortSignal) {
     () => {},
   );
   signal.throwIfAborted();
-  return fromPptx(entries, file.name);
+  const parsed = fromPptx(entries, file.name);
+  const media = parsed.slides.flatMap((s) => s.items.filter(isMedia));
+  for (const [i, object] of media.entries()) {
+    report?.(`Checking embedded media ${i + 1} of ${media.length}…`);
+    signal.throwIfAborted();
+    const ext = mediaExtension(object.src)!;
+    const binary = atob(object.src.split(',')[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
+    const checked = await readMedia(
+      new File([bytes], `embedded.${ext}`, { type: mediaTypes[ext] }),
+      signal,
+      object.src,
+    );
+    if (!object.poster && checked.poster) object.poster = checked.poster;
+  }
+  return readDeck(JSON.stringify(parsed));
 }

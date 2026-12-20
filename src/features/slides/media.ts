@@ -27,12 +27,12 @@ export function validateMedia(o: Item) {
   )
     throw new Error('A video poster must be a local PNG under 1.5 MB.');
 }
-export async function readMedia(file: File, signal: AbortSignal) {
+export async function readMedia(file: File, signal: AbortSignal, embedded?: string) {
   if (file.size > 8_000_000)
     throw new Error('Media is limited to 8 MB per file; the whole project is limited to 30 MB.');
   const ext = file.name.split('.').pop()?.toLowerCase() as keyof typeof mediaTypes;
   const type = mediaTypes[ext];
-  if (!type) throw new Error('Choose WAV, MP3, OGG, MP4 or WEBM media.');
+  if (!Object.hasOwn(mediaTypes, ext)) throw new Error('Choose WAV, MP3, OGG, MP4 or WEBM media.');
   const video = type.startsWith('video/');
   const player = document.createElement(video ? 'video' : 'audio');
   if (!player.canPlayType(type))
@@ -97,16 +97,18 @@ export async function readMedia(file: File, signal: AbortSignal) {
       poster = canvas.toDataURL('image/png');
       canvas.width = canvas.height = 0;
     }
-    const src = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      const abort = () => reader.abort();
-      reader.onloadend = () => signal.removeEventListener('abort', abort);
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('Media could not be read.'));
-      reader.onabort = () => reject(new DOMException('Cancelled', 'AbortError'));
-      signal.addEventListener('abort', abort, { once: true });
-      reader.readAsDataURL(new Blob([file], { type }));
-    });
+    const src =
+      embedded ??
+      (await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        const abort = () => reader.abort();
+        reader.onloadend = () => signal.removeEventListener('abort', abort);
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Media could not be read.'));
+        reader.onabort = () => reject(new DOMException('Cancelled', 'AbortError'));
+        signal.addEventListener('abort', abort, { once: true });
+        reader.readAsDataURL(new Blob([file], { type }));
+      }));
     signal.throwIfAborted();
     return { src, poster, width, height, kind: video ? ('video' as const) : ('audio' as const) };
   } finally {

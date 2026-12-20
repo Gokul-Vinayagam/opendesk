@@ -1,7 +1,7 @@
-import type { RefObject, MutableRefObject } from 'react';
+import type { RefObject } from 'react';
 import { saveDeck, type Deck, type Slide } from './model';
 import { downloadFile } from '../../lib/storage';
-import { exportPptx, exportPdf, pageImage } from './exports';
+import { exportPptx, exportPdf, exportImage } from './exports';
 export default function ExportControls({
   d,
   s,
@@ -10,7 +10,6 @@ export default function ExportControls({
   saveOutput,
   setMessage,
   exportHost,
-  controller,
 }: {
   d: Deck;
   s: Slide;
@@ -19,7 +18,6 @@ export default function ExportControls({
   saveOutput: (b: Blob, n: string) => Promise<void>;
   setMessage: (s: string) => void;
   exportHost: RefObject<HTMLDivElement>;
-  controller: MutableRefObject<AbortController | undefined>;
 }) {
   return (
     <div className="slide-tools">
@@ -55,10 +53,10 @@ export default function ExportControls({
         disabled={busy}
         onClick={() =>
           void task(async (signal) => {
-            const elements = Array.from(
-              exportHost.current!.querySelectorAll<HTMLElement>('.slide-stage'),
+            await saveOutput(
+              await exportPdf(exportHost.current!, d, signal, setMessage),
+              d.name + '.pdf',
             );
-            await saveOutput(await exportPdf(elements, signal, setMessage), d.name + '.pdf');
           })
         }
       >
@@ -68,17 +66,12 @@ export default function ExportControls({
         disabled={busy}
         onClick={() =>
           void task(async (signal) => {
-            const element =
-              exportHost.current!.querySelectorAll<HTMLElement>('.slide-stage')[
-                d.slides.indexOf(s)
-              ];
-            await saveOutput(await pageImage(element, signal), s.name + '.png');
+            await saveOutput(await exportImage(exportHost.current!, d, s, signal), s.name + '.png');
           })
         }
       >
         Export slide PNG
       </button>
-      {busy && <button onClick={() => controller.current?.abort()}>Cancel operation</button>}
     </div>
   );
 }
