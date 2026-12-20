@@ -96,7 +96,7 @@ test('warns before leaving a rotated PDF and can overwrite and undo', async ({ p
     buffer: Buffer.from(bytes),
   });
   await page.locator('.file-name').filter({ hasText: 'changes.pdf' }).click();
-  await expect(page.getByText('1 pages')).toBeVisible();
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible();
   if (await page.getByRole('button', { name: 'Mobile rotate' }).isVisible())
     await page.getByRole('button', { name: 'Mobile rotate' }).click();
   else await page.getByRole('button', { name: 'Rotate', exact: true }).click();
@@ -124,7 +124,7 @@ test('orders multiple PDFs before merge and extracts checked pages', async ({ pa
     buffer: Buffer.from(await first.save()),
   });
   await page.locator('.file-name').filter({ hasText: 'base.pdf' }).click();
-  await expect(page.getByText('1 pages')).toBeVisible();
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible();
   await page.getByLabel('Choose PDF to merge').setInputFiles([
     { name: 'second.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await second.save()) },
     { name: 'third.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await third.save()) },
@@ -160,7 +160,7 @@ test('page canvas follows the PDF container on resize', async ({ page }) => {
     buffer: Buffer.from(await pdfDocument.save()),
   });
   await page.locator('.file-name').filter({ hasText: 'width.pdf' }).click();
-  await expect(page.getByText('1 pages')).toBeVisible();
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 420, height: 820 });
   await expect
     .poll(() =>

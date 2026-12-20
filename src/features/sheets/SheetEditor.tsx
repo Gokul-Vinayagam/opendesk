@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import CellChoices from './CellChoices';
 import { runPivot } from './runPivot';
 import PivotSummary from './PivotSummary';
 import { useSheetShortcuts } from './useSheetShortcuts';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useSheetEditor } from './useSheetEditor';
-import { saveBook } from './model';
+import SheetHeader from './SheetHeader';
+import { Check } from 'lucide-react';
 import StructureTools from './StructureTools';
 import Grid from './Grid';
 import FormatBar from './FormatBar';
@@ -16,8 +18,8 @@ import SheetViewControls from './SheetViewControls';
 import SheetTabs from './SheetTabs';
 import WriterGuard from '../writer/WriterGuard';
 export default function SheetEditor({ id }: { id: string }) {
-  const e = useSheetEditor(id),
-    navigate = useNavigate();
+  const e = useSheetEditor(id);
+  const [collapsed, setCollapsed] = useState(false);
   useSheetShortcuts(e);
   if (!e.book || !e.sheet)
     return (
@@ -29,28 +31,8 @@ export default function SheetEditor({ id }: { id: string }) {
     );
   const { book, sheet } = e;
   return (
-    <section className="sheets-studio" data-pivot={!!sheet.pivot}>
-      <header className="sheets-heading">
-        <div>
-          <span className="eyebrow">LOCAL · PRIVATE · CONNECTED IDEAS</span>
-          <label className="sheet-title">
-            <span className="sr-only">Workbook name</span>
-            <input
-              aria-label="Workbook name"
-              value={book.name}
-              onChange={(event) =>
-                e.act(() => e.change((b) => ({ ...b, name: event.target.value })))
-              }
-            />
-          </label>
-        </div>
-        <div>
-          <span role="status" aria-label="Workbook save status">
-            {e.draftDirty ? 'Editing cell…' : e.state.status}
-          </span>
-          <Link to="/">All files</Link>
-        </div>
-      </header>
+    <section className="sheets-studio" data-pivot={!!sheet.pivot} data-collapsed={collapsed}>
+      <SheetHeader e={e} collapsed={collapsed} setCollapsed={setCollapsed} />
       {!!book.importWarnings?.length && (
         <details className="sheet-notices">
           <summary>Import limitations</summary>
@@ -64,100 +46,81 @@ export default function SheetEditor({ id }: { id: string }) {
           {e.error || e.state.error}
         </p>
       )}
-      <div className="sheets-ribbon" role="tablist" aria-label="Spreadsheet tools">
-        {(sheet.pivot ? ['Summary', 'File'] : ['Home', 'Data', 'Charts', 'Review', 'File']).map(
-          (tab) => (
-            <button
-              role="tab"
-              aria-selected={tab === 'Summary' ? e.tab !== 'File' : e.tab === tab}
-              key={tab}
-              onClick={() => e.setTab(tab === 'Summary' ? 'Home' : tab)}
-            >
-              {tab}
-            </button>
-          ),
-        )}
-        <button disabled={!e.undo} onClick={() => e.history(true)}>
-          Undo
-        </button>
-        <button disabled={!e.redo} onClick={() => e.history(false)}>
-          Redo
-        </button>
-        <button onClick={() => void e.state.flush()}>Save</button>
-        <button
-          disabled={e.busy}
-          onClick={() =>
-            e.run(async () => {
-              const copy = { ...book, id: crypto.randomUUID(), name: book.name + ' copy' };
-              await saveBook(copy);
-              navigate('/sheets/?id=' + copy.id);
-            })
-          }
+      <div hidden={collapsed} id="sheet-ribbon-panel">
+        {sheet.pivot && e.tab !== 'File' && <PivotSummary key={sheet.id} editor={e} />}
+        <fieldset
+          hidden={!!sheet.pivot || ['File', 'Layout'].includes(e.tab)}
+          disabled={sheet.protected || e.busy}
+          className="sheets-controls"
         >
-          Save copy
-        </button>
-      </div>
-      {sheet.pivot && e.tab !== 'File' && <PivotSummary key={sheet.id} editor={e} />}
-      <fieldset
-        hidden={!!sheet.pivot}
-        disabled={sheet.protected || e.busy}
-        className="sheets-controls"
-      >
-        {e.tab === 'Home' && (
-          <FormatBar
-            style={sheet.cells[e.selection.split(':')[0]]?.style ?? {}}
-            apply={e.style}
-            fill={e.fill}
-            merge={e.merge}
-            unmerge={e.unmerge}
-          />
-        )}
-        {e.tab === 'Data' && (
-          <DataPanel
-            createPivot={(spec) => runPivot(e, spec)}
-            sheet={sheet}
+          {e.tab === 'Home' && (
+            <FormatBar
+              style={sheet.cells[e.selection.split(':')[0]]?.style ?? {}}
+              apply={e.style}
+              fill={e.fill}
+              merge={e.merge}
+              unmerge={e.unmerge}
+            />
+          )}
+          {e.tab === 'Data' && (
+            <DataPanel
+              createPivot={(spec) => runPivot(e, spec)}
+              sheet={sheet}
+              book={book}
+              selection={e.selection}
+              results={e.values}
+              update={e.update}
+              change={e.change}
+              act={e.act}
+            />
+          )}
+          {e.tab === 'Charts' && (
+            <Charts
+              sheet={sheet}
+              values={e.values}
+              selection={e.selection}
+              update={e.update}
+              act={e.act}
+            />
+          )}
+          {e.tab === 'Review' && (
+            <ReviewPanel
+              sheet={sheet}
+              functions={e.functions}
+              selection={e.selection}
+              select={e.select}
+              update={e.update}
+              act={e.act}
+            />
+          )}
+        </fieldset>
+        {e.tab === 'File' && (
+          <FilePanel
+            key={sheet.id}
             book={book}
-            selection={e.selection}
-            results={e.values}
-            update={e.update}
-            change={e.change}
-            act={e.act}
-          />
-        )}
-        {e.tab === 'Charts' && (
-          <Charts
             sheet={sheet}
             values={e.values}
-            selection={e.selection}
-            update={e.update}
-            act={e.act}
+            busy={e.busy || e.calculating}
+            run={e.run}
+            update={(fn) => e.act(() => e.update(fn))}
           />
         )}
-        {e.tab === 'Review' && (
-          <ReviewPanel
-            sheet={sheet}
-            functions={e.functions}
-            selection={e.selection}
-            select={e.select}
-            update={e.update}
-            act={e.act}
-          />
+        {e.tab === 'Layout' && !sheet.pivot && (
+          <div className="sheet-layout">
+            <StructureTools
+              book={book}
+              sheetId={sheet.id}
+              selection={e.selection}
+              change={e.change}
+              run={e.run}
+            />
+            <SheetViewControls e={e} />
+          </div>
         )}
-      </fieldset>
-      {e.tab === 'File' && (
-        <FilePanel
-          key={sheet.id}
-          book={book}
-          sheet={sheet}
-          values={e.values}
-          busy={e.busy || e.calculating}
-          run={e.run}
-          update={(fn) => e.act(() => e.update(fn))}
-        />
-      )}
+      </div>{' '}
       <div className="sheet-formula">
         <label>
-          Range
+          <span className="sr-only">Range</span>
           <input
             aria-label="Selected range"
             key={e.selection}
@@ -189,8 +152,13 @@ export default function SheetEditor({ id }: { id: string }) {
         </label>
         <CellChoices editor={e} />
         {!sheet.pivot && (
-          <button disabled={sheet.protected || e.busy} onClick={e.commit}>
-            Apply cell
+          <button
+            title="Apply cell"
+            aria-label="Apply cell"
+            disabled={sheet.protected || e.busy}
+            onClick={e.commit}
+          >
+            <Check size={18} />
           </button>
         )}
       </div>
@@ -204,16 +172,16 @@ export default function SheetEditor({ id }: { id: string }) {
         clear={e.clear}
         copy={e.copy}
       />
-      {!sheet.pivot && (
-        <StructureTools
-          book={book}
-          sheetId={sheet.id}
-          selection={e.selection}
-          change={e.change}
-          run={e.run}
-        />
-      )}
-      <SheetViewControls e={e} />
+      <div className="sheet-foot">
+        <span role="status" aria-label="Calculation status">
+          {e.calculating ? 'Calculating…' : 'Calculated'}
+        </span>
+        <span>
+          {sheet.rows.toLocaleString()} rows × {sheet.cols} columns
+        </span>
+        <button onClick={e.recalculate}>Recalculate</button>
+        {e.busy && <button onClick={e.cancel}>Cancel processing</button>}
+      </div>{' '}
       <SheetTabs
         book={book}
         sheet={sheet}

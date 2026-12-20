@@ -1,3 +1,4 @@
+import { tools } from './toolIcons';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { documentUrl } from '../../lib/documentUrl';
@@ -171,19 +172,23 @@ export default function StudioTools({
     <section aria-label="PDF Studio tools" className="studio-tools">
       <fieldset disabled={!!s.progress || busy}>
         <div className="studio-tabs">
-          {tabs.map((name) => (
-            <button
-              key={name}
-              aria-expanded={current === name}
-              onClick={() => {
-                s.report('');
-                s.show(current === name ? '' : name);
-                if (name === 'Forms') s.inspect();
-              }}
-            >
-              {name}
-            </button>
-          ))}
+          {tabs.map((name) => {
+            const Icon = tools[name];
+            return (
+              <button
+                key={name}
+                aria-expanded={current === name}
+                onClick={() => {
+                  s.report('');
+                  s.show(current === name ? '' : name);
+                  if (name === 'Forms') s.inspect();
+                }}
+              >
+                <Icon size={16} aria-hidden />
+                {name}
+              </button>
+            );
+          })}
         </div>
         {current && (
           <div className="studio-panel">

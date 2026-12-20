@@ -1,3 +1,5 @@
+import { StudioTitle } from '../../components/Suite';
+import { Plus, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getFile, importFiles, listFiles, type StoredFile } from '../../lib/storage';
@@ -71,7 +73,7 @@ export default function SheetsStudio() {
   if (id) return <SheetEditor key={id} id={id} />;
   return (
     <section
-      className="content sheets-home"
+      className="content suite-page sheets-home"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -79,33 +81,38 @@ export default function SheetsStudio() {
         if (file) void load(file, file.name, true);
       }}
     >
-      <span className="eyebrow">OPENDESK SHEETS</span>
-      <h1>Make your numbers work.</h1>
-      <p>Plan, calculate and explore. Every workbook stays on this device.</p>
-      <div className="sheets-tools">
-        <button className="primary-button" disabled={busy} onClick={() => create()}>
-          Blank workbook
-        </button>
-        <button disabled={busy} onClick={() => input.current?.click()}>
-          Open spreadsheet
-        </button>
-        {busy && (
-          <>
-            <progress aria-label="Importing workbook" />
-            <button onClick={() => controller.current?.abort()}>Cancel import</button>
-          </>
-        )}
-        <input
-          ref={input}
-          type="file"
-          accept=".xlsx,.xls,.ods,.csv,.tsv,.json,.opensheet"
-          aria-label="Import spreadsheet"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void load(file, file.name, true);
-            e.target.value = '';
-          }}
-        />
+      <div className="suite-head">
+        <StudioTitle app="sheets">
+          Start a workbook or open a spreadsheet from your device.
+        </StudioTitle>{' '}
+        <div className="sheets-tools">
+          <button className="primary-button" disabled={busy} onClick={() => create()}>
+            <Plus size={18} />
+            Blank workbook
+          </button>
+          <button disabled={busy} onClick={() => input.current?.click()}>
+            <FolderOpen size={18} />
+            Open spreadsheet
+          </button>
+          {busy && (
+            <>
+              <progress aria-label="Importing workbook" />
+              <button onClick={() => controller.current?.abort()}>Cancel import</button>
+            </>
+          )}
+          <input
+            ref={input}
+            hidden
+            type="file"
+            accept=".xlsx,.xls,.ods,.csv,.tsv,.json,.opensheet"
+            aria-label="Import spreadsheet"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void load(file, file.name, true);
+              e.target.value = '';
+            }}
+          />
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       <details>
@@ -124,10 +131,15 @@ export default function SheetsStudio() {
         {Object.keys(templates).map((name) => (
           <button disabled={busy} key={name} onClick={() => create(name)}>
             <span className="template-grid" aria-hidden="true">
-              ▦
-            </span>
+              {templates[name].slice(0, 5).map((row, i) => (
+                <span key={i}>
+                  {row.slice(0, 4).map((v, j) => (
+                    <span key={j}>{String(v).startsWith('=') ? 'ƒx' : v}</span>
+                  ))}
+                </span>
+              ))}
+            </span>{' '}
             <strong>{name}</strong>
-            <small>Original OpenDesk template</small>
           </button>
         ))}
       </div>

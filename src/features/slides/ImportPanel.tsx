@@ -1,3 +1,4 @@
+import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getFile, putFile } from '../../lib/storage';
@@ -81,9 +82,10 @@ export default function ImportPanel({ source }: { source: string | null }) {
         if (file) void open(file);
       }}
     >
-      <label>
-        Open PPTX, ODP or OpenDesk presentation
+      <label className="suite-upload">
+        <FolderOpen size={18} /> Open presentation
         <input
+          aria-label="Open PPTX, ODP or OpenDesk presentation"
           type="file"
           accept=".pptx,.openslides,.odp"
           disabled={busy}

@@ -4,14 +4,6 @@ export default function SheetViewControls({ e }: { e: ReturnType<typeof useSheet
     range = e.selection;
   return (
     <div className="sheets-status">
-      <span role="status" aria-label="Calculation status">
-        {e.calculating ? 'Calculating…' : 'Calculated'}
-      </span>
-      <span>
-        {sheet.rows.toLocaleString()} rows × {sheet.cols} columns
-      </span>
-      <button onClick={e.recalculate}>Recalculate</button>
-      {e.busy && <button onClick={e.cancel}>Cancel processing</button>}
       {!sheet.protected && (
         <>
           {' '}

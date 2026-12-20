@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useSearchParams } from 'react-router-dom';
 import Shell from '../components/Shell';
 import ErrorBoundary from '../components/ErrorBoundary';
 import StoredFileRoute from '../components/StoredFileRoute';
@@ -13,8 +13,10 @@ const OcrStudio = lazy(() => import('../features/ocr/OcrStudio'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
 const Settings = lazy(() => import('../features/settings/Settings'));
+const PdfLibrary = lazy(() => import('../features/pdf/PdfLibrary'));
 const PdfStudio = lazy(() => import('../features/pdf/PdfStudio'));
 export default function App() {
+  const [params] = useSearchParams();
   const { theme, accent, hydrate } = usePreferences();
   useEffect(() => {
     void hydrate();
@@ -54,9 +56,13 @@ export default function App() {
             <Route
               path="/pdf"
               element={
-                <StoredFileRoute>
-                  {(file) => <PdfStudio key={file.id} initialFile={file} />}
-                </StoredFileRoute>
+                !params.has('id') ? (
+                  <PdfLibrary />
+                ) : (
+                  <StoredFileRoute>
+                    {(file) => <PdfStudio key={file.id} initialFile={file} />}
+                  </StoredFileRoute>
+                )
               }
             />
             <Route path="/pdf/:id" element={<LegacyDocumentRoute kind="pdf" />} />

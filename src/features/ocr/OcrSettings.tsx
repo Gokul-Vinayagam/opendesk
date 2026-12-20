@@ -21,7 +21,18 @@ export default function OcrSettings({
     }));
   return (
     <details className="ocr-settings">
-      <summary>Languages and processing</summary>
+      <summary>
+        <span>Languages and processing</span>
+        <small className="language-summary">
+          {project.languages.length
+            ? project.languages
+                .slice(0, 2)
+                .map((code) => languages[code])
+                .join(' + ') +
+              (project.languages.length > 2 ? ' + ' + (project.languages.length - 2) : '')
+            : 'Choose a language'}
+        </small>
+      </summary>
       <fieldset disabled={disabled}>
         <legend>Recognition languages</legend>
         <p>
