@@ -1,7 +1,7 @@
 name: CI and Pages
 on:
   push:
-    branches: [main, phase5-converter]
+    branches: [main, phase6-sheets]
   pull_request:
 permissions:
   contents: read

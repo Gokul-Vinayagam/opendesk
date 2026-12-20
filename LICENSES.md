@@ -54,3 +54,21 @@ Writer reuses `docx`, `pdf-lib`, the existing OFL fonts and OCR's Unicode PDF te
 | fflate                             | 0.8.4                                           | MIT        | Existing dependency promoted to direct use for bounded ZIP handling |
 
 SheetJS is bundled into the application; the CDN is used only during package installation, never for user file processing. Converter reuses Writer's mammoth, docx and html2canvas, pdf.js/pdf-lib, DOMPurify and existing fonts. Presentation/ODT/RTF/JSON/XML adapters and synthetic fixtures are original OpenDesk work under MIT. The supported adapters are deliberately bounded; no external conversion service is used.
+
+## Sheets additions
+
+| Dependency           | Version         | License      | Use                                            |
+| -------------------- | --------------- | ------------ | ---------------------------------------------- |
+| @xmldom/xmldom       | 0.8.15          | MIT          | Local parsing of bounded XLSX rule fragments   |
+| fast-formula-parser  | 1.0.19          | MIT          | Local formula parser and calculation functions |
+| @formulajs/formulajs | 4.6.1           | MIT          | Additional spreadsheet functions               |
+| ECharts              | 6.1.0           | Apache-2.0   | Local chart rendering                          |
+| chevrotain           | 7.1.2           | Apache-2.0   | Parser dependency                              |
+| regexp-to-ast        | 0.5.0           | MIT          | Parser dependency                              |
+| jstat                | 1.9.6           | MIT          | Statistical functions                          |
+| bessel               | 1.0.2           | Apache-2.0   | Mathematical functions                         |
+| bahttext             | 1.1.0           | MIT          | Text function                                  |
+| zrender              | 6.1.0           | BSD-3-Clause | Chart rendering                                |
+| tslib                | Locked versions | 0BSD         | Runtime helpers                                |
+
+Sheets reuses SheetJS CE, fflate, pdf-lib and the existing Writer font/PDF stack. Its eight templates are original MIT-licensed content. Formula engines and charts are bundled locally; no remote calculation service is used. HyperFormula is not included because its GPL/commercial license does not meet this project's permissive-only policy.

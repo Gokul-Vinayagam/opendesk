@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { getFile, importFiles, listFiles, type StoredFile } from '../../lib/storage';
+import { blankBook, saveBook, sheetsType, type Book } from './model';
+import { templates, templateBook } from './templates';
+import { sheetTask } from './client';
+import SheetEditor from './SheetEditor';
+import './sheets.css';
+export default function SheetsStudio() {
+  const [params] = useSearchParams(),
+    navigate = useNavigate(),
+    id = params.get('id'),
+    source = params.get('source');
+  const [files, setFiles] = useState<StoredFile[]>([]),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null),
+    controller = useRef<AbortController>(),
+    imported = useRef('');
+  useEffect(() => {
+    void listFiles()
+      .then((files) => setFiles(files.filter((f) => f.type === sheetsType)))
+      .catch(() => setError('Could not read local workbooks.'));
+  }, [id]);
+  useEffect(() => () => controller.current?.abort(), []);
+  const open = async (book: Book) => {
+    await saveBook(book);
+    navigate('/sheets/?id=' + book.id);
+  };
+  const create = (name?: string) => {
+    setError('');
+    void open(name ? templateBook(name) : blankBook()).catch(() =>
+      setError('Could not save the workbook. Free local storage and retry.'),
+    );
+  };
+  const load = async (file: Blob, name: string, preserve: boolean) => {
+    if (busy) return;
+    const c = new AbortController();
+    controller.current = c;
+    setBusy(true);
+    setError('');
+    try {
+      if (file.size > 30_000_000) throw new Error('Import is limited to 30 MB.');
+      const book = await sheetTask<Book>(
+        { mode: 'import', data: await file.arrayBuffer(), name },
+        c.signal,
+      );
+      c.signal.throwIfAborted();
+      if (preserve) await importFiles([new File([file], name, { type: file.type })]);
+      await open(book);
+    } catch (e) {
+      setError(
+        c.signal.aborted
+          ? 'Import cancelled. Originals unchanged.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not import workbook.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (!source || imported.current === source) return;
+    imported.current = source;
+    void getFile(source).then((file) => {
+      if (file) void load(file.blob, file.name, false);
+      else setError('Source file not found on this device.');
+    });
+  });
+  if (id) return <SheetEditor key={id} id={id} />;
+  return (
+    <section
+      className="content sheets-home"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file) void load(file, file.name, true);
+      }}
+    >
+      <span className="eyebrow">OPENDESK SHEETS</span>
+      <h1>Make your numbers work.</h1>
+      <p>Plan, calculate and explore. Every workbook stays on this device.</p>
+      <div className="sheets-tools">
+        <button className="primary-button" disabled={busy} onClick={() => create()}>
+          Blank workbook
+        </button>
+        <button disabled={busy} onClick={() => input.current?.click()}>
+          Open spreadsheet
+        </button>
+        {busy && (
+          <>
+            <progress aria-label="Importing workbook" />
+            <button onClick={() => controller.current?.abort()}>Cancel import</button>
+          </>
+        )}
+        <input
+          ref={input}
+          type="file"
+          accept=".xlsx,.xls,.ods,.csv,.tsv,.json,.opensheet"
+          aria-label="Import spreadsheet"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void load(file, file.name, true);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <details>
+        <summary>Import compatibility and privacy</summary>
+        <p>
+          XLSX/XLS/ODS import cell values, supported formulas, number formats, comments and merges.
+          CSV/TSV preserve text and leading zeros. XLSX also reads basic list and numeric
+          validation, OpenDesk date rules, comparison fills, print areas and frozen panes. Imported
+          charts, macros, drawings and advanced rules remain in the original. Originals are saved
+          separately. Formula errors remain visible; external data links are blocked. Native
+          OpenDesk/JSON backups retain all editor features.
+        </p>
+      </details>
+      <h2>Start with a template</h2>
+      <div className="sheets-templates">
+        {Object.keys(templates).map((name) => (
+          <button disabled={busy} key={name} onClick={() => create(name)}>
+            <span className="template-grid" aria-hidden="true">
+              ▦
+            </span>
+            <strong>{name}</strong>
+            <small>Original OpenDesk template</small>
+          </button>
+        ))}
+      </div>
+      <h2>Your workbooks</h2>
+      {files.length ? (
+        <div className="sheet-recent">
+          {files.map((f) => (
+            <Link key={f.id} to={'/sheets/?id=' + f.id}>
+              {f.name}
+              <small>{new Date(f.updatedAt).toLocaleDateString()}</small>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p>Create a workbook or drop a spreadsheet here.</p>
+      )}
+    </section>
+  );
+}
