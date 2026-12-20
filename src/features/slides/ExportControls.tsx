@@ -1,3 +1,4 @@
+import MovieExport from './MovieExport';
 import { useState } from 'react';
 import { approximated } from './pptxShow';
 import type { RefObject } from 'react';
@@ -92,6 +93,14 @@ export default function ExportControls({
       >
         Export slide PNG
       </button>
+      <MovieExport
+        deck={d}
+        busy={busy}
+        task={task}
+        host={exportHost}
+        save={saveOutput}
+        progress={setMessage}
+      />
       {hidden && (
         <label>
           <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} />

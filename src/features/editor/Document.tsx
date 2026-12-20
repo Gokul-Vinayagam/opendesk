@@ -1,3 +1,4 @@
+import MediaPreview from './MediaPreview';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDownToLine, ArrowLeft, Check, Clock3, File } from 'lucide-react';
@@ -190,11 +191,17 @@ export default function Document({ initialFile }: { initialFile: StoredFile }) {
         </div>
       ) : (
         <div className="preview-card">
-          <div className="empty-icon">
-            <File size={28} />
-          </div>
-          <h2>{file.name}</h2>
-          <p>This file is safely stored here. Download it to open in a compatible app.</p>
+          {['image/gif', 'video/mp4'].includes(file.type) ? (
+            <MediaPreview key={file.id} file={file} />
+          ) : (
+            <>
+              <div className="empty-icon">
+                <File size={28} />
+              </div>
+              <h2>{file.name}</h2>
+              <p>This file is safely stored here. Download it to open in a compatible app.</p>
+            </>
+          )}
           <div className="preview-details">
             {file.type} · {fileSize(file.size)}
           </div>

@@ -270,9 +270,24 @@ Start from six editable example decks or a blank presentation. Use the filmstrip
 
 Four document themes are included. Presentation mode provides keyboard navigation, fullscreen, speaker notes, timer, laser pointer and 33 transition effects with reduced-motion support. Preview a transition, adjust its duration from 0.1 to 3 seconds and optionally apply it to the entire deck. PPTX generation runs in a cancellable worker and creates editable objects and speaker notes. PNG and PDF exports retain page appearance; PDF includes a searchable Unicode text layer using the existing OCR/Writer pipeline. Export copies appear in the file manager. Editing works offline once app assets have loaded.
 
-This is an incremental Slides implementation, not completion of the original presentation roadmap or WPS parity. Remaining work includes advanced PPTX/ODP import fidelity, multiple master layouts, advanced table/chart styles, media trimming and advanced caption styling, motion paths and complex animation triggers, morph and cube effects, MP4, font fidelity and broader accessibility/performance audits. PPTX supports a subset of transitions. Keep a native copy for complete playback settings. Fonts depend on the target viewer, and PDF selection positions for rotated objects are approximate. Import limits: 30 MB native project, 100 slides, 200 objects/slide, 5 MB and 20 megapixels per image. PDF and PNG export mount one slide at a time. Each canvas render still runs on the UI thread.
+This is an incremental Slides implementation, not completion of the original presentation roadmap or WPS parity. Remaining work includes advanced PPTX/ODP import fidelity, multiple master layouts, advanced table/chart styles, media trimming and advanced caption styling, motion paths and complex animation triggers, morph and cube effects, full-fidelity video with sound, font fidelity and broader accessibility/performance audits. PPTX supports a subset of transitions. Keep a native copy for complete playback settings. Fonts depend on the target viewer, and PDF selection positions for rotated objects are approximate. Import limits: 30 MB native project, 100 slides, 200 objects/slide, 5 MB and 20 megapixels per image. PDF and PNG export mount one slide at a time. Each canvas render still runs on the UI thread.
 
 The Slides branch is stacked on the unmerged Sheets branch; neither feature is deployed until reviewed and merged. Existing presentation conversion remains available through Converter.
+
+### Slideshow movies
+
+In Slides, choose **Export → Export movie**. Set the time per scene, optionally keep existing auto-advance times, and choose Cut, Fade, Push or Wipe. Times round to the nearest tenth of a second. The preview estimates the scene count and total duration. One pass includes visible slides and master objects. Click steps can be shown separately or combined into one completed slide. The first empty step before a click is omitted. Click steps fade unless Cut is selected.
+
+| Output | Resolution | Local limits                                                                                                                                                    |
+| ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MP4    | 1280 × 720 | Up to 240 scenes or 10 minutes. Requires WebCodecs in a worker. Prefers H.264 and offers VP9 when H.264 encoding is unavailable. VP9 playback varies by player. |
+| GIF    | 640 × 360  | Up to 100 scenes or 2 minutes. Per-frame palettes with up to 256 colors and optional continuous looping.                                                        |
+
+These are silent slideshows. Slide effects use the chosen transition, and objects appear in their finished positions. Media uses posters and labels. Notes, live ink, audio, individual effect paths and hidden slides are excluded. Keep the editable original for interactive playback.
+
+The existing slide renderer captures one scene at a time. A local worker blends frames, encodes the file and limits output to 32 MB. Cancel stops processing before saving. Successful exports download and appear as separate copies in **All files**, where MP4 controls and GIF play/stop are available. Local codecs and the app cache are sufficient for offline use.
+
+![Example GIF exported directly from the Project proposal template](docs/screenshots/slides-example.gif)
 
 ### Slide shows and file compatibility
 

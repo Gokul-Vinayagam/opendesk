@@ -1,0 +1,71 @@
+.deck-ribbon .movie-panel {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(460px, 94vw);
+  padding: clamp(16px, 4vw, 26px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  max-height: 92dvh;
+  overflow: auto;
+  box-shadow: 0 20px 60px #0003;
+}
+.movie-panel::backdrop {
+  background: #07171673;
+}
+.movie-panel > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.movie-panel h2 {
+  font:
+    700 20px Manrope,
+    sans-serif;
+  margin: 0;
+}
+.deck-ribbon .slide-tools .movie-panel label {
+  min-width: 0;
+  font-size: 14px;
+  min-height: 44px;
+  justify-content: center;
+}
+.deck-ribbon .slide-tools .movie-panel label:has(input[type='checkbox']) {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+.deck-ribbon .slide-tools .movie-panel select {
+  max-width: 100%;
+}
+.movie-panel > div:has(select) {
+  align-items: flex-end;
+  margin: 14px 0 6px;
+}
+.movie-panel > div label {
+  flex: 1;
+}
+.movie-panel p {
+  line-height: 1.5;
+  color: var(--quiet);
+  font-size: 13px;
+  margin: 8px 0;
+}
+.movie-panel > div:last-child {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.deck-ribbon .movie-panel .primary-button {
+  background: var(--accent);
+  color: white;
+  flex: none;
+}
+
+/* The editor's drop shadow would otherwise tint rasterized backgrounds. */
+.slide-export-host .slide-stage {
+  box-shadow: none;
+}

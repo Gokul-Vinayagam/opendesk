@@ -17,7 +17,7 @@ export function exportPresentation(d: Deck, signal: AbortSignal, format: 'odp' |
     () => {},
   );
 }
-export async function pageImage(element: HTMLElement, signal: AbortSignal) {
+async function pageCanvas(element: HTMLElement, signal: AbortSignal, width = 1280) {
   signal.throwIfAborted();
   if (element.querySelector('[role="alert"]'))
     throw new Error('Fix invalid chart data before exporting.');
@@ -34,11 +34,33 @@ export async function pageImage(element: HTMLElement, signal: AbortSignal) {
   }
   await Promise.all(Array.from(element.querySelectorAll('img')).map((img) => img.decode()));
   signal.throwIfAborted();
-  const c = await html2canvas(element, {
-    scale: 1280 / element.clientWidth,
+  // The capture iframe can lack a service worker. Reuse the CSS already loaded in the editor.
+  const styles = Array.from(document.styleSheets)
+    .flatMap((sheet) => {
+      if (!sheet.href || new URL(sheet.href).origin !== location.origin) return [];
+      return Array.from(sheet.cssRules, (rule) => rule.cssText);
+    })
+    .join('\n');
+  return html2canvas(element, {
+    ignoreElements: (node) =>
+      node.tagName === 'LINK' &&
+      (node.getAttribute('rel') === 'modulepreload' ||
+        (!!styles && node.getAttribute('rel') === 'stylesheet')),
+    onclone: async (doc) => {
+      const style = doc.createElement('style');
+      style.textContent = styles;
+      doc.head.append(style);
+      // Force layout before waiting for fonts in the cloned page.
+      doc.body.getBoundingClientRect();
+      await doc.fonts.ready;
+    },
+    scale: width / element.clientWidth,
     backgroundColor: null,
     logging: false,
   });
+}
+export async function pageImage(element: HTMLElement, signal: AbortSignal) {
+  const c = await pageCanvas(element, signal);
   try {
     signal.throwIfAborted();
     return await new Promise<Blob>((resolve, reject) =>
@@ -47,6 +69,34 @@ export async function pageImage(element: HTMLElement, signal: AbortSignal) {
   } finally {
     c.width = 0;
     c.height = 0;
+  }
+}
+export async function scenePixels(
+  host: HTMLElement,
+  slide: Slide,
+  signal: AbortSignal,
+  width: number,
+) {
+  signal.throwIfAborted();
+  const root = createRoot(host);
+  try {
+    flushSync(() => root.render(createElement(Stage, { slide, readonly: true })));
+    const canvas = await pageCanvas(
+      host.querySelector<HTMLElement>('.slide-stage')!,
+      signal,
+      width,
+    );
+    try {
+      signal.throwIfAborted();
+      const context = canvas.getContext('2d');
+      if (!context || canvas.width !== width || canvas.height !== (width * 9) / 16)
+        throw new Error('The slide could not be captured at the requested size.');
+      return context.getImageData(0, 0, canvas.width, canvas.height).data;
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
+  } finally {
+    root.unmount();
   }
 }
 // Mount only the page being captured. The live editor and its selection stay untouched.

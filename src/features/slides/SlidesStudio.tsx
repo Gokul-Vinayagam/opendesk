@@ -65,7 +65,8 @@ export default function SlidesStudio() {
       <p>
         PPTX exports contain editable text, images and shapes. Basic PPTX and ODP import creates
         editable copies with a compatibility review. Save a native project to keep animation timing,
-        transitions and synchronized captions. Movie export is unavailable.
+        transitions and synchronized captions. Export silent slideshows as GIF or MP4 on supported
+        browsers.
       </p>
       <Link to="/">All files</Link>
     </section>
