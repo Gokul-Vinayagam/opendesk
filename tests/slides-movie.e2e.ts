@@ -126,51 +126,46 @@ test('Decode exported MP4 frames across a slide change, or verify explicit GIF f
   const file = await download(page, 'MP4');
   expect(file.toString('ascii', 4, 8)).toBe('ftyp');
   expect(file.includes(format === 'avc' ? 'avc1' : 'vp09')).toBe(true);
-  const decoded = await page.evaluate(
-    async (src) => {
-      const video = document.createElement('video');
-      video.muted = true;
-      video.preload = 'auto';
-      video.playsInline = true;
-      const wait = (name: string) =>
-        new Promise<void>((resolve, reject) => {
-          video.addEventListener(name, () => resolve(), { once: true });
-          video.onerror = () => reject(new Error('Movie could not be decoded'));
-        });
-      const ready = wait('loadeddata');
-      video.src = src;
-      await ready;
-      const c = document.createElement('canvas').getContext('2d')!;
-      const pixel = () => {
-        c.drawImage(video, 0, 0);
-        return Array.from(c.getImageData(52, 52, 1, 1).data);
-      };
-      const first = pixel();
-      const ended = wait('ended');
-      await video.play();
-      await ended;
-      return {
-        size: [video.videoWidth, video.videoHeight],
-        seconds: video.duration,
-        first,
-        last: pixel(),
-      };
-    },
-    'data:video/mp4;base64,' + file.toString('base64'),
-  );
-  expect(decoded.size).toEqual([1280, 720]);
-  expect(decoded.seconds).toBeCloseTo(2, 1);
-  expect(decoded.first[0]).toBeGreaterThan(240);
-  expect(decoded.first[2]).toBeLessThan(50);
-  expect(decoded.last[2]).toBeGreaterThan(240);
-  expect(decoded.last[0]).toBeLessThan(50);
+  // Exercise the saved blob via the visible player. Mobile WebKit may suspend detached videos.
   await page.getByRole('link', { name: 'All files', exact: true }).first().click();
   await page.locator('.file-name').filter({ hasText: 'Untitled presentation.mp4' }).first().click();
   const preview = page.locator('.file-media video');
   await expect(preview).toBeVisible();
-  await expect.poll(() => preview.evaluate((v) => (v as HTMLVideoElement).videoWidth)).toBe(1280);
+  await expect.poll(() => preview.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(1280);
+  const copy = await preview.evaluate(async (v: HTMLVideoElement) => {
+    const bytes = await (await fetch(v.src)).arrayBuffer();
+    return Array.from(new Uint8Array(bytes));
+  });
+  expect(Buffer.from(copy)).toEqual(file);
+  await preview.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true;
+    await v.play();
+    v.pause();
+  });
+  const pixel = () =>
+    preview.evaluate((v: HTMLVideoElement) => {
+      const c = document.createElement('canvas').getContext('2d')!;
+      c.drawImage(v, 0, 0);
+      return Array.from(c.getImageData(52, 52, 1, 1).data);
+    });
+  const meta = await preview.evaluate((v: HTMLVideoElement) => [
+    v.videoWidth,
+    v.videoHeight,
+    v.duration,
+  ]);
+  expect(meta.slice(0, 2)).toEqual([1280, 720]);
+  expect(meta[2]).toBeCloseTo(2, 1);
+  await expect.poll(async () => (await pixel())[0]).toBeGreaterThan(240);
+  expect((await pixel())[2]).toBeLessThan(50);
+  await preview.evaluate(async (v: HTMLVideoElement) => {
+    await v.play();
+  });
+  await expect
+    .poll(() => preview.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(1.5);
+  await expect.poll(async () => (await pixel())[2]).toBeGreaterThan(240);
+  expect((await pixel())[0]).toBeLessThan(50);
 });
-
 test('Cancel a movie without saving a partial output and retry on the same deck', async ({
   page,
 }) => {
