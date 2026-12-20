@@ -71,3 +71,88 @@ SheetJS is bundled into the application; the CDN is used only during package ins
 | tslib                | Locked versions | 0BSD         | Runtime helpers                                |
 
 Sheets reuses SheetJS CE, fflate, pdf-lib and the existing Writer font/PDF stack. Its eight templates are original MIT-licensed content. Formula engines and charts are bundled locally; no remote calculation service is used. HyperFormula is not included because its GPL/commercial license does not meet this project's permissive-only policy.
+
+## Slides additions
+
+- PptxGenJS 4.0.1 — MIT; locally bundled editable PPTX generation.
+- JSZip 3.10.2 — used under its MIT option; existing dependency reused by PptxGenJS.
+- image-size 1.2.1 — MIT; PptxGenJS image metadata dependency.
+
+Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unicode text-layer code. Starter decks and themes are original MIT-licensed OpenDesk work. No external export service or font download is required.
+
+`fixtures/slide-tone.wav` and `fixtures/slide-video.mp4` are original synthetic MIT-licensed OpenDesk test content. The regeneration script uses system ffmpeg only as a development tool; it is not an application dependency or browser asset.
+
+`fixtures/slides-captions.vtt` is original MIT-licensed OpenDesk test text. Presenter ink and caption handling introduce no external dependencies or services.
+
+### Slides workspace references
+
+The media importer uses the existing fflate and PptxGenJS dependencies. The [PptxGenJS source](https://github.com/gitbrent/PptxGenJS/tree/v4.0.1/src) informed the handling of PowerPoint media relationships. Ribbon keyboard navigation follows the [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The gallery artwork and example text are original MIT-licensed OpenDesk content. No new runtime dependencies were added for this update.
+
+The OpenDocument presentation writer and slideshow timing adapters are original MIT-licensed OpenDesk code. Both reuse fflate (MIT), with PptxGenJS (MIT) generating the base PPTX package. [OpenDocument 1.3](https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html) and [PresentationML transition documentation](https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-add-transitions-between-slides-in-a-presentation) informed the format mappings. LibreOffice was used for independent file verification and is not bundled.
+
+### Slides literal search
+
+[escape-string-regexp 4.0.0](https://github.com/sindresorhus/escape-string-regexp/tree/v4.0.0) is reused from the lockfile for literal search. No external service is involved.
+
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### Slides movie export
+
+- [mp4-muxer 5.2.2](https://github.com/Vanilagy/mp4-muxer) packages WebCodecs frames locally. The MIT release is pinned. Upstream has deprecated it in favor of a successor with different license terms. Keep the adapter isolated when updating. Type declarations from @types/dom-webcodecs and @types/wicg-file-system-access are MIT.
+- [gifenc 1.0.3](https://github.com/mattdesl/gifenc) provides GIF palettes, indexing and encoding under MIT. Its quantizer credits Mark Tyler and Dmitry Groshev (2004–2019) and Miller Cy Chan (2018–2021). See upstream for acknowledgments of PnnQuant.js, gif-codec and Gif.js.
+- Codecs come from the user's browser. FFmpeg and FFprobe used for local verification are not shipped.
+
+#### mp4-muxer
+
+MIT License
+
+Copyright (c) 2023 Vanilagy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+#### gifenc
+
+The MIT License (MIT)
+Copyright (c) 2017 Matt DesLauriers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.

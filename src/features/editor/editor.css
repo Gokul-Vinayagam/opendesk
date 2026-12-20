@@ -107,3 +107,22 @@
     justify-content: space-between;
   }
 }
+.preview-card:has(.file-media) {
+  padding: clamp(12px, 3vw, 32px);
+}
+.file-media h2 {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+.file-media :is(img, video) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 65dvh;
+  margin: 16px auto;
+  object-fit: contain;
+}
+.file-media button {
+  min-height: 44px;
+  margin: 8px auto;
+}

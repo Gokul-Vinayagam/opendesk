@@ -1,0 +1,85 @@
+import { PanelRightClose } from 'lucide-react';
+import type { Deck, Slide, Item } from './model';
+import Stage from './Stage';
+import Filmstrip from './Filmstrip';
+import Properties from './Properties';
+import AnimationTimeline from './AnimationTimeline';
+import { visibleSlide } from './master';
+export default function DeckWorkspace({
+  d,
+  s,
+  selected,
+  setSelected,
+  setActive,
+  edit,
+  update,
+}: {
+  d: Deck;
+  s: Slide;
+  selected: string;
+  setSelected: (id: string) => void;
+  setActive: (id: string) => void;
+  edit: (fn: (s: Slide) => Slide) => void;
+  update: (key: string, patch: Partial<Item>) => void;
+}) {
+  const o = s.items.find((o) => o.id === selected);
+  return (
+    <div className="deck-body">
+      <Filmstrip
+        deck={d}
+        active={s.id}
+        select={(id) => {
+          setActive(id);
+          setSelected('');
+        }}
+      />
+      <div className="deck-main">
+        <div className="slide-workspace">
+          <Stage
+            slide={visibleSlide(d, s)}
+            locked={(d.master ?? []).map((o) => 'master:' + o.id)}
+            selected={selected}
+            select={setSelected}
+            update={update}
+          />
+          {o && (
+            <div className="deck-inspector">
+              <button
+                className="deck-done"
+                onClick={() => setSelected('')}
+                title="Close properties"
+                aria-label="Close properties"
+              >
+                <PanelRightClose size={18} />
+              </button>
+              <Properties
+                object={o}
+                update={(p) => update(o.id, p)}
+                remove={() => {
+                  edit((s) => ({ ...s, items: s.items.filter((v) => v.id !== o.id) }));
+                  setSelected('');
+                }}
+                layer={(front) =>
+                  edit((s) => ({
+                    ...s,
+                    items: front
+                      ? [...s.items.filter((v) => v.id !== o.id), o]
+                      : [o, ...s.items.filter((v) => v.id !== o.id)],
+                  }))
+                }
+              />
+            </div>
+          )}
+        </div>
+        <label className="deck-notes">
+          Speaker notes
+          <textarea
+            value={s.notes}
+            onChange={(e) => edit((s) => ({ ...s, notes: e.target.value }))}
+          />
+        </label>
+        <AnimationTimeline deck={d} slide={s} edit={edit} select={setSelected} />
+      </div>
+    </div>
+  );
+}

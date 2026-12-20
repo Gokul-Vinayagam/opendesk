@@ -1,0 +1,127 @@
+import { useRef, useState } from 'react';
+import Entrance from './Entrance';
+import { buildCues } from './animation';
+import MediaVisual from './MediaVisual';
+import { isMedia } from './media';
+import DataVisual from './DataVisual';
+import type { Slide, Item } from './model';
+export default function Stage({
+  slide,
+  selected,
+  select,
+  update,
+  readonly = false,
+  locked = [],
+  playback,
+  miniature = false,
+}: {
+  slide: Slide;
+  selected?: string;
+  select?: (id: string) => void;
+  update?: (id: string, patch: Partial<Item>) => void;
+  readonly?: boolean;
+  locked?: string[];
+  playback?: number;
+  miniature?: boolean;
+}) {
+  const cues = playback === undefined ? undefined : buildCues(slide);
+  const host = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
+  const [offset, setOffset] = useState<{ id: string; x: number; y: number }>();
+  return (
+    <div
+      ref={host}
+      className="slide-stage"
+      style={{ background: slide.background }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) select?.('');
+      }}
+      aria-label={slide.name}
+    >
+      {slide.items.map((o) => {
+        const cue = cues?.get(o.id);
+        const active = playback === undefined || !cue || cue.step <= playback;
+        const Frame = miniature || (isMedia(o) && playback !== undefined) ? 'div' : 'button';
+        return (
+          <Frame
+            key={o.id}
+            disabled={Frame === 'button' ? readonly || locked.includes(o.id) : undefined}
+            role={Frame === 'div' ? 'group' : undefined}
+            className={'slide-object ' + (selected === o.id ? 'selected' : '')}
+            aria-label={o.kind + ': ' + (o.text || 'object')}
+            style={{
+              left: (offset?.id === o.id ? offset.x : o.x) / 12.8 + '%',
+              top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
+              width: o.width / 12.8 + '%',
+              height: o.height / 7.2 + '%',
+              background: 'transparent',
+              visibility: !active ? 'hidden' : undefined,
+              color: o.color,
+              borderRadius: o.kind === 'ellipse' ? '50%' : 0,
+              fontSize: `${o.fontSize / 12.8}cqw`,
+              fontWeight: o.bold ? 700 : 400,
+              textAlign: o.align,
+              transform: `rotate(${o.rotation}deg)`,
+            }}
+            onClick={() => select?.(o.id)}
+            onPointerDown={(e) => {
+              if (readonly || locked.includes(o.id)) return;
+              select?.(o.id);
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { id: o.id, x: o.x, y: o.y, px: e.clientX, py: e.clientY };
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d || d.id !== o.id) return;
+              const scale = 1280 / (host.current?.clientWidth || 1280);
+              setOffset({
+                id: o.id,
+                x: Math.max(0, Math.min(1280 - o.width, d.x + (e.clientX - d.px) * scale)),
+                y: Math.max(0, Math.min(720 - o.height, d.y + (e.clientY - d.py) * scale)),
+              });
+            }}
+            onPointerUp={() => {
+              if (offset?.id === o.id)
+                update?.(o.id, { x: Math.round(offset.x), y: Math.round(offset.y) });
+              drag.current = undefined;
+              setOffset(undefined);
+            }}
+            onPointerCancel={() => {
+              drag.current = undefined;
+              setOffset(undefined);
+            }}
+            onKeyDown={(e) => {
+              if (readonly || locked.includes(o.id)) return;
+              const move: Record<string, [number, number]> = {
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0],
+                ArrowUp: [0, -1],
+                ArrowDown: [0, 1],
+              };
+              const m = move[e.key];
+              if (m) {
+                e.preventDefault();
+                update?.(o.id, {
+                  x: Math.max(0, Math.min(1280 - o.width, o.x + m[0] * (e.shiftKey ? 10 : 1))),
+                  y: Math.max(0, Math.min(720 - o.height, o.y + m[1] * (e.shiftKey ? 10 : 1))),
+                });
+              }
+            }}
+          >
+            <Entrance object={o} start={active ? cue?.start : undefined}>
+              {isMedia(o) ? (
+                <MediaVisual object={o} playing={playback !== undefined} />
+              ) : o.kind === 'table' || o.kind === 'chart' ? (
+                <DataVisual object={o} />
+              ) : o.kind === 'image' ? (
+                <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
+              ) : (
+                o.text
+              )}
+            </Entrance>
+          </Frame>
+        );
+      })}
+    </div>
+  );
+}
