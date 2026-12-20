@@ -1,3 +1,5 @@
+import { StudioMark } from '../../components/Suite';
+import AppearanceButton from '../../components/AppearanceButton';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Copy, Play, Save } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -25,6 +27,7 @@ export default function DeckHeader({
       <Link to="/" title="All files" aria-label="All files">
         <ArrowLeft size={20} />
       </Link>
+      <StudioMark app="slides" />
       <label className="deck-name">
         <input
           aria-label="Presentation name"
@@ -42,6 +45,7 @@ export default function DeckHeader({
         <Copy size={18} />
       </button>
       {children}
+      <AppearanceButton />
       <button
         className="primary-button"
         disabled={!present}

@@ -1,9 +1,7 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument } from '../../lib/pdfRenderer';
 import { saveAsset, getAsset, deleteAsset } from './assets';
 import { defaults, type OcrPage } from './types';
 import { abortable } from './cancel';
-GlobalWorkerOptions.workerSrc = workerUrl;
 export const inputTypes = '.pdf,.png,.jpg,.jpeg,.webp,.bmp';
 export async function importSource(
   file: Blob,

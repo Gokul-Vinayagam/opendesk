@@ -14,7 +14,9 @@ for (const [name, count] of [
     await page.goto('/');
     await page.getByLabel('Choose files to open').setInputFiles(fixture(name));
     await page.locator('.file-name').filter({ hasText: name }).click();
-    await expect(page.getByText(`${count} pages`)).toBeVisible();
+    await expect(
+      page.getByText(`${count} ${count === 1 ? 'page' : 'pages'}`, { exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole('img', { name: 'Page 1', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -35,7 +37,7 @@ test('protected PDF asks for password, retries, and explains editing limit', asy
   await expect(page.getByText('Incorrect password. Try again.')).toBeVisible();
   await page.getByLabel('PDF password').fill('opendesk-test');
   await page.getByRole('button', { name: 'Open PDF' }).click();
-  await expect(page.getByText('1 pages')).toBeVisible();
+  await expect(page.getByText('1 page', { exact: true })).toBeVisible();
   if (await page.getByRole('button', { name: 'Mobile rotate' }).isVisible())
     await page.getByRole('button', { name: 'Mobile rotate' }).click();
   else await page.getByRole('button', { name: 'Rotate', exact: true }).click();
