@@ -1,3 +1,4 @@
+import { geometry, emptyPrompt } from './pptxGeometry';
 import { pptxEntrances } from './entrances';
 import { readShow } from '../slides/pptxShow';
 import { embeddedMedia } from './pptxMedia';
@@ -37,6 +38,12 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     available -= 4 * Math.ceil(size / 3) + 32;
     if (available < 0) throw new Error('embedded content exceeds the 30 MB project limit');
   };
+  const cache = new Map<string, Document>();
+  const template = (path?: string) => {
+    if (!path || !entries[path]) return;
+    if (!cache.has(path)) cache.set(path, read(path));
+    return cache.get(path);
+  };
   return ids.map((id, index) => {
     const rid = id.getAttribute('r:id') ?? '',
       path = links.get(rid)?.path;
@@ -46,7 +53,11 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
       layoutPath = Array.from(relationships.values()).find((r) =>
         r.type.endsWith('/slideLayout'),
       )?.path;
-    const layout = layoutPath ? read(layoutPath) : undefined;
+    const layout = template(layoutPath);
+    const masterPath =
+      layoutPath &&
+      [...rels(layoutPath).values()].find((r) => r.type.endsWith('/slideMaster'))?.path;
+    const position = (el: Element) => geometry(el, layout, () => template(masterPath));
     const slide: Slide = {
       name: 'Slide ' + (index + 1),
       width,
@@ -92,7 +103,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
       if (['nvGrpSpPr', 'grpSpPr', 'extLst'].includes(element.localName)) continue;
       if (editable && element.localName === 'graphicFrame') {
         try {
-          const frame = editableFrame(element, relationships, read);
+          const frame = editableFrame(element, relationships, read, position(element));
           slide.items.push(frame);
           if (id) targets.set(id, frame);
         } catch (e) {
@@ -113,25 +124,11 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         slide.unsupported.push(element.localName);
         continue;
       }
-      let transform: Element | undefined = descendants(element, 'xfrm')[0];
-      if (!transform && layout) {
-        const ph = descendants(element, 'ph')[0];
-        if (ph) {
-          const match = descendants(layout, 'sp').find((s) => {
-            const candidate = descendants(s, 'ph')[0];
-            return (
-              candidate &&
-              attribute(candidate, 'idx') === attribute(ph, 'idx') &&
-              attribute(candidate, 'type') === attribute(ph, 'type')
-            );
-          });
-          transform = match ? descendants(match, 'xfrm')[0] : undefined;
-        }
-      }
+      const transform = position(element);
       const off = transform ? descendants(transform, 'off')[0] : undefined,
         ext = transform ? descendants(transform, 'ext')[0] : undefined;
       if (!transform || !off || !ext) {
-        slide.unsupported.push('unresolved placeholder position');
+        if (!emptyPrompt(element)) slide.unsupported.push('unresolved placeholder position');
         continue;
       }
       if (

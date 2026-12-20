@@ -1,0 +1,127 @@
+.app-shell .powerpoint-text {
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  width: min(850px, 96vw);
+  max-height: 94dvh;
+  height: 820px;
+  padding: 0;
+}
+.powerpoint-text[open] {
+  display: flex;
+  flex-direction: column;
+}
+.powerpoint-text::backdrop {
+  background: #10221b80;
+}
+.powerpoint-text > header,
+.powerpoint-text > nav,
+.powerpoint-text > [role='status'],
+.powerpoint-text > section > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rim);
+}
+.powerpoint-text > header > div {
+  min-width: 0;
+  flex: 1;
+}
+.powerpoint-text > header strong,
+.powerpoint-text > header small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.powerpoint-text > nav {
+  flex-wrap: wrap;
+  background: var(--tint);
+}
+.powerpoint-text > nav span {
+  margin-left: auto;
+  font-size: 13px;
+}
+.powerpoint-text > section {
+  padding: 12px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.powerpoint-text > section > div {
+  margin-bottom: 12px;
+  border: 1px solid var(--rim);
+  border-radius: 9px;
+}
+.powerpoint-text > section label {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.powerpoint-text > section label span {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--quiet-text);
+}
+.app-shell .powerpoint-text :is(button:not(.primary-button), select, textarea) {
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 7px;
+  padding: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--rim);
+}
+.app-shell .powerpoint-text textarea {
+  width: 100%;
+  font-size: 16px;
+  resize: vertical;
+}
+.powerpoint-text button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.powerpoint-text button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.powerpoint-text > [role='alert'] {
+  padding: 8px 14px;
+  margin: 0;
+}
+.pptx-choice {
+  padding: 14px;
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--rim);
+  margin-block: 10px;
+}
+.pptx-choice p {
+  font-size: 14px;
+  max-width: 68ch;
+}
+@media (max-width: 600px) {
+  .app-shell .powerpoint-text {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+  .powerpoint-text > header {
+    flex-wrap: wrap;
+  }
+  .powerpoint-text > header > div {
+    flex-basis: 100%;
+  }
+  .powerpoint-text > header button:last-child {
+    margin-left: auto;
+  }
+  .powerpoint-text > section {
+    padding: 10px;
+  }
+}

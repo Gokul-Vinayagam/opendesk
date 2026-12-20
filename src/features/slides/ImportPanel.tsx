@@ -1,3 +1,5 @@
+import PowerPointText from './PowerPointText';
+import { powerpointSource, type Source } from './preserve';
 import { FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +12,8 @@ export default function ImportPanel({ source }: { source: string | null }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [preview, setPreview] = useState<Deck>();
+  const [original, setOriginal] = useState<Source>(),
+    [editing, setEditing] = useState(false);
   const control = useRef<AbortController>();
   const navigate = useNavigate();
   useEffect(() => () => control.current?.abort(), []);
@@ -21,10 +25,24 @@ export default function ImportPanel({ source }: { source: string | null }) {
     setProgress('Reading presentation…');
     setError('');
     setPreview(undefined);
+    setOriginal(undefined);
+    setEditing(false);
+    let original: Source | undefined;
     try {
-      const d = await importPresentation(file, c.signal, (text) => {
-        if (control.current === c) setProgress(text);
-      });
+      const d = await importPresentation(
+        file,
+        c.signal,
+        (text) => {
+          if (control.current === c) setProgress(text);
+        },
+        (entries) => {
+          try {
+            original = powerpointSource(entries, file.name);
+          } catch {
+            /* Only offer direct editing for supported packages. */
+          }
+        },
+      );
       c.signal.throwIfAborted();
       if (!stored)
         await putFile({
@@ -50,7 +68,10 @@ export default function ImportPanel({ source }: { source: string | null }) {
               : 'Import failed.',
         );
     } finally {
-      if (control.current === c) setBusy(false);
+      if (control.current === c && !c.signal.aborted) {
+        setOriginal(original);
+        setBusy(false);
+      } else if (control.current === c) setBusy(false);
     }
   };
   useEffect(() => {
@@ -102,7 +123,25 @@ export default function ImportPanel({ source }: { source: string | null }) {
           <button onClick={() => control.current?.abort()}>Cancel import</button>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {original ? 'Full canvas import unavailable. ' : ''}
+          {error}
+        </p>
+      )}
+      {original && (
+        <div className="pptx-choice">
+          <button className="primary-button" onClick={() => setEditing(true)}>
+            Edit text · Keep formatting
+          </button>
+          <p>
+            Edit slide text and save a separate PPTX with the original layouts, media and
+            animations. Embedded content and external links remain in the copy. Only open trusted
+            files.
+          </p>
+        </div>
+      )}
+      {editing && original && <PowerPointText source={original} close={() => setEditing(false)} />}
       {preview && (
         <div>
           <h3>Review imported presentation</h3>
@@ -119,11 +158,12 @@ export default function ImportPanel({ source }: { source: string | null }) {
           )}
           {type === 'pptx' && (
             <p>
-              Supported PPTX objects include basic text and shapes, PNG/JPEG images, simple tables,
-              column/line/pie charts, notes and browser-compatible embedded media up to 8 MB each.
-              Standard slide transitions and advance timings import where supported. Text runs,
-              theme artwork and timing may differ. Only simple fade entrances import. Synchronized
-              captions are omitted.
+              Create editable copy rebuilds the slides for canvas editing. Supported PPTX objects
+              include basic text and shapes, PNG/JPEG images, simple tables, column/line/pie charts,
+              notes and browser-compatible embedded media up to 8 MB each. Standard slide
+              transitions and advance timings import where supported. Text runs, theme artwork and
+              timing may differ. Only simple fade entrances import. Synchronized captions are
+              omitted.
             </p>
           )}
           <p>The original is retained. Review each slide on the 16:9 canvas before sharing.</p>
@@ -136,7 +176,14 @@ export default function ImportPanel({ source }: { source: string | null }) {
           >
             Create editable copy
           </button>
-          <button onClick={() => setPreview(undefined)}>Discard preview</button>
+          <button
+            onClick={() => {
+              setPreview(undefined);
+              setOriginal(undefined);
+            }}
+          >
+            Discard preview
+          </button>
         </div>
       )}
     </section>
