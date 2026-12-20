@@ -28,6 +28,10 @@ export interface Item {
   src: string;
   color: string;
   fill: string;
+  face?: string;
+  vertical?: 'top' | 'middle' | 'bottom';
+  italic?: boolean;
+  transparent?: boolean;
   fontSize: number;
   bold: boolean;
   align: 'left' | 'center' | 'right';
@@ -140,6 +144,11 @@ export function readDeck(text: string): Deck {
         o.text.length > 32767 ||
         typeof o.src !== 'string' ||
         !color(o.color) ||
+        (o.vertical !== undefined && !['top', 'middle', 'bottom'].includes(o.vertical)) ||
+        (o.italic !== undefined && typeof o.italic !== 'boolean') ||
+        (o.transparent !== undefined && typeof o.transparent !== 'boolean') ||
+        (o.face !== undefined &&
+          (typeof o.face !== 'string' || !/^[-\p{L}\p{N} ._]{1,80}$/u.test(o.face))) ||
         !color(o.fill) ||
         typeof o.bold !== 'boolean' ||
         !['left', 'center', 'right'].includes(o.align)

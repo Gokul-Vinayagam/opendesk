@@ -365,3 +365,17 @@
     margin-right: auto;
   }
 }
+.app-shell .home-actions {
+  flex-wrap: wrap;
+}
+.app-shell .home-actions > [role='alert'] {
+  flex-basis: 100%;
+  max-width: 45ch;
+}
+@media (max-width: 600px) {
+  .app-shell .home-actions > .primary-button {
+    flex: 1 0 100%;
+    order: -1;
+    justify-content: center;
+  }
+}

@@ -6,7 +6,7 @@ self.onmessage = ({ data }: MessageEvent<Parts>) => {
     if (names.reduce((sum, name) => sum + data[name].length, 0) > 60_000_000)
       throw new Error('The edited package exceeds the 60 MB expansion limit.');
     const bytes = pack(names.map((name) => ({ name, data: data[name] })));
-    if (bytes.length > 30_000_000) throw new Error('The edited presentation exceeds 30 MB.');
+    if (bytes.length > 30_000_000) throw new Error('The edited file exceeds 30 MB.');
     const check = unpack(bytes, 4000, 60_000_000);
     for (const name of names) {
       const original = data[name],

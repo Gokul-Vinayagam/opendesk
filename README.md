@@ -22,6 +22,17 @@ Launch Writer, Sheets, Slides, PDF Studio, OCR Studio or Converter from Home. **
 | OCR Studio | [View](docs/screenshots/suite-ocr-1440.png)       | [View](docs/screenshots/suite-ocr-360.png)       |
 | Converter  | [View](docs/screenshots/suite-converter-1440.png) | [View](docs/screenshots/suite-converter-360.png) |
 
+## Edit a file from your computer
+
+Choose **Home → Open and edit**. The file stays on this device. **Open files** still adds a batch to the library.
+
+- **DOCX and XLSX** open a focused editor for small changes. Save and download a separate Office copy. To change layout, formulas or structure instead, use **Open original in Writer** or **Open original in Sheets** before editing. Those editors rebuild a working copy and may change formatting.
+- **Word** keeps the original XML around edited text, including styles and tables. Edit one text run at a time. Fields, content controls and some revisions are excluded. Text can reflow.
+- **Excel** edits existing simple strings and numeric values in visible worksheets. Shared text is isolated to the chosen cell. Numbers include raw date serials. Formulas and complex objects stay in the package. The copy requests recalculation on open. Cached values, charts and pivot tables can remain stale until recalculated or refreshed in Excel. Cell validation rules are not enforced by the quick editor.
+- Quick Office edits are for unsigned, macro-free packages without editing restrictions. Limits include 30 MB input/output, 60 MB expanded, 4 MB per editable XML part and 50,000 cells per worksheet. Copies preserve embedded content and links, so use trusted files. Save before leaving the quick editor.
+- **PDF Studio → Edit** can pick detected page text for supported replacements. PDF display runs may not correspond to replaceable strings. **Edit page text in Writer** makes a text-only page copy, with no page graphics or layout. For scans use OCR Studio.
+- **Slides** keeps a vertical thumbnail rail above 680 px. Double-click a text box or focus it and press Enter to edit. Escape finishes the edit. Reimport the source PPTX to pick up inherited placeholder sizes, alignment, vertical anchoring, theme fonts and basic colors. The canvas uses one representative text style per box and substitutes unavailable fonts.
+
 ## Editing existing PowerPoint files
 
 Open **Slides → Open presentation** and select a local PPTX. Choose **Edit text · Keep formatting** for an existing design. Select a slide, change its individual text runs, select **Save PPTX copy**, then **Download PPTX**. Longer text may wrap differently in PowerPoint. The original on your device stays unchanged.

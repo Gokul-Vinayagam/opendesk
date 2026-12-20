@@ -1,3 +1,4 @@
+import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
@@ -96,9 +97,10 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
               <FilePlus2 size={17} /> New text document
             </button>
           )}
-          <button className="primary-button" onClick={() => input.current?.click()}>
+          <button className="secondary-button" onClick={() => input.current?.click()}>
             <FolderOpen size={18} /> Open files
           </button>
+          {!starredOnly && <OpenEditor refresh={refresh} />}
         </div>
       </div>
       {!starredOnly && <Launchers />}
