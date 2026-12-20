@@ -1,5 +1,5 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
-import { escapeXml as x } from '../converter/xml';
+import { appendRules, differentialStyles } from './xlsxRules';
 import type { Book, Style } from './model';
 export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
   const files = unzipSync(new Uint8Array(data));
@@ -40,6 +40,7 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
     indices.set(key, n);
     return n;
   };
+  const colors = new Map<string, number>();
   book.sheets.forEach((sheet, i) => {
     const path = `xl/worksheets/sheet${i + 1}.xml`;
     let xml = strFromU8(files[path]);
@@ -51,25 +52,13 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
     });
     const pane =
       sheet.freeze || sheet.freezeCols
-        ? `<pane xSplit="${sheet.freezeCols}" ySplit="${sheet.freeze}" topLeftCell="${String.fromCharCode(65 + sheet.freezeCols)}${sheet.freeze + 1}" activePane="bottomRight" state="frozen"/>`
+        ? `<pane xSplit="${sheet.freezeCols}" ySplit="${sheet.freeze}" topLeftCell="${String.fromCharCode(65 + sheet.freezeCols)}${sheet.freeze + 1}" activePane="${sheet.freeze && sheet.freezeCols ? 'bottomRight' : sheet.freeze ? 'bottomLeft' : 'topRight'}" state="frozen"/>`
         : '';
     xml = xml.replace(
       /<sheetViews[\s\S]*?<\/sheetViews>/,
       `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>`,
     );
-    if (sheet.rules.length) {
-      const rules = sheet.rules
-        .map(
-          (r) =>
-            `<dataValidation type="${r.kind === 'number' ? 'decimal' : r.kind}" sqref="${x(r.range)}" allowBlank="1" showErrorMessage="1" errorTitle="Invalid value" error="Check the cell validation rule"${r.kind === 'number' ? ' operator="between"' : ''}><formula1>${r.kind === 'list' ? x('"' + (r.values ?? []).join(',') + '"') : (r.min ?? 0)}</formula1>${r.kind === 'number' ? `<formula2>${r.max ?? 1e15}</formula2>` : ''}</dataValidation>`,
-        )
-        .join('');
-      xml = xml.replace(
-        '</worksheet>',
-        `<dataValidations count="${sheet.rules.length}">${rules}</dataValidations></worksheet>`,
-      );
-    }
-    files[path] = strToU8(xml);
+    files[path] = strToU8(appendRules(xml, sheet, colors));
   });
   const replace = (tag: string, items: string[]) => {
     styles = styles.replace(
@@ -81,6 +70,7 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
   replace('fills', fills);
   replace('borders', borders);
   replace('cellXfs', xfs);
+  if (colors.size) styles = styles.replace(/<dxfs[^>]*\/>/, () => differentialStyles(colors));
   files['xl/styles.xml'] = strToU8(styles);
   return zipSync(files);
 }

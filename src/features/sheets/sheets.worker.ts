@@ -1,3 +1,4 @@
+import { buildPivot, type PivotSpec } from './pivot';
 import { alterStructure } from './structure';
 import { calculate, functionNames } from './formulas';
 import { importBook, exportBook } from './io';
@@ -6,6 +7,7 @@ self.onmessage = ({
   data,
 }: MessageEvent<{
   mode: string;
+  pivot: PivotSpec;
   sheetId: string;
   axis: 'row' | 'column';
   index: number;
@@ -18,7 +20,11 @@ self.onmessage = ({
   valuesOnly: boolean;
 }>) => {
   try {
-    if (data.mode === 'structure')
+    if (data.mode === 'pivot')
+      postMessage({
+        result: buildPivot(data.book, data.pivot, calculate(data.book), data.sheetId),
+      });
+    else if (data.mode === 'structure')
       postMessage({
         result: alterStructure(data.book, data.sheetId, data.axis, data.index, data.remove),
       });

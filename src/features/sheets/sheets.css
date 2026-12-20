@@ -419,3 +419,117 @@
     width: 100%;
   }
 }
+.pivot-panel > :is(details, label, .pivot-fields) {
+  width: 100%;
+  min-width: 0;
+}
+.pivot-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pivot-panel label {
+  min-width: 0;
+}
+.pivot-panel summary {
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.pivot-panel details label {
+  display: flex;
+  margin-bottom: 6px;
+}
+.pivot-panel details label:has(input[type='checkbox']) {
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+}
+.pivot-summary {
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  background: var(--accent-soft);
+}
+.pivot-summary > div {
+  overflow-wrap: anywhere;
+  margin-right: auto;
+  min-width: 0;
+}
+.pivot-summary small {
+  display: block;
+  margin-top: 4px;
+}
+.pivot-summary button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.cell-choices {
+  max-width: 180px;
+  min-width: 0;
+}
+.cell-choices select {
+  min-width: 0;
+}
+.sheet-notices {
+  padding: 10px 12px;
+  background: var(--accent-soft);
+  border-radius: 8px;
+}
+.sheet-notices summary {
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .sheet-formula:has(.cell-choices) .sheet-input {
+    flex-basis: 100%;
+  }
+  .cell-choices {
+    flex: 1;
+  }
+}
+
+.pivot-edit {
+  max-width: 440px;
+}
+.pivot-edit .pivot-panel > label {
+  width: 100%;
+}
+.sheets-ribbon button {
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .sheets-ribbon button {
+    flex: 1 0 auto;
+    padding-inline: 10px;
+  }
+  [data-pivot='true'] .sheets-ribbon {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-pivot='true'] .sheets-ribbon button {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+  .pivot-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pivot-summary > div {
+    grid-column: 1/-1;
+  }
+  .pivot-summary button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  [data-pivot='true'] .sheet-formula label:first-child {
+    width: auto;
+  }
+  [data-pivot='true'] .sheet-formula label:first-child input {
+    width: 74px;
+    flex: none;
+  }
+}

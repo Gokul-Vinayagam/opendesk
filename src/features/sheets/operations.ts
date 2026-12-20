@@ -1,3 +1,4 @@
+import { dateSerial } from './cellRules';
 import {
   address,
   addresses,
@@ -21,16 +22,11 @@ export function allowed(sheet: Sheet, ref: string, input: string) {
     const value = scalar(input);
     if (rule.kind === 'list' && !rule.values?.includes(String(value)))
       throw new Error('Choose a listed value: ' + rule.values?.join(', '));
-    if (
-      rule.kind === 'date' &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(input) ||
-        Number.isNaN(Date.parse(input)) ||
-        new Date(input).toISOString().slice(0, 10) !== input)
-    )
-      throw new Error('Enter a date as YYYY-MM-DD.');
+    if (rule.kind === 'date') dateSerial(input);
     if (
       rule.kind === 'number' &&
       (typeof value !== 'number' ||
+        (rule.whole && !Number.isInteger(value)) ||
         (rule.min !== undefined && value < rule.min) ||
         (rule.max !== undefined && value > rule.max))
     )

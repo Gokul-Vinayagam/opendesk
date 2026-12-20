@@ -112,8 +112,9 @@ export default function SheetsStudio() {
         <summary>Import compatibility and privacy</summary>
         <p>
           XLSX/XLS/ODS import cell values, supported formulas, number formats, comments and merges.
-          CSV/TSV preserve text and leading zeros. Source charts, macros, conditional rules,
-          validation, drawings and advanced formatting are not imported. Originals are saved
+          CSV/TSV preserve text and leading zeros. XLSX also reads basic list and numeric
+          validation, OpenDesk date rules, comparison fills, print areas and frozen panes. Imported
+          charts, macros, drawings and advanced rules remain in the original. Originals are saved
           separately. Formula errors remain visible; external data links are blocked. Native
           OpenDesk/JSON backups retain all editor features.
         </p>

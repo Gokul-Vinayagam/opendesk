@@ -156,6 +156,15 @@ Remaining roadmap: Writer (DOCX, formatting, tables, images and templates), Univ
 
 Open **Writer** in the workspace navigation. Create a blank document, choose one of eleven original templates, drag in DOCX/HTML/TXT, or choose **Edit a copy in Writer** beside a source file. Native `.opendoc` documents reopen from All files with their existing IDs. Imported sources and exports remain separate files. The `/writer/?id=…` route has a static Pages entry, so refreshes return HTTP 200.
 
+### Writer workspace
+
+- **Home** groups character formatting, paragraphs and live style choices. Copy formatting, select another passage and choose **Apply copied formatting**. The clipboard buttons handle plain text where the browser allows it. Use native paste for supported rich content.
+- **File** holds Save, Save copy, Save template and Print preview. **Export** offers DOCX, PDF, HTML and TXT copies. The arrow next to the editable title switches between recent documents.
+- **View** controls the outline, desktop centimeter ruler, focus mode and zoom. The status bar keeps counts and zoom controls in reach. Use **Esc** to leave focus mode, **Ctrl/Cmd+F** for Find and Replace and the arrow keys to switch ribbon tabs.
+- On phones, **More formatting** expands the Home ribbon. Open **Appearance** from the palette icon to change the workspace theme and accent without leaving the document. Paper stays white for print contrast. The same preferences apply in other workspaces.
+
+[Template gallery](docs/screenshots/writer-gallery.png) · [Dark workspace](docs/screenshots/writer-night.png) · [Blank document](docs/screenshots/writer-empty.png)
+
 ### Editing and saving
 
 - TipTap supports headings, font family/size/color/highlight, bold/italic/underline/strike, alignment, indentation, line spacing, lists, superscript/subscript, clear formatting and undo/redo.
@@ -232,23 +241,29 @@ Next: Sheets, then Slides, then remaining fidelity work and final integration/ac
 
 Sheets is a local workbook editor with sparse, virtualized cells, multiple worksheets, formula-bar editing, clipboard operations, relative/absolute fill, undo/redo, and row/column insertion/deletion with reference updates. Calculation runs in a cancellable worker with over 400 registered formula functions, cross-sheet references and named ranges. Function coverage is not Excel parity: dynamic-array spilling, external references and network functions are explicitly unsupported.
 
-Formatting includes fonts sizes, colors, bold/italic/underline, alignment, wrapping, borders, number/date formats and merged cells. Data tools include sorting, filters, frozen panes, number/list/ISO-date validation, conditional colors, comments, sparklines and pivot summaries. Pivots create value snapshots, not automatically refreshed pivot objects. Protection prevents accidental edits; it is not encryption.
+Formatting includes font sizes, colors, bold/italic/underline, alignment, wrapping, borders, number/date formats and merged cells. Data tools include sorting, filters, frozen panes, decimal, whole-number, dropdown and ISO-date validation, conditional colors, comments, sparklines and pivot summaries. Worksheet protection prevents accidental edits. It does not encrypt a workbook.
+
+**Linked pivot summaries.** Select a range with headers and open **Data → Pivot summary**. Choose the group and value columns. Under **Pivot options**, split by a second column, use source filters, sort results, toggle grand totals or display a sum or row count as percentages of a row, column or grand total. Other calculations include minimum, maximum, average, median, distinct count, sample variance and sample standard deviation. Totals use the underlying records. Undefined ratios stay blank.
+
+Use **Refresh pivot** after source edits. **Edit pivot** changes the range or calculation in place. **Detach to edit** makes the result editable and removes the link, with Undo available. Native and OpenDesk JSON workbooks keep links. Excel and other spreadsheet exports contain the summary cells as values. A pivot supports up to 250 column groups within workbook limits.
+
+[Desktop pivot](docs/screenshots/sheets-pivot-chromium.png) · [Mobile pivot](docs/screenshots/sheets-pivot-mobile-chrome.png)
 
 Charts provide 23 variants with accessible data tables and PNG download. Eight original templates cover budgets, projects, invoices, inventory, grades, planning, sales and savings. Print preview and searchable PDF export use the selected worksheet and print area. Charts and sparklines are exported separately; print/PDF does not reproduce every interactive grid decoration or merge layout.
 
 Autosave writes to IndexedDB. A recovery journal also retains pending cell text across reloads. Imported originals remain unchanged; edits use separate native `.opensheet` projects. Save Copy and exports produce separate files. Editing and computation work offline after app assets are cached. Browser storage is device-local; download backups.
 
-| Format                | Import                  | Export | Fidelity                                                                                                     |
-| --------------------- | ----------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| OpenDesk `.opensheet` | Yes                     | Yes    | Full editor project                                                                                          |
-| JSON                  | Yes                     | Yes    | Typed workbook plus full native project metadata                                                             |
-| XLSX                  | Yes                     | Yes    | Sheets, formulas, cached values, comments, basic styles, merges, widths; exports validation and frozen panes |
-| XLS                   | Yes                     | Yes    | Legacy export requires explicit calculated-values mode when formulas exist                                   |
-| ODS                   | Yes                     | Yes    | Sheets, cell values and supported formulas; reduced style fidelity                                           |
-| CSV / TSV             | Yes                     | Yes    | One output per worksheet; values or formula expressions; no silent sheet discard                             |
-| PDF                   | No (use PDF/OCR Studio) | Yes    | Active sheet, searchable text, print area                                                                    |
+| Format                | Import                  | Export | Fidelity                                                                                                |
+| --------------------- | ----------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| OpenDesk `.opensheet` | Yes                     | Yes    | Full editor project                                                                                     |
+| JSON                  | Yes                     | Yes    | Typed workbook plus full native project metadata                                                        |
+| XLSX                  | Yes                     | Yes    | Formulas, values, comments, basic styles, merges, widths, supported rules, print setup and frozen panes |
+| XLS                   | Yes                     | Yes    | Legacy export requires explicit calculated-values mode when formulas exist                              |
+| ODS                   | Yes                     | Yes    | Sheets, cell values and supported formulas; reduced style fidelity                                      |
+| CSV / TSV             | Yes                     | Yes    | One output per worksheet; values or formula expressions; no silent sheet discard                        |
+| PDF                   | No (use PDF/OCR Studio) | Yes    | Active sheet, searchable text, print area                                                               |
 
-Imported source macros, drawings, charts, validation rules and complex styles are not reconstructed. Native/JSON files retain OpenDesk chart definitions, conditional rules, validation and other editor metadata; other formats may not. Preview output before sharing it. XLSX styles are a basic subset, not exact Office document fidelity.
+XLSX round trips support literal dropdown lists (up to 100 choices and 255 characters combined), decimal and whole-number bounds, OpenDesk ISO date rules, simple greater-than, less-than and equality color fills, a single rectangular print area per sheet, landscape orientation and supported frozen panes. Check import notices for skipped rules. Formula-based lists, arbitrary conditional expressions, source macros, drawings, charts and complex styles are outside this subset. Native/JSON files retain OpenDesk chart definitions, conditional rules, validation and other editor metadata; other formats may not. Preview output before sharing it. XLSX styles are a basic subset, not exact Office document fidelity.
 
 Safety limits: 30 MB imports, 200,000 populated cells, 100 worksheets, 50,000 rows/1,000 columns per sheet; calculations have bounded references and worker timeouts. Charts accept 5,000 cells. Print/PDF accepts 10,000 cells and 20 columns, with the existing Writer page limit. Large-file limits protect browser memory rather than promising desktop-spreadsheet capacity.
 

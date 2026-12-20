@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getFile, listFiles, getSetting, putSetting, type StoredFile } from '../../lib/storage';
 import { newWriter, writerType, type WriterNode } from './model';
+import { FilePlus2, FolderOpen, FileText, Search } from 'lucide-react';
+import TemplatePreview from './TemplatePreview';
 import { templates } from './templates';
 import { importWriter } from './import';
 import WriterGuard from './WriterGuard';
@@ -14,6 +16,14 @@ export default function WriterLanding({ source }: { source: string | null }) {
   const [pending, setPending] = useState<{ name: string; body: WriterNode }>();
   const [custom, setCustom] = useState<{ name: string; body: WriterNode }[]>([]);
   const [query, setQuery] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const [category, setCategory] = useState('All');
+  const collection = [...templates, ...custom.map((t) => ({ ...t, category: 'Custom' }))];
+  const filtered = collection.filter(
+    (t) =>
+      (category === 'All' || t.category === category) &&
+      (t.name + ' ' + t.category).toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const controller = useRef<AbortController>();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -76,17 +86,20 @@ export default function WriterLanding({ source }: { source: string | null }) {
         if (file) void open(file);
       }}
     >
-      <div className="welcome-eyebrow">WRITER · LOCAL FIRST</div>
-      <h1>Space for your next idea.</h1>
-      <p>
-        Create a document, start from a template, or import a copy. Everything stays on this device.
-      </p>
-      <div className="writer-actions">
-        <button className="primary-button" onClick={() => void create()}>
-          Blank document
-        </button>
-        <button onClick={() => input.current?.click()}>Import document</button>
-        <Link to="/">All files</Link>
+      <div className="writer-start">
+        <div>
+          <h1>Writer</h1>
+          <p>Open a local file or start a document.</p>
+        </div>
+        <div className="writer-actions">
+          <button className="primary-button" onClick={() => void create()}>
+            <FilePlus2 size={18} /> Blank document
+          </button>
+          <button onClick={() => input.current?.click()}>
+            <FolderOpen size={18} />
+            Import document
+          </button>
+        </div>
       </div>
       <input
         ref={input}
@@ -125,37 +138,66 @@ export default function WriterLanding({ source }: { source: string | null }) {
           <button onClick={() => setPending(undefined)}>Dismiss import</button>
         </div>
       )}
-      <label className="writer-search">
-        Find a template
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Resume, report, invoice…"
-        />
-      </label>
-      <div className="writer-template-grid">
-        {[...templates, ...custom.map((t) => ({ ...t, category: 'Custom' }))]
-          .filter((t) => (t.name + ' ' + t.category).toLowerCase().includes(query.toLowerCase()))
-          .map((t, i) => (
+      {recent.length > 0 && (
+        <section className="w-recent">
+          <div>
+            <h2>Recent documents</h2>
+            <Link to="/">All files</Link>
+          </div>
+          <nav aria-label="Recent Writer documents">
+            {recent.slice(0, showAll ? recent.length : 4).map((f) => (
+              <Link key={f.id} to={'/writer/?id=' + f.id}>
+                <FileText size={19} />
+                <span>{f.name.replace(/\.opendoc$/, '')}</span>
+              </Link>
+            ))}
+          </nav>
+          {recent.length > 4 && (
             <button
-              key={t.name + i}
-              className="writer-template"
-              onClick={() => void create(t.name, t.body)}
+              className="w-all-recent"
+              aria-expanded={showAll}
+              onClick={() => setShowAll(!showAll)}
             >
-              <span aria-hidden="true" className="writer-template-paper">
-                Aa
-                <span>
-                  ━━━━━━
-                  <br />
-                  ━━━━
-                  <br />
-                  ━━━━━━
-                </span>
-              </span>
-              <strong>{t.name}</strong>
-              <small>{t.category}</small>
+              {showAll ? 'Show fewer' : 'Show all recent documents'}
             </button>
-          ))}
+          )}
+        </section>
+      )}
+      <div className="w-gallery-head">
+        <h2>Templates</h2>
+        <label className="writer-search">
+          <Search size={17} />
+          <input
+            aria-label="Find a template"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a template"
+          />
+        </label>
+      </div>
+      <div className="w-categories" role="group" aria-label="Template categories">
+        {['All', ...new Set(collection.map((t) => t.category))].map((c) => (
+          <button key={c} aria-pressed={category === c} onClick={() => setCategory(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      {!filtered.length && (
+        <p role="status">No matching templates. Try another category or search.</p>
+      )}
+      <div className="writer-template-grid">
+        {filtered.map((t, i) => (
+          <button
+            key={t.name + i}
+            className="writer-template"
+            onClick={() => void create(t.name, t.body)}
+          >
+            <TemplatePreview body={t.body} category={t.category} />
+            <strong>{t.name}</strong>
+            <small>{t.category}</small>
+          </button>
+        ))}
       </div>
       {custom.length > 0 && (
         <button
@@ -166,15 +208,6 @@ export default function WriterLanding({ source }: { source: string | null }) {
           Remove custom templates
         </button>
       )}
-      <h2>Recent Writer documents</h2>
-      <div className="writer-recent">
-        {recent.map((f) => (
-          <Link key={f.id} to={'/writer/?id=' + f.id}>
-            {f.name.replace(/\.opendoc$/, '')}
-          </Link>
-        ))}
-        {!recent.length && <p>Your saved documents will appear here.</p>}
-      </div>
       <p className="writer-help">
         DOCX import preserves common text, lists, tables and embedded images. Complex layouts,
         tracked changes, fields and floating objects may change; import notes identify known

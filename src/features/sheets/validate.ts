@@ -1,3 +1,4 @@
+import { checkSpec } from './pivot';
 import { rangeOf, type Book } from './model';
 export function readNative(text: string): Book {
   if (text.length > 30_000_000) throw new Error('Workbook exceeds the 30 MB project limit.');
@@ -14,6 +15,11 @@ export function readNative(text: string): Book {
     typeof book.names !== 'object'
   )
     throw new Error('Invalid OpenDesk workbook.');
+  if (
+    book.importWarnings &&
+    (!Array.isArray(book.importWarnings) || book.importWarnings.some((v) => typeof v !== 'string'))
+  )
+    throw new Error('Invalid workbook notices.');
   let count = 0;
   const names = new Set<string>();
   for (const sheet of book.sheets) {
@@ -31,6 +37,11 @@ export function readNative(text: string): Book {
     )
       throw new Error('Invalid worksheet structure.');
     names.add(sheet.name.toLowerCase());
+    if (sheet.pivot) {
+      checkSpec(sheet.pivot);
+      if (!sheet.protected || sheet.id === sheet.pivot.source)
+        throw new Error('Invalid linked pivot.');
+    }
     if (
       !Number.isInteger(sheet.rows) ||
       sheet.rows < 1 ||
@@ -89,7 +100,10 @@ export function readNative(text: string): Book {
     for (const range of sheet.merges) rangeOf(range);
     for (const rule of sheet.rules) {
       rangeOf(rule.range);
-      if (!['number', 'list', 'date'].includes(rule.kind))
+      if (
+        (rule.whole !== undefined && typeof rule.whole !== 'boolean') ||
+        !['number', 'list', 'date'].includes(rule.kind)
+      )
         throw new Error('Invalid validation rule.');
       for (const n of [rule.min, rule.max])
         if (n !== undefined && !Number.isFinite(n)) throw new Error('Invalid validation bound.');
@@ -103,7 +117,12 @@ export function readNative(text: string): Book {
     }
     for (const rule of sheet.conditions) {
       rangeOf(rule.range);
-      if (!/^#[0-9a-f]{6}$/i.test(rule.color)) throw new Error('Invalid condition color.');
+      if (
+        !['greater', 'less', 'equal'].includes(rule.operator) ||
+        typeof rule.value !== 'string' ||
+        !/^#[0-9a-f]{6}$/i.test(rule.color)
+      )
+        throw new Error('Invalid condition color.');
     }
     for (const chart of sheet.charts) rangeOf(chart.range);
     if (sheet.printArea) rangeOf(sheet.printArea);

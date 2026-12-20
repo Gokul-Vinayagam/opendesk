@@ -13,6 +13,7 @@ async function saved(page: Page) {
   await expect(page.locator('.writer-save')).toHaveText('Saved');
 }
 async function download(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const wait = page.waitForEvent('download');
   await page.getByRole('button', { name, exact: true }).click();
   return readFile(await (await wait).path());
@@ -140,7 +141,11 @@ test('find replace, notes, templates, searchable PDF, print and plain exports', 
   expect(txt.toString()).toContain('Reference source');
   const html = await download(page, 'HTML');
   expect(html.toString()).toContain('Reference source');
-  await page.getByRole('button', { name: 'Print preview', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page
+    .locator('.w-popover')
+    .getByRole('button', { name: 'Print preview', exact: true })
+    .click();
   await expect(page.getByRole('img', { name: 'Print page 1' })).toBeVisible();
   const pixels = await page
     .getByRole('img', { name: 'Print page 1' })
@@ -158,7 +163,11 @@ test('find replace, notes, templates, searchable PDF, print and plain exports', 
     });
   expect(pixels).toBeGreaterThan(400);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByRole('button', { name: 'Save template', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page
+    .locator('.w-popover')
+    .getByRole('button', { name: 'Save template', exact: true })
+    .click();
   await expect(page.getByText('Saved to your custom templates.', { exact: true })).toBeVisible();
   await page.goto('/writer/');
   await page.getByLabel('Find a template').fill('Untitled');
@@ -190,7 +199,8 @@ test('import errors recover, HTML is sanitized, copies preserve original and lay
   await page.getByRole('button', { name: 'Create imported copy' }).click();
   await expect(page.getByRole('textbox', { name: 'Document content' })).toContainText('Safe body');
   const original = page.url();
-  await page.getByRole('button', { name: 'Save copy', exact: true }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.locator('.w-popover').getByRole('button', { name: 'Save copy', exact: true }).click();
   await expect(page).not.toHaveURL(original);
   await page.getByLabel('Document name', { exact: true }).fill('Edited copy');
   await saved(page);

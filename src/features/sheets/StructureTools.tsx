@@ -23,7 +23,12 @@ export default function StructureTools({
         { mode: 'structure', book, sheetId, axis: kind, index: kind === 'row' ? p.r : p.c, remove },
         signal,
       );
-      change(() => next);
+      signal.throwIfAborted();
+      change((current) => {
+        if (current !== book)
+          throw new Error('Workbook changed during the operation. Retry the structural edit.');
+        return next;
+      });
     });
   return (
     <>

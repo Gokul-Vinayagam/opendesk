@@ -1,5 +1,20 @@
 import { useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
+import {
+  Table2,
+  Image,
+  Link,
+  NotebookPen,
+  Omega,
+  Unlink,
+  Minus,
+  TextCursorInput,
+  RectangleHorizontal,
+  Circle,
+  ListTree,
+  FilePlus2,
+  BetweenHorizontalStart,
+} from 'lucide-react';
 import WriterDialog from './WriterDialog';
 import { outline, notes } from './inspect';
 export default function InsertTools({
@@ -52,9 +67,13 @@ export default function InsertTools({
           e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
         }
       >
+        <Table2 size={21} />
         Table
       </button>
-      <button onClick={() => input.current?.click()}>Image</button>
+      <button onClick={() => input.current?.click()}>
+        <Image size={21} />
+        Image
+      </button>
       {['Link', 'Note', 'Symbol'].map((name) => (
         <button
           key={name}
@@ -63,11 +82,24 @@ export default function InsertTools({
             setDialog(name);
           }}
         >
+          {name === 'Link' ? (
+            <Link size={21} />
+          ) : name === 'Note' ? (
+            <NotebookPen size={21} />
+          ) : (
+            <Omega size={21} />
+          )}
           {name}
         </button>
       ))}
-      <button onClick={() => e.chain().focus().unsetLink().run()}>Remove link</button>
-      <button onClick={() => e.chain().focus().setHorizontalRule().run()}>Horizontal rule</button>
+      <button onClick={() => e.chain().focus().unsetLink().run()}>
+        <Unlink size={21} />
+        Remove link
+      </button>
+      <button onClick={() => e.chain().focus().setHorizontalRule().run()}>
+        <Minus size={21} />
+        Horizontal rule
+      </button>
       <button
         onClick={() =>
           e
@@ -80,6 +112,7 @@ export default function InsertTools({
             .run()
         }
       >
+        <TextCursorInput size={21} />
         Text box
       </button>
       {['rectangle', 'ellipse'].map((kind) => (
@@ -87,6 +120,7 @@ export default function InsertTools({
           key={kind}
           onClick={() => e.chain().focus().insertContent({ type: 'shape', attrs: { kind } }).run()}
         >
+          {kind === 'ellipse' ? <Circle size={21} /> : <RectangleHorizontal size={21} />}
           {kind === 'ellipse' ? 'Ellipse' : 'Rectangle'}
         </button>
       ))}
@@ -98,12 +132,15 @@ export default function InsertTools({
           else e.chain().focus().insertContent({ type: 'contents', attrs: { entries } }).run();
         }}
       >
+        <ListTree size={21} />
         Table of contents
       </button>
       <button onClick={() => e.chain().focus().insertContent({ type: 'pageBreak' }).run()}>
+        <FilePlus2 size={21} />
         Page break
       </button>
       <button onClick={() => e.chain().focus().insertContent({ type: 'sectionBreak' }).run()}>
+        <BetweenHorizontalStart size={21} />
         Section break
       </button>
       <input

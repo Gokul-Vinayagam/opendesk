@@ -112,6 +112,17 @@ export async function putSetting(key: string, value: string): Promise<void> {
   await (await database()).put('settings', value, key);
 }
 
+// A single readwrite transaction serializes competing updates across tabs.
+export async function updateSetting(
+  key: string,
+  revise: (current: string | undefined) => string,
+): Promise<string> {
+  const tx = (await database()).transaction('settings', 'readwrite');
+  const next = revise(await tx.store.get(key));
+  await Promise.all([tx.store.put(next, key), tx.done]);
+  return next;
+}
+
 export function createTextFile(name = 'Untitled document.txt'): StoredFile {
   const blob = new Blob([''], { type: 'text/plain' });
   return {
