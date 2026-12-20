@@ -68,6 +68,7 @@ export async function importPresentation(
   file: File,
   signal: AbortSignal,
   report?: (text: string) => void,
+  onPackage?: (entries: Record<string, Uint8Array>) => void,
 ) {
   if (file.size > 30_000_000) throw new Error('Presentation import is limited to 30 MB.');
   if (/\.openslides$/i.test(file.name)) {
@@ -84,6 +85,7 @@ export async function importPresentation(
     () => {},
   );
   signal.throwIfAborted();
+  if (/\.pptx$/i.test(file.name)) onPackage?.(entries);
   const parsed = /\.odp$/i.test(file.name)
     ? fromOdp(entries, file.name)
     : fromPptx(entries, file.name);
