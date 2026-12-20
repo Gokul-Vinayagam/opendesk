@@ -97,6 +97,25 @@ export function alterStructure(
           spark: changed && value.spark ? range(value.spark) || undefined : value.spark,
         };
       }
+      const link = sheet.pivot;
+      if (link?.source === sheetId) {
+        const field = (n: number) => (axis === 'column' ? coordinate(n) : n);
+        const next = {
+          ...link,
+          range: range(link.range),
+          row: field(link.row),
+          value: field(link.value),
+          column: link.column === undefined ? undefined : field(link.column),
+        };
+        if (
+          (axis === 'row' && remove && index === rangeOf(link.range).s.r) ||
+          !next.range ||
+          Math.min(next.row, next.value, next.column ?? 0) < 0 ||
+          rangeOf(next.range).s.r === rangeOf(next.range).e.r
+        )
+          throw new Error('This change removes a linked pivot field. Detach the summary first.');
+        return { ...sheet, cells, pivot: next };
+      }
       if (!changed) return { ...sheet, cells };
       const maps = (values: Record<string, string | number>) =>
         Object.fromEntries(

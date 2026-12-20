@@ -1,9 +1,11 @@
+import { matchesCell, dateSerial, restoreDates } from './cellRules';
 import * as XLSX from 'xlsx';
 import { readBook, inspectBook, compareBooks, toJson } from '../converter/sheetData';
 import { convertSheet } from '../converter/spreadsheets';
 import { defaults, mime, type Format, type Output } from '../converter/types';
 import {
   blankBook,
+  rangeOf,
   blankSheet,
   extent,
   scalar,
@@ -63,24 +65,46 @@ export function importBook(data: ArrayBuffer, name: string): Book {
   for (const n of source.Workbook?.Names ?? []) {
     const match = n.Ref.match(/^'?(.+?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
     if (!match) continue;
-    const sheet = book.sheets.find((s) => s.name === match[1]);
+    const sheet = book.sheets.find((s) => s.name === match[1].replaceAll("''", "'"));
+    if (n.Name.toLowerCase() === '_xlnm.print_area') {
+      if (sheet) {
+        const ref = match[2] + match[3] + (match[4] ? ':' + match[4] + match[5] : '');
+        try {
+          rangeOf(ref);
+          sheet.printArea = ref;
+        } catch {
+          (book.importWarnings ??= []).push('Print area outside the worksheet limit.');
+        }
+      }
+      continue;
+    }
+    if (n.Name.toLowerCase().startsWith('_xlnm.')) continue;
     if (sheet)
       book.names[n.Name.toUpperCase()] = {
         sheet: sheet.id,
         range: match[2] + match[3] + (match[4] ? ':' + match[4] + match[5] : ''),
       };
   }
-  if (ext === 'xlsx') importStyles(book, source, data);
+  if (ext === 'xlsx') {
+    importStyles(book, source, data);
+    for (const sheet of book.sheets) restoreDates(sheet);
+  }
   return book;
 }
-export function workbook(book: Book, results: Results): XLSX.WorkBook {
+export function workbook(book: Book, results: Results, excel = false): XLSX.WorkBook {
   const out = XLSX.utils.book_new();
   for (const sheet of book.sheets) {
     const ws: XLSX.WorkSheet = {};
     const end = extent(sheet);
     ws['!ref'] = `A1:${XLSX.utils.encode_cell(end)}`;
     for (const [key, cell] of Object.entries(sheet.cells)) {
-      const value = results[sheet.id]?.[key] ?? scalar(cell.input);
+      const date =
+        excel &&
+        /^\d{4}-\d\d-\d\d$/.test(cell.input) &&
+        sheet.rules.some((r) => r.kind === 'date' && matchesCell(r.range, key));
+      const value = date
+        ? dateSerial(cell.input)
+        : (results[sheet.id]?.[key] ?? scalar(cell.input));
       const isError =
         cell.input.startsWith('=') && typeof value === 'string' && value.startsWith('#');
       ws[key] = {
@@ -90,13 +114,14 @@ export function workbook(book: Book, results: Results): XLSX.WorkBook {
             15)
           : value,
         f: cell.input.startsWith('=') ? cell.input.slice(1) : undefined,
-        z: cell.style?.format,
+        z: date ? 'yyyy-mm-dd' : cell.style?.format,
         c: cell.comment ? [{ a: 'OpenDesk', t: cell.comment }] : undefined,
       };
     }
     ws['!merges'] = sheet.merges.map(XLSX.utils.decode_range);
     ws['!cols'] = Array.from({ length: end.c + 1 }, (_, i) => ({ wpx: sheet.widths[i] ?? 120 }));
-    if (sheet.protected) ws['!protect'] = { selectLockedCells: true, selectUnlockedCells: true };
+    if (sheet.protected && !sheet.pivot)
+      ws['!protect'] = { selectLockedCells: true, selectUnlockedCells: true };
     if (Object.keys(sheet.filters).length) ws['!autofilter'] = { ref: ws['!ref'] };
     XLSX.utils.book_append_sheet(out, ws, sheet.name);
   }
@@ -110,6 +135,20 @@ export function workbook(book: Book, results: Results): XLSX.WorkBook {
         n.range,
     })),
   };
+  if (excel)
+    book.sheets.forEach((sheet, i) => {
+      if (!sheet.printArea) return;
+      rangeOf(sheet.printArea);
+      const area = sheet.printArea.replace(
+        /([A-Z]+)(\d+)/g,
+        (_all, c: string, r: string) => '$' + c + '$' + r,
+      );
+      out.Workbook!.Names!.push({
+        Name: '_xlnm.Print_Area',
+        Sheet: i,
+        Ref: "'" + sheet.name.replaceAll("'", "''") + "'!" + area,
+      });
+    });
   return out;
 }
 export function exportBook(
@@ -126,7 +165,7 @@ export function exportBook(
         blob: new Blob([JSON.stringify(book)], { type: 'application/x-opendesk-sheets+json' }),
       },
     ];
-  const source = workbook(book, results);
+  const source = workbook(book, results, format === 'xlsx');
   if (
     format === 'xls' &&
     !valuesOnly &&

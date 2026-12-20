@@ -1,3 +1,4 @@
+import { conditionColor } from './analysis';
 import { SSF } from 'xlsx';
 import { escapeXml as x } from '../converter/xml';
 import { renderCancelable } from '../writer/pdfExport';
@@ -20,12 +21,13 @@ export function printHtml(sheet: Sheet, values: Results) {
         cell = sheet.cells[key],
         style = cell?.style;
       let value = values[sheet.id]?.[key] ?? '';
+      const fill = conditionColor(sheet, key, value) ?? style?.background ?? '#ffffff';
       try {
         if (typeof value === 'number' && style?.format) value = SSF.format(style.format, value);
       } catch {
         /* Retain the value. */
       }
-      html += `<td style="border:1px solid #999;padding:5px;overflow-wrap:anywhere;font-weight:${style?.bold ? 700 : 400};font-style:${style?.italic ? 'italic' : 'normal'};color:${style?.color ?? '#202824'};background:${style?.background ?? '#ffffff'};text-align:${style?.align ?? 'left'}">${x(String(value))}</td>`;
+      html += `<td style="border:1px solid #999;padding:5px;overflow-wrap:anywhere;font-weight:${style?.bold ? 700 : 400};font-style:${style?.italic ? 'italic' : 'normal'};color:${style?.color ?? '#202824'};background:${fill};text-align:${style?.align ?? 'left'}">${x(String(value))}</td>`;
     }
     html += '</tr>';
   }

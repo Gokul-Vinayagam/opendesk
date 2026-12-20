@@ -3,12 +3,14 @@ import { utils } from 'xlsx';
 import { addresses, rangeOf, type Sheet, type Book, type Results } from './model';
 import { sortedSheet } from './operations';
 import ValidationPanel from './ValidationPanel';
-import { pivot } from './analysis';
+import PivotPanel from './PivotPanel';
+import type { PivotSpec } from './pivot';
 export default function DataPanel({
   sheet,
   book,
   selection,
   results,
+  createPivot,
   update,
   change,
   act,
@@ -17,15 +19,14 @@ export default function DataPanel({
   book: Book;
   selection: string;
   results: Results;
+  createPivot: (spec: PivotSpec) => void;
   update: (fn: (s: Sheet) => Sheet) => void;
   change: (fn: (b: Book) => Book) => void;
   act: (fn: () => void) => void;
 }) {
   const [column, setColumn] = useState('A'),
     [filter, setFilter] = useState(''),
-    [name, setName] = useState(''),
-    [valueCol, setValueCol] = useState('B'),
-    [aggregate, setAggregate] = useState('sum');
+    [name, setName] = useState('');
   const col = () => {
     if (!/^[A-Z]{1,3}$/i.test(column)) throw new Error('Enter a column such as A.');
     return utils.decode_col(column.toUpperCase());
@@ -104,48 +105,13 @@ export default function DataPanel({
           </p>
         ))}
       </section>
-      <section>
-        <h3>Pivot summary</h3>
-        <p>
-          Select a table including headings. Creates a values snapshot in a new worksheet;
-          regenerate it after source changes.
-        </p>
-        <label>
-          Group column
-          <input value={column} onChange={(e) => setColumn(e.target.value)} />
-        </label>
-        <label>
-          Value column
-          <input value={valueCol} onChange={(e) => setValueCol(e.target.value)} />
-        </label>
-        <label>
-          Aggregate
-          <select value={aggregate} onChange={(e) => setAggregate(e.target.value)}>
-            {['sum', 'count', 'average', 'min', 'max'].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          onClick={() =>
-            act(() => {
-              if (!/^[A-Z]{1,3}$/i.test(valueCol)) throw new Error('Enter a valid value column.');
-              const result = pivot(
-                sheet,
-                selection,
-                col(),
-                utils.decode_col(valueCol.toUpperCase()),
-                aggregate,
-                results,
-              );
-              result.name = 'Pivot ' + (book.sheets.length + 1);
-              change((b) => ({ ...b, sheets: [...b.sheets, result] }));
-            })
-          }
-        >
-          Create pivot sheet
-        </button>
-      </section>
+      <PivotPanel
+        key={sheet.id}
+        sheet={sheet}
+        selection={selection}
+        create={createPivot}
+        act={act}
+      />
       <section>
         <h3>Cell notes and sparklines</h3>
         <label>

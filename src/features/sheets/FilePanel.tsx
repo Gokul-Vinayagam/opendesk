@@ -3,7 +3,7 @@ import { downloadFile, putFile } from '../../lib/storage';
 import { sheetTask } from './client';
 import { sheetPdf, printHtml } from './printing';
 import type { Output } from '../converter/types';
-import type { Book, Sheet, Results } from './model';
+import { rangeOf, type Book, type Sheet, type Results } from './model';
 export default function FilePanel({
   book,
   sheet,
@@ -24,6 +24,7 @@ export default function FilePanel({
     [valuesOnly, setValuesOnly] = useState(false),
     [message, setMessage] = useState(''),
     [preview, setPreview] = useState('');
+  const [draft, setDraft] = useState<string>();
   const exportFiles = () =>
     run(async (signal) => {
       setMessage('Building export…');
@@ -84,16 +85,16 @@ export default function FilePanel({
             Export formula expressions
           </label>
         )}
-        <button disabled={busy} onClick={exportFiles}>
+        <button disabled={busy || draft !== undefined} onClick={exportFiles}>
           Export workbook
         </button>
         <p role="status">{message}</p>
         <p>
           OpenDesk and JSON retain all editor features. XLSX exports values, formulas, cell styles,
-          comments, merges, validation and frozen panes; chart objects and conditional rules remain
-          in the native project. XLS/ODS retain supported cell data/formulas with reduced
-          formatting. CSV/TSV creates one file per sheet and escapes potentially executable text.
-          PDF exports the active sheet's print area.
+          comments, merges, validation, comparison fills, print setup and frozen panes. Pivot sheets
+          export as values. Keep the native file for refresh links and charts. XLS/ODS retain
+          supported cell data/formulas with reduced formatting. CSV/TSV creates one file per sheet
+          and escapes potentially executable text. PDF exports the active sheet's print area.
         </p>
       </section>
       <section>
@@ -102,20 +103,37 @@ export default function FilePanel({
           Print area
           <input
             placeholder="Used cells"
-            value={sheet.printArea}
-            onChange={(e) => update((s) => ({ ...s, printArea: e.target.value.toUpperCase() }))}
+            value={draft ?? sheet.printArea}
+            disabled={sheet.protected}
+            aria-invalid={draft !== undefined}
+            onChange={(e) => {
+              const printArea = e.currentTarget.value.toUpperCase();
+              try {
+                if (printArea) rangeOf(printArea);
+              } catch {
+                setDraft(printArea);
+                return;
+              }
+              setDraft(undefined);
+              setPreview('');
+              update((s) => ({ ...s, printArea }));
+            }}
           />
         </label>
         <label>
           <input
             type="checkbox"
+            disabled={sheet.protected}
             checked={sheet.landscape}
             onChange={(e) => update((s) => ({ ...s, landscape: e.target.checked }))}
           />
           Landscape
         </label>
+        {draft !== undefined && (
+          <p role="alert">Enter a range such as A1:D10. Your previous print area is still saved.</p>
+        )}
         <button
-          disabled={busy}
+          disabled={busy || draft !== undefined}
           onClick={() =>
             run(async () => {
               setPreview(printHtml(sheet, values));

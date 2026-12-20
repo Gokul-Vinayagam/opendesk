@@ -23,6 +23,7 @@ export interface Cell {
 export interface Rule {
   range: string;
   kind: 'number' | 'list' | 'date';
+  whole?: boolean;
   min?: number;
   max?: number;
   values?: string[];
@@ -40,6 +41,7 @@ export interface Chart {
   kind: string;
 }
 export interface Sheet {
+  pivot?: import('./pivot').PivotSpec;
   id: string;
   name: string;
   cells: Record<string, Cell>;
@@ -58,6 +60,7 @@ export interface Sheet {
   landscape: boolean;
 }
 export interface Book {
+  importWarnings?: string[];
   version: 1;
   id: string;
   name: string;

@@ -11,7 +11,7 @@ export default function ValidationPanel({
   update: (fn: (s: Sheet) => Sheet) => void;
   act: (fn: () => void) => void;
 }) {
-  const [kind, setKind] = useState<'number' | 'list' | 'date'>('number'),
+  const [kind, setKind] = useState<'number' | 'whole' | 'list' | 'date'>('number'),
     [min, setMin] = useState('0'),
     [max, setMax] = useState('100'),
     [list, setList] = useState('Yes,No'),
@@ -26,11 +26,12 @@ export default function ValidationPanel({
           Validation type
           <select value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
             <option value="number">Number range</option>
+            <option value="whole">Whole numbers</option>
             <option value="list">List</option>
             <option value="date">ISO date</option>
           </select>
         </label>
-        {kind === 'number' ? (
+        {kind === 'number' || kind === 'whole' ? (
           <>
             <label>
               Minimum
@@ -53,17 +54,33 @@ export default function ValidationPanel({
           onClick={() =>
             act(() => {
               rangeOf(selection);
-              if (Number(min) > Number(max)) throw new Error('Minimum must not exceed maximum.');
+              const values = list.split(',').map((v) => v.trim());
+              const numeric = kind === 'number' || kind === 'whole';
+              if (
+                numeric &&
+                (!min ||
+                  !max ||
+                  !Number.isFinite(Number(min)) ||
+                  !Number.isFinite(Number(max)) ||
+                  Number(min) > Number(max))
+              )
+                throw new Error('Enter a minimum and maximum in ascending order.');
+              if (kind === 'list' && (values.length > 100 || values.some((v) => !v)))
+                throw new Error('Enter up to 100 nonempty choices.');
+              if (sheet.rules.length >= 500 && !sheet.rules.some((r) => r.range === selection))
+                throw new Error('A worksheet supports up to 500 rules.');
+
               update((s) => ({
                 ...s,
                 rules: [
                   ...s.rules.filter((r) => r.range !== selection),
                   {
                     range: selection,
-                    kind,
-                    min: Number(min),
-                    max: Number(max),
-                    values: list.split(',').map((v) => v.trim()),
+                    kind: kind === 'whole' ? 'number' : kind,
+                    ...(numeric
+                      ? { min: Number(min), max: Number(max), whole: kind === 'whole' }
+                      : {}),
+                    ...(kind === 'list' ? { values } : {}),
                   },
                 ],
               }));
@@ -101,13 +118,27 @@ export default function ValidationPanel({
         </label>
         <button
           onClick={() =>
-            update((s) => ({
-              ...s,
-              conditions: [
-                ...s.conditions,
-                { range: selection, operator, value: threshold, color },
-              ],
-            }))
+            act(() => {
+              if (sheet.conditions.length >= 500)
+                throw new Error('A worksheet supports up to 500 color rules.');
+              if (
+                operator !== 'equal' &&
+                (!threshold.trim() || !Number.isFinite(Number(threshold)))
+              )
+                throw new Error('Enter a number to compare.');
+              update((s) => ({
+                ...s,
+                conditions: [
+                  ...s.conditions,
+                  {
+                    range: selection,
+                    operator,
+                    value: operator === 'equal' ? threshold : String(Number(threshold)),
+                    color,
+                  },
+                ],
+              }));
+            })
           }
         >
           Add condition

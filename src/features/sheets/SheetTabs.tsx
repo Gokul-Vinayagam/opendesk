@@ -70,6 +70,7 @@ export default function SheetTabs({
             Delete sheet
           </button>
           <button
+            disabled={!!sheet.pivot}
             onClick={() =>
               change((b) => ({
                 ...b,

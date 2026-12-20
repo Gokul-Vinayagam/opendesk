@@ -59,6 +59,7 @@ SheetJS is bundled into the application; the CDN is used only during package ins
 
 | Dependency           | Version         | License      | Use                                            |
 | -------------------- | --------------- | ------------ | ---------------------------------------------- |
+| @xmldom/xmldom       | 0.8.15          | MIT          | Local parsing of bounded XLSX rule fragments   |
 | fast-formula-parser  | 1.0.19          | MIT          | Local formula parser and calculation functions |
 | @formulajs/formulajs | 4.6.1           | MIT          | Additional spreadsheet functions               |
 | ECharts              | 6.1.0           | Apache-2.0   | Local chart rendering                          |
