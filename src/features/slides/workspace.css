@@ -116,6 +116,12 @@
   position: relative;
   color: var(--ink);
 }
+/* WebKit paints the native picker wider than its transparent input.
+   Contain it in the label, keeping the full icon and its focus ring usable. */
+.deck-ribbon .deck-file {
+  min-width: 0;
+  overflow: hidden;
+}
 .deck-file:focus-within {
   outline: 2px solid var(--ink);
 }
