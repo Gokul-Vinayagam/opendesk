@@ -156,6 +156,15 @@ Remaining roadmap: Writer (DOCX, formatting, tables, images and templates), Univ
 
 Open **Writer** in the workspace navigation. Create a blank document, choose one of eleven original templates, drag in DOCX/HTML/TXT, or choose **Edit a copy in Writer** beside a source file. Native `.opendoc` documents reopen from All files with their existing IDs. Imported sources and exports remain separate files. The `/writer/?id=…` route has a static Pages entry, so refreshes return HTTP 200.
 
+### Writer workspace
+
+- **Home** groups character formatting, paragraphs and live style choices. Copy formatting, select another passage and choose **Apply copied formatting**. The clipboard buttons handle plain text where the browser allows it. Use native paste for supported rich content.
+- **File** holds Save, Save copy, Save template and Print preview. **Export** offers DOCX, PDF, HTML and TXT copies. The arrow next to the editable title switches between recent documents.
+- **View** controls the outline, desktop centimeter ruler, focus mode and zoom. The status bar keeps counts and zoom controls in reach. Use **Esc** to leave focus mode, **Ctrl/Cmd+F** for Find and Replace and the arrow keys to switch ribbon tabs.
+- On phones, **More formatting** expands the Home ribbon. Open **Appearance** from the palette icon to change the workspace theme and accent without leaving the document. Paper stays white for print contrast. The same preferences apply in other workspaces.
+
+[Template gallery](docs/screenshots/writer-gallery.png) · [Dark workspace](docs/screenshots/writer-night.png) · [Blank document](docs/screenshots/writer-empty.png)
+
 ### Editing and saving
 
 - TipTap supports headings, font family/size/color/highlight, bold/italic/underline/strike, alignment, indentation, line spacing, lists, superscript/subscript, clear formatting and undo/redo.

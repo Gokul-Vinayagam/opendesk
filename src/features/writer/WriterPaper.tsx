@@ -8,40 +8,56 @@ export default function WriterPaper({
   doc,
   zoom,
   paper,
+  ruler,
 }: {
   editor: Editor;
   doc: WriterDocument;
   zoom: number;
   paper: RefObject<HTMLDivElement>;
+  ruler: boolean;
 }) {
   const [width, height] = dimensions(doc.setup);
   const footnotes = notes(editor);
   return (
     <div className="writer-paper-wrap">
-      <div
-        ref={paper}
-        className="writer-paper"
-        style={{
-          width: width + 'mm',
-          minHeight: height + 'mm',
-          padding: doc.setup.margin + 'mm',
-          fontSize: '16px',
-          zoom: zoom / 100,
-        }}
-      >
-        <div className="writer-page-header">{doc.setup.header}</div>
-        <EditorContent editor={editor} />
-        {footnotes.length > 0 && (
-          <aside className="writer-endnotes">
-            <h2>Notes</h2>
-            {footnotes.map((note, i) => (
-              <p key={i}>
-                <sup>{note.number}</sup> {note.text}
-              </p>
-            ))}
-          </aside>
+      <div className="w-sheet" style={{ width: width + 'mm', zoom: zoom / 100 }}>
+        {ruler && (
+          <div className="w-ruler" aria-hidden style={{ paddingInline: doc.setup.margin + 'mm' }}>
+            <div>
+              {Array.from({ length: Math.floor((width - 2 * doc.setup.margin) / 10) }, (_, i) => (
+                <span key={i}>{i + 1}</span>
+              ))}
+            </div>
+          </div>
         )}
-        <div className="writer-page-footer">{doc.setup.footer}</div>
+        <div
+          ref={paper}
+          className="writer-paper"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) editor.commands.focus('end');
+          }}
+          style={{
+            width: '100%',
+            minHeight: height + 'mm',
+            padding: doc.setup.margin + 'mm',
+            fontSize: '16px',
+          }}
+        >
+          <div className="w-corners" aria-hidden />
+          <div className="writer-page-header">{doc.setup.header}</div>
+          <EditorContent editor={editor} />
+          {footnotes.length > 0 && (
+            <aside className="writer-endnotes">
+              <h2>Notes</h2>
+              {footnotes.map((note, i) => (
+                <p key={i}>
+                  <sup>{note.number}</sup> {note.text}
+                </p>
+              ))}
+            </aside>
+          )}
+          <div className="writer-page-footer">{doc.setup.footer}</div>
+        </div>
       </div>
     </div>
   );

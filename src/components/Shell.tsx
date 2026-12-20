@@ -12,8 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import Logo from './Logo';
+import AppearanceButton from './AppearanceButton';
+import { PanelLeft } from 'lucide-react';
 export default function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => {
@@ -28,7 +31,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-compact={compact}>
       <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="side-top">
           <Logo />
@@ -83,6 +86,15 @@ export default function Shell({ children }: { children: ReactNode }) {
           >
             <Menu size={21} />
           </button>
+          <button
+            className="icon-button navigation-toggle"
+            aria-label="Toggle sidebar"
+            title="Toggle sidebar"
+            aria-pressed={compact}
+            onClick={() => setCompact(!compact)}
+          >
+            <PanelLeft size={19} />
+          </button>
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
@@ -101,6 +113,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                           : 'All files'}
             </strong>
           </div>
+          <AppearanceButton />
           <span className="topbar-badge">
             <span className="status-dot" /> Offline ready
           </span>
