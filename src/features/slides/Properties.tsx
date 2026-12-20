@@ -67,7 +67,7 @@ export default function Properties({
         <input
           type="color"
           value={object.fill}
-          onChange={(e) => update({ fill: e.target.value })}
+          onChange={(e) => update({ fill: e.target.value, transparent: false })}
         />
       </label>
       <label>
@@ -81,6 +81,30 @@ export default function Properties({
           ))}
         </select>
       </label>
+      {object.kind === 'text' && (
+        <>
+          <label>
+            Vertical position
+            <select
+              value={object.vertical ?? 'top'}
+              onChange={(e) => update({ vertical: e.target.value as Item['vertical'] })}
+            >
+              {['top', 'middle', 'bottom'].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <button aria-pressed={!!object.italic} onClick={() => update({ italic: !object.italic })}>
+            Italic
+          </button>
+          <button
+            aria-pressed={!!object.transparent}
+            onClick={() => update({ transparent: !object.transparent })}
+          >
+            Transparent background
+          </button>
+        </>
+      )}
       {isMedia(object) && <MediaAccessibility key={object.id} object={object} update={update} />}
       <AnimationProperties object={object} update={update} />
       <button aria-pressed={object.bold} onClick={() => update({ bold: !object.bold })}>

@@ -99,13 +99,14 @@ export async function pptxExport(input: Deck) {
           shape: o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect,
           fontSize: o.fontSize * 0.75,
           color: o.color.slice(1),
-          fill: { color: o.fill.slice(1) },
+          fill: o.transparent ? undefined : { color: o.fill.slice(1) },
           bold: o.bold,
+          italic: o.italic,
           align: o.align,
           margin: 0,
           breakLine: false,
-          fontFace: 'Arial',
-          valign: 'top',
+          fontFace: o.face ?? 'Arial',
+          valign: o.vertical ?? 'top',
         });
       else
         out.addShape(o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect, {

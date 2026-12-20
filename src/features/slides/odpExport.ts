@@ -53,9 +53,11 @@ export function odpExport(input: Deck) {
       );
     const frame = `<draw:frame draw:id="shape${id}" xml:id="shape${id}" draw:style-name="G${id}" ${geometry(o)}>`;
     const fill =
-      o.kind === 'image' ? 'draw:fill="none"' : `draw:fill="solid" draw:fill-color="${o.fill}"`;
+      o.kind === 'image' || o.transparent
+        ? 'draw:fill="none"'
+        : `draw:fill="solid" draw:fill-color="${o.fill}"`;
     styles.push(
-      `<style:style style:name="G${id}" style:family="graphic"><style:graphic-properties ${fill} draw:stroke="none" fo:padding="0in" draw:auto-grow-height="false" draw:textarea-vertical-align="top"/></style:style>`,
+      `<style:style style:name="G${id}" style:family="graphic"><style:graphic-properties ${fill} draw:stroke="none" fo:padding="0in" draw:auto-grow-height="false" draw:textarea-vertical-align="${o.vertical ?? 'top'}"/></style:style>`,
     );
     if (o.kind === 'image') {
       let path = images.get(o.src);
@@ -78,7 +80,7 @@ export function odpExport(input: Deck) {
     }
     const pid = 'P' + id;
     styles.push(
-      `<style:style style:name="${pid}" style:family="paragraph"><style:paragraph-properties fo:text-align="${o.align}"/><style:text-properties fo:font-size="${o.fontSize * 0.75}pt" fo:font-weight="${o.bold ? 'bold' : 'normal'}" fo:color="${o.color}"/></style:style>`,
+      `<style:style style:name="${pid}" style:family="paragraph"><style:paragraph-properties fo:text-align="${o.align}"/><style:text-properties fo:font-size="${o.fontSize * 0.75}pt" fo:font-style="${o.italic ? 'italic' : 'normal'}" fo:font-weight="${o.bold ? 'bold' : 'normal'}" fo:color="${o.color}"/></style:style>`,
     );
     if (o.kind === 'table') {
       const rows = o.rows!;

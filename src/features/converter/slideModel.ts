@@ -10,6 +10,10 @@ export interface SlideItem {
   height: number;
   text?: string;
   src?: string;
+  face?: string;
+  vertical?: 'top' | 'middle' | 'bottom';
+  italic?: boolean;
+  transparent?: boolean;
   fontSize?: number;
   rotation?: number;
   bold?: boolean;
