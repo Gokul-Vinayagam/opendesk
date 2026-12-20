@@ -144,7 +144,7 @@ export default function PivotPanel({
           )
         }
       >
-        Create pivot sheet
+        {initial ? 'Update pivot' : 'Create pivot sheet'}
       </button>
     </section>
   );
