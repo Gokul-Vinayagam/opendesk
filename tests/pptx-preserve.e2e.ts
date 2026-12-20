@@ -66,8 +66,8 @@ test('edit slide 20 without losing unsupported objects or reformatting the Power
   expect(strFromU8(edited[part])).toBe(xml.replace('Slide text 20', 'Update &amp; Tamil தமிழ்'));
   await open(file);
   await expect(field).toHaveValue('Update & Tamil தமிழ்');
-  await expect(
-    page
+  expect(
+    await page
       .getByRole('dialog', { name: 'Edit PowerPoint text' })
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
