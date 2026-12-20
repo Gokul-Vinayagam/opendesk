@@ -1,3 +1,4 @@
+import DeckFind from './DeckFind';
 import ShowSettings from './ShowSettings';
 import { showOrder } from './show';
 import DeckWorkspace from './DeckWorkspace';
@@ -33,7 +34,7 @@ export default function DeckEditor({ id }: { id: string }) {
   useEffect(() => () => controller.current?.abort(), []);
   const s = d?.slides.find((s) => s.id === active) ?? d?.slides[0];
   const change = (fn: (d: Deck) => Deck) => {
-    if (!d) return;
+    if (!d) return false;
     let n: Deck;
     try {
       const candidate = fn(state.latest.current ?? d);
@@ -41,12 +42,13 @@ export default function DeckEditor({ id }: { id: string }) {
       n = candidate;
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Invalid change');
-      return;
+      return false;
     }
     const previous = state.latest.current ?? d;
     setPast((p) => boundedHistory([...p, previous]));
     setFuture([]);
     state.change(() => n);
+    return true;
   };
   const edit = (fn: (s: Slide) => Slide) =>
     change((d) => ({ ...d, slides: d.slides.map((v) => (v.id === s?.id ? fn(v) : v)) }));
@@ -115,6 +117,15 @@ export default function DeckEditor({ id }: { id: string }) {
         busy={busy}
         present={showOrder(d).length ? () => setPresent(0) : undefined}
       >
+        <DeckFind
+          deck={d}
+          active={s.id}
+          change={change}
+          reveal={(id, object) => {
+            setActive(id);
+            setSelected(object);
+          }}
+        />
         <button
           title="Undo"
           aria-label="Undo"

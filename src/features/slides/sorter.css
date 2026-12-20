@@ -1,0 +1,112 @@
+.deck-sorter {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(1000px, 96vw);
+  max-height: min(800px, 94dvh);
+  max-width: 96vw;
+  background: var(--surface);
+  color: var(--ink);
+  padding: clamp(10px, 2vw, 22px);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px #0003;
+}
+.deck-sorter[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deck-sorter::backdrop {
+  background: #07171673;
+}
+.deck-sorter h2 {
+  font:
+    700 18px Manrope,
+    sans-serif;
+  margin: 0 auto 0 0;
+}
+.deck-sorter .sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.deck-sorter .sort-row button {
+  padding: 8px;
+}
+.deck-sorter .sort-row select {
+  width: 144px;
+}
+.deck-sorter .sort-row:last-child {
+  justify-content: flex-end;
+}
+.deck-sorter .sort-row span {
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+  color: var(--quiet);
+}
+.deck-sorter .sort-row .primary-button {
+  background: var(--accent);
+  color: white;
+  padding-inline: 16px;
+}
+.deck-sorter .sort-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(175px, 100%), 1fr));
+  padding: 8px;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  background: var(--wash);
+  border-radius: 10px;
+  min-height: 130px;
+}
+.deck-sorter .sort-grid > div {
+  min-width: 0;
+}
+.deck-sorter .sort-grid button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid transparent;
+}
+.deck-sorter .sort-grid button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (max-width: 600px) {
+  .deck-sorter .sort-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+  }
+  .deck-sorter .sort-row {
+    font-size: 12px;
+  }
+  .deck-sorter .sort-row button {
+    padding-inline: 6px;
+  }
+}
+
+.deck-sorter .sort-grid [aria-pressed='true'] .thumb-caption::before {
+  content: '✓ ';
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .deck-sorter .sort-row:nth-child(2) {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .deck-sorter .sort-row:nth-child(2) > * {
+    grid-column: span 2;
+    min-width: 0;
+  }
+  .deck-sorter .sort-row:nth-child(2) > :nth-child(-n + 2) {
+    grid-column: span 3;
+    width: 100%;
+  }
+}

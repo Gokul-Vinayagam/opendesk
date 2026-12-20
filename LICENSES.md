@@ -89,3 +89,17 @@ Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unic
 The media importer uses the existing fflate and PptxGenJS dependencies. The [PptxGenJS source](https://github.com/gitbrent/PptxGenJS/tree/v4.0.1/src) informed the handling of PowerPoint media relationships. Ribbon keyboard navigation follows the [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The gallery artwork and example text are original MIT-licensed OpenDesk content. No new runtime dependencies were added for this update.
 
 The OpenDocument presentation writer and slideshow timing adapters are original MIT-licensed OpenDesk code. Both reuse fflate (MIT), with PptxGenJS (MIT) generating the base PPTX package. [OpenDocument 1.3](https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html) and [PresentationML transition documentation](https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-add-transitions-between-slides-in-a-presentation) informed the format mappings. LibreOffice was used for independent file verification and is not bundled.
+
+### Slides literal search
+
+[escape-string-regexp 4.0.0](https://github.com/sindresorhus/escape-string-regexp/tree/v4.0.0) is reused from the lockfile for literal search. No external service is involved.
+
+MIT License
+
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

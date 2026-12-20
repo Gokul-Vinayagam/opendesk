@@ -58,6 +58,7 @@
     "docx": "9.16.2",
     "dompurify": "3.5.1",
     "echarts": "6.1.0",
+    "escape-string-regexp": "4.0.0",
     "fast-formula-parser": "1.0.19",
     "fflate": "0.8.4",
     "html2canvas": "1.4.1",

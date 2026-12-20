@@ -1,3 +1,4 @@
+import SlideSorter from './SlideSorter';
 import type { Deck, Slide } from './model';
 import { showOrder } from './show';
 export default function ShowSettings({
@@ -8,7 +9,7 @@ export default function ShowSettings({
 }: {
   d: Deck;
   s: Slide;
-  change: (fn: (d: Deck) => Deck) => void;
+  change: (fn: (d: Deck) => Deck) => boolean;
   start: () => void;
 }) {
   const patch = (settings: Partial<Slide>, all = false) =>
@@ -19,6 +20,7 @@ export default function ShowSettings({
   const count = showOrder(d).length;
   return (
     <div className="slide-tools show-settings">
+      <SlideSorter deck={d} current={s} change={change} />
       <button disabled={s.hidden} onClick={start}>
         Present from here
       </button>

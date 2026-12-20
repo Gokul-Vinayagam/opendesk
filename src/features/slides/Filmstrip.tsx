@@ -2,18 +2,20 @@ import { useRef, useState, useEffect } from 'react';
 import type { Deck, Slide } from './model';
 import Stage from './Stage';
 import { visibleSlide } from './master';
-function Thumbnail({
+export function Thumbnail({
   deck,
   slide,
   index,
   active,
+  multi,
   select,
 }: {
   deck: Deck;
   slide: Slide;
   index: number;
   active: boolean;
-  select: () => void;
+  multi?: boolean;
+  select: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(false);
@@ -27,8 +29,8 @@ function Thumbnail({
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [active]);
+    if (active && !multi) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [active, multi]);
   return (
     <button
       ref={ref}
@@ -37,7 +39,9 @@ function Thumbnail({
       onClick={select}
     >
       <span className="deck-thumb" aria-hidden="true">
-        {(visible || active) && <Stage readonly miniature slide={visibleSlide(deck, slide)} />}
+        {(visible || (active && !multi)) && (
+          <Stage readonly miniature slide={visibleSlide(deck, slide)} />
+        )}
       </span>
       <span className="thumb-caption">
         {slide.hidden ? 'Hidden · ' : ''}
