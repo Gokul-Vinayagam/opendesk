@@ -73,3 +73,26 @@ it('preserves binary file bytes when storing buffers', async () => {
   expect(new Uint8Array(await saved!.blob.arrayBuffer())).toEqual(bytes);
   await removeFile(file.id);
 });
+
+import { loadHistory, recordConversion } from '../src/features/converter/history';
+it('retains earlier conversions when two tabs save before loading history', async () => {
+  const entry = (id: string) => ({
+    id,
+    name: id + '.txt',
+    source: 'txt',
+    target: 'docx',
+    time: Date.now(),
+    size: 13,
+    files: [id],
+  });
+  await putSetting('converter-history', JSON.stringify([entry('existing')]));
+  await Promise.all([recordConversion(entry('first')), recordConversion(entry('second'))]);
+  expect((await loadHistory()).map((row) => row.id).sort()).toEqual([
+    'existing',
+    'first',
+    'second',
+  ]);
+  const retry = await recordConversion(entry('second'));
+  expect(retry).toHaveLength(3);
+  expect(retry[0].id).toBe('second');
+});
