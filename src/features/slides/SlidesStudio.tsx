@@ -37,7 +37,7 @@ export default function SlidesStudio() {
         >
           New presentation
         </button>
-        <ImportPanel />
+        <ImportPanel key={params.get('source')} source={params.get('source')} />
       </div>
       <h2>Start from a template</h2>
       <div className="deck-gallery">
@@ -63,8 +63,8 @@ export default function SlidesStudio() {
       </div>
       {error && <p role="alert">{error}</p>}
       <p>
-        PPTX exports contain editable text, images and shapes. Basic PPTX import creates editable
-        copies with a compatibility review. Save a native project to keep animation timing,
+        PPTX exports contain editable text, images and shapes. Basic PPTX and ODP import creates
+        editable copies with a compatibility review. Save a native project to keep animation timing,
         transitions and synchronized captions. Movie export is unavailable.
       </p>
       <Link to="/">All files</Link>

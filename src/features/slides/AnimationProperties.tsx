@@ -1,3 +1,4 @@
+import { transitions } from './transitions';
 import type { Item } from './model';
 export default function AnimationProperties({
   object,
@@ -32,7 +33,7 @@ export default function AnimationProperties({
             })
           }
         >
-          {['none', 'fade', 'slide', 'zoom'].map((v) => (
+          {['none', 'slide', ...transitions.filter((t) => t !== 'none')].map((v) => (
             <option key={v}>{v}</option>
           ))}
         </select>
@@ -50,6 +51,8 @@ export default function AnimationProperties({
             >
               <option value="click">On next click</option>
               <option value="auto">When slide opens</option>
+              <option value="with">With previous</option>
+              <option value="after">After previous</option>
             </select>
           </label>
           {(['delay', 'duration'] as const).map((k) => (

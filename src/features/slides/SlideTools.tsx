@@ -66,7 +66,9 @@ export default function SlideTools({
           disabled={d.slides.length === 1}
           onClick={() => {
             change((d) => ({ ...d, slides: d.slides.filter((v) => v.id !== s.id) }));
-            setActive('');
+            const adjacent = d.slides[d.slides.indexOf(s) + 1] ?? d.slides[d.slides.indexOf(s) - 1];
+            setActive(adjacent.id);
+            setSelected('');
           }}
         >
           <Trash2 size={17} />

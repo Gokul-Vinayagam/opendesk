@@ -78,7 +78,7 @@ test('Slides imports an editable PowerPoint copy and preserves its original', as
   const bytes = await readFile(await download.path());
   await expect(page.getByText('Export saved as a separate copy.')).toBeVisible();
   await page.goto('/slides/');
-  await page.getByLabel('Open PPTX or OpenDesk presentation').setInputFiles({
+  await page.getByLabel('Open PPTX, ODP or OpenDesk presentation').setInputFiles({
     name: 'Imported proposal.pptx',
     mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     buffer: bytes,
@@ -184,7 +184,7 @@ test('Slides edits tables and charts and exports editable PowerPoint data', asyn
   expect(strFromU8(zip[chart])).toContain('99');
   await expect(page.getByText('Export saved as a separate copy.')).toBeVisible();
   await page.goto('/slides/');
-  await page.getByLabel('Open PPTX or OpenDesk presentation').setInputFiles({
+  await page.getByLabel('Open PPTX, ODP or OpenDesk presentation').setInputFiles({
     name: 'Data.pptx',
     mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     buffer: bytes,

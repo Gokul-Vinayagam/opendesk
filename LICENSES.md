@@ -87,3 +87,5 @@ Slides reuses html2canvas (MIT), pdf-lib (MIT), fflate (MIT) and OpenDesk's Unic
 ### Slides workspace references
 
 The media importer uses the existing fflate and PptxGenJS dependencies. The [PptxGenJS source](https://github.com/gitbrent/PptxGenJS/tree/v4.0.1/src) informed the handling of PowerPoint media relationships. Ribbon keyboard navigation follows the [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/). The gallery artwork and example text are original MIT-licensed OpenDesk content. No new runtime dependencies were added for this update.
+
+The OpenDocument presentation writer and slideshow timing adapters are original MIT-licensed OpenDesk code. Both reuse fflate (MIT), with PptxGenJS (MIT) generating the base PPTX package. [OpenDocument 1.3](https://docs.oasis-open.org/office/OpenDocument/v1.3/os/part3-schema/OpenDocument-v1.3-os-part3-schema.html) and [PresentationML transition documentation](https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-add-transitions-between-slides-in-a-presentation) informed the format mappings. LibreOffice was used for independent file verification and is not bundled.

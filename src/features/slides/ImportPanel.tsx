@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { putFile } from '../../lib/storage';
+import { getFile, putFile } from '../../lib/storage';
 import { importPresentation } from './import';
 import { saveDeck, type Deck } from './model';
-export default function ImportPanel() {
-  const [progress, setProgress] = useState(''),
+export default function ImportPanel({ source }: { source: string | null }) {
+  const [type, setType] = useState(''),
+    [progress, setProgress] = useState(''),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [preview, setPreview] = useState<Deck>();
   const control = useRef<AbortController>();
   const navigate = useNavigate();
   useEffect(() => () => control.current?.abort(), []);
-  const open = async (file: File) => {
+  const open = async (file: File, stored = false) => {
     const c = new AbortController();
     control.current?.abort();
     control.current = c;
@@ -24,16 +25,20 @@ export default function ImportPanel() {
         if (control.current === c) setProgress(text);
       });
       c.signal.throwIfAborted();
-      await putFile({
-        id: crypto.randomUUID(),
-        name: file.name,
-        blob: file,
-        type: file.type,
-        size: file.size,
-        updatedAt: Date.now(),
-        starred: false,
-      });
-      if (!c.signal.aborted) setPreview(d);
+      if (!stored)
+        await putFile({
+          id: crypto.randomUUID(),
+          name: file.name,
+          blob: file,
+          type: file.type,
+          size: file.size,
+          updatedAt: Date.now(),
+          starred: false,
+        });
+      if (!c.signal.aborted) {
+        setType(file.name.split('.').pop()?.toLowerCase() ?? '');
+        setPreview(d);
+      }
     } catch (e) {
       if (control.current === c)
         setError(
@@ -47,6 +52,25 @@ export default function ImportPanel() {
       if (control.current === c) setBusy(false);
     }
   };
+  useEffect(() => {
+    if (!source) return;
+    let active = true;
+    void getFile(source)
+      .then((record) => {
+        if (!active || control.current) return;
+        if (!record || !/[.](pptx|odp)$/i.test(record.name)) throw new Error();
+        void open(new File([record.blob], record.name, { type: record.type }), true);
+      })
+      .catch(() => {
+        if (active)
+          setError(
+            'This presentation is unavailable on this device. Choose a local file to continue.',
+          );
+      });
+    return () => {
+      active = false;
+    };
+  }, [source]);
   return (
     <section
       aria-label="Import presentation"
@@ -58,10 +82,10 @@ export default function ImportPanel() {
       }}
     >
       <label>
-        Open PPTX or OpenDesk presentation
+        Open PPTX, ODP or OpenDesk presentation
         <input
           type="file"
-          accept=".pptx,.openslides"
+          accept=".pptx,.openslides,.odp"
           disabled={busy}
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -84,15 +108,23 @@ export default function ImportPanel() {
             {preview.slides.length} slides ·{' '}
             {preview.slides.reduce((n, s) => n + s.items.length, 0)} editable objects
           </p>
-          <p>
-            PPTX import supports basic text, rectangles, ellipses, embedded PNG/JPEG images, simple
-            tables, column/line/pie charts, notes and embedded WAV, MP3, OGG, MP4 or WebM clips up
-            to 8 MB each when your browser can decode them. External media is refused. Playback
-            timing and synchronized captions are not imported. Fonts, theme inheritance, mixed text
-            formatting, transparency, master artwork and transitions may differ. Slides fit a 16:9
-            canvas. Complex objects are refused when detected. The original file is retained; review
-            every slide before sharing.
-          </p>
+          {type === 'odp' && (
+            <p>
+              ODP imports basic text, rectangles, ellipses, PNG/JPEG images, simple tables and
+              notes. Styles and page layout may differ. Basic fade entrances are supported. Slide
+              transitions and complex timing are omitted.
+            </p>
+          )}
+          {type === 'pptx' && (
+            <p>
+              Supported PPTX objects include basic text and shapes, PNG/JPEG images, simple tables,
+              column/line/pie charts, notes and browser-compatible embedded media up to 8 MB each.
+              Standard slide transitions and advance timings import where supported. Text runs,
+              theme artwork and timing may differ. Only simple fade entrances import. Synchronized
+              captions are omitted.
+            </p>
+          )}
+          <p>The original is retained. Review each slide on the 16:9 canvas before sharing.</p>
           <button
             onClick={() =>
               void saveDeck(preview)

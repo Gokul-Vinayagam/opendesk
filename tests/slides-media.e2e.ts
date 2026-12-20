@@ -34,7 +34,7 @@ test('Slides embeds audio/video, plays offline and exports the original media by
     expect(Buffer.from(zip[path])).toEqual(await readFile(`fixtures/${name}.${ext}`));
   }
   await page.goto('/slides/');
-  await page.getByLabel('Open PPTX or OpenDesk presentation').setInputFiles({
+  await page.getByLabel('Open PPTX, ODP or OpenDesk presentation').setInputFiles({
     name: 'Clips.pptx',
     mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     buffer: bytes,

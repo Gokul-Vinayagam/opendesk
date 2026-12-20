@@ -1,9 +1,11 @@
+import { writeShow } from './pptxShow';
 import { isMedia, mediaExtension } from './media';
 import { series } from './dataObjects';
-import { visibleSlide } from './master';
+import { visibleSlide, checkExpandedDeck } from './master';
 import PptxGenJS from 'pptxgenjs';
 import { readDeck, type Deck } from './model';
 export async function pptxExport(input: Deck) {
+  checkExpandedDeck(input);
   const d = readDeck(JSON.stringify(input)),
     p = new PptxGenJS();
   p.defineLayout({ name: 'OPENDESK', width: 13.333333, height: 7.5 });
@@ -12,6 +14,7 @@ export async function pptxExport(input: Deck) {
   p.title = d.name;
   for (const s of d.slides) {
     const out = p.addSlide();
+    out.hidden = !!s.hidden;
     out.background = { color: s.background.slice(1) };
     const mediaNotes = visibleSlide(d, s)
       .items.filter((o) => isMedia(o) && (o.transcript || o.captions?.length))
@@ -90,9 +93,10 @@ export async function pptxExport(input: Deck) {
           },
         );
       else if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
-      else if (o.kind === 'text')
+      else if (o.kind === 'text' || o.text)
         out.addText(o.text, {
           ...box,
+          shape: o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect,
           fontSize: o.fontSize * 0.75,
           color: o.color.slice(1),
           fill: { color: o.fill.slice(1) },
@@ -113,5 +117,8 @@ export async function pptxExport(input: Deck) {
   }
   const output = await p.write({ outputType: 'arraybuffer' });
   if (!(output instanceof ArrayBuffer)) throw new Error('PPTX export failed.');
-  return output;
+  return writeShow(
+    output,
+    d.slides.map((s) => visibleSlide(d, s)),
+  );
 }

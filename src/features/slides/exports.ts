@@ -9,10 +9,10 @@ import { createRoot } from 'react-dom/client';
 import Stage from './Stage';
 import { visibleSlide } from './master';
 import type { Deck, Slide } from './model';
-export function exportPptx(d: Deck, signal: AbortSignal) {
+export function exportPresentation(d: Deck, signal: AbortSignal, format: 'odp' | 'pptx' = 'pptx') {
   return workerRequest<ArrayBuffer>(
     () => new Worker(new URL('./slides.worker.ts', import.meta.url), { type: 'module' }),
-    d,
+    { deck: d, format },
     signal,
     () => {},
   );

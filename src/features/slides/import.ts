@@ -1,10 +1,17 @@
 import { isMedia, mediaExtension, mediaTypes, readMedia } from './media';
+import { odpSlides } from '../converter/odp';
+import type { Slide as ParsedSlide } from '../converter/slideModel';
 import { pptxSlides } from '../converter/pptx';
 import { workerRequest } from '../converter/worker';
 import { deck, item, slide, readDeck, type Deck } from './model';
 export function fromPptx(entries: Record<string, Uint8Array>, name: string): Deck {
-  const parsed = pptxSlides(entries, true),
-    d = deck(name.replace(/\.pptx$/i, ''));
+  return fromSlides(pptxSlides(entries, true), name);
+}
+export function fromOdp(entries: Record<string, Uint8Array>, name: string) {
+  return fromSlides(odpSlides(entries, true), name);
+}
+function fromSlides(parsed: ParsedSlide[], name: string): Deck {
+  const d = deck(name.replace(/\.(pptx|odp)$/i, ''));
   if (!parsed.length) throw new Error('The presentation has no slides.');
   d.slides = parsed.map((p) => {
     if (p.unsupported.length)
@@ -22,25 +29,37 @@ export function fromPptx(entries: Record<string, Uint8Array>, name: string): Dec
     return {
       ...slide(),
       name: p.name,
+      transition: p.transition ?? 'none',
+      duration: p.duration,
+      advance: p.advance,
+      hidden: p.hidden,
       background: p.background ?? '#ffffff',
       notes: p.notes ?? '',
-      items: p.items.map((o) => ({
-        ...item(o.kind),
-        x: dx + o.x * scale,
-        y: dy + o.y * scale,
-        width: o.width * scale,
-        height: o.height * scale,
-        text: o.text ?? '',
-        src: o.src ?? '',
-        ...(o.poster ? { poster: o.poster } : {}),
-        fill: o.fill && o.fill !== 'transparent' ? o.fill : (p.background ?? '#ffffff'),
-        color: o.color ?? '#202824',
-        fontSize: Math.min(144, Math.max(8, (o.fontSize ?? 24) * scale)),
-        bold: o.bold ?? false,
-        align: o.align ?? 'left',
-        rotation: o.rotation ?? 0,
-        ...(o.rows ? { rows: o.rows, chartKind: o.chartKind } : {}),
-      })),
+      items: p.items.map((o) => {
+        const x = dx + o.x * scale,
+          y = dy + o.y * scale;
+        const w = o.width * scale,
+          h = o.height * scale;
+        // Absorb rounding from inches and EMUs, without hiding out-of-bounds content.
+        return {
+          ...item(o.kind),
+          animation: o.animation,
+          x,
+          y,
+          width: w + x > 1280 && w + x < 1280.01 ? 1280 - x : w,
+          height: h + y > 720 && h + y < 720.01 ? 720 - y : h,
+          text: o.text ?? '',
+          src: o.src ?? '',
+          ...(o.poster ? { poster: o.poster } : {}),
+          fill: o.fill && o.fill !== 'transparent' ? o.fill : (p.background ?? '#ffffff'),
+          color: o.color ?? '#202824',
+          fontSize: Math.min(144, Math.max(8, (o.fontSize ?? 24) * scale)),
+          bold: o.bold ?? false,
+          align: o.align ?? 'left',
+          rotation: o.rotation ?? 0,
+          ...(o.rows ? { rows: o.rows, chartKind: o.chartKind } : {}),
+        };
+      }),
     };
   });
   return readDeck(JSON.stringify(d));
@@ -56,7 +75,8 @@ export async function importPresentation(
     signal.throwIfAborted();
     return { ...d, id: crypto.randomUUID() };
   }
-  if (!/\.pptx$/i.test(file.name)) throw new Error('Open a PPTX or OpenDesk presentation.');
+  if (!/\.(pptx|odp)$/i.test(file.name))
+    throw new Error('Open a PPTX, ODP or OpenDesk presentation.');
   const entries = await workerRequest<Record<string, Uint8Array>>(
     () => new Worker(new URL('./import.worker.ts', import.meta.url), { type: 'module' }),
     await file.arrayBuffer(),
@@ -64,7 +84,9 @@ export async function importPresentation(
     () => {},
   );
   signal.throwIfAborted();
-  const parsed = fromPptx(entries, file.name);
+  const parsed = /\.odp$/i.test(file.name)
+    ? fromOdp(entries, file.name)
+    : fromPptx(entries, file.name);
   const media = parsed.slides.flatMap((s) => s.items.filter(isMedia));
   for (const [i, object] of media.entries()) {
     report?.(`Checking embedded media ${i + 1} of ${media.length}…`);

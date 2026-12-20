@@ -1,4 +1,5 @@
 export interface SlideItem {
+  animation?: import('../slides/model').Item['animation'];
   kind: 'text' | 'image' | 'rect' | 'ellipse' | 'table' | 'chart' | 'audio' | 'video';
   poster?: string;
   rows?: string[][];
@@ -25,6 +26,10 @@ export interface Slide {
   unsupported: string[];
   background?: string;
   notes?: string;
+  hidden?: boolean;
+  transition?: import('../slides/transitions').Transition;
+  duration?: number;
+  advance?: number;
 }
 export function imageData(entries: Record<string, Uint8Array>, path: string) {
   const bytes = entries[path];

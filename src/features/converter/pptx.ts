@@ -1,3 +1,5 @@
+import { pptxEntrances } from './entrances';
+import { readShow } from '../slides/pptxShow';
 import { embeddedMedia } from './pptxMedia';
 import { editableFrame } from './pptxData';
 import { strFromU8 } from 'fflate';
@@ -62,6 +64,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
       notes: '',
     };
     if (editable) {
+      Object.assign(slide, readShow(doc));
       const bg = descendants(doc, 'bg')[0];
       const color = bg && descendants(bg, 'srgbClr')[0];
       if (color) slide.background = '#' + attribute(color, 'val');
@@ -82,11 +85,16 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     }
     const tree = descendants(doc, 'spTree')[0];
     if (!tree) throw new Error('PPTX slide content is missing.');
+    const targets = new Map<string, SlideItem>();
     for (const element of Array.from(tree.children)) {
+      const nv = editable && descendants(element, 'cNvPr')[0];
+      const id = nv && attribute(nv, 'id');
       if (['nvGrpSpPr', 'grpSpPr', 'extLst'].includes(element.localName)) continue;
       if (editable && element.localName === 'graphicFrame') {
         try {
-          slide.items.push(editableFrame(element, relationships, read));
+          const frame = editableFrame(element, relationships, read);
+          slide.items.push(frame);
+          if (id) targets.set(id, frame);
         } catch (e) {
           slide.unsupported.push(e instanceof Error ? e.message : 'unsupported graphic frame');
         }
@@ -166,6 +174,8 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         }
         try {
           item.kind = 'image';
+          const props = descendants(element, 'cNvPr')[0];
+          if (editable && props) item.text = attribute(props, 'descr') || attribute(props, 'name');
           if (editable) reserve(entries[rel.path]?.length ?? 0);
           item.src = imageData(entries, rel.path);
         } catch {
@@ -184,7 +194,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.fill = rgb ? '#' + attribute(rgb, 'val') : 'transparent';
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
-          item.kind = 'text';
+          if (!editable || shape !== 'ellipse') item.kind = 'text';
           item.text = texts
             .map((p) =>
               descendants(p, 't')
@@ -208,7 +218,9 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         }
       }
       slide.items.push(item);
+      if (id) targets.set(id, item);
     }
+    if (editable) pptxEntrances(doc, targets);
     return slide;
   });
 }

@@ -7,8 +7,8 @@ export const mime = 'application/x-opendesk-slides+json';
 export interface Item {
   animation?: {
     order?: number;
-    effect: 'fade' | 'slide' | 'zoom';
-    trigger: 'click' | 'auto';
+    effect: Exclude<Transition, 'none'> | 'slide';
+    trigger: 'click' | 'auto' | 'with' | 'after';
     delay: number;
     duration: number;
   };
@@ -35,6 +35,8 @@ export interface Item {
 }
 export interface Slide {
   hideMaster?: boolean;
+  hidden?: boolean;
+  advance?: number;
   id: string;
   name: string;
   background: string;
@@ -44,6 +46,7 @@ export interface Slide {
   items: Item[];
 }
 export interface Deck {
+  loop?: boolean;
   master?: Item[];
   version: 1;
   id: string;
@@ -96,6 +99,7 @@ export function readDeck(text: string): Deck {
   const d = JSON.parse(text) as Deck;
   if (
     !d ||
+    (d.loop !== undefined && typeof d.loop !== 'boolean') ||
     d.version !== 1 ||
     typeof d.name !== 'string' ||
     !Array.isArray(d.slides) ||
@@ -110,6 +114,9 @@ export function readDeck(text: string): Deck {
     if (
       !s ||
       (s.hideMaster !== undefined && typeof s.hideMaster !== 'boolean') ||
+      (s.hidden !== undefined && typeof s.hidden !== 'boolean') ||
+      (s.advance !== undefined &&
+        (!Number.isFinite(s.advance) || s.advance < 1 || s.advance > 3600)) ||
       typeof s.id !== 'string' ||
       typeof s.name !== 'string' ||
       typeof s.notes !== 'string' ||
@@ -153,8 +160,11 @@ export function readDeck(text: string): Deck {
         throw new Error('Slide object is outside the supported bounds.');
       if (
         o.animation &&
-        (!['fade', 'slide', 'zoom'].includes(o.animation.effect) ||
-          !['click', 'auto'].includes(o.animation.trigger) ||
+        (!(
+          o.animation.effect === 'slide' ||
+          transitions.some((t) => t !== 'none' && t === o.animation?.effect)
+        ) ||
+          !['click', 'auto', 'with', 'after'].includes(o.animation.trigger) ||
           !Number.isFinite(o.animation.delay) ||
           !Number.isFinite(o.animation.duration) ||
           o.animation.delay < 0 ||

@@ -1,3 +1,5 @@
+import ShowSettings from './ShowSettings';
+import { showOrder } from './show';
 import DeckWorkspace from './DeckWorkspace';
 import DeckHeader from './DeckHeader';
 import { Undo2, Redo2 } from 'lucide-react';
@@ -20,7 +22,7 @@ export default function DeckEditor({ id }: { id: string }) {
     d = state.value;
   const [active, setActive] = useState(''),
     [selected, setSelected] = useState(''),
-    [present, setPresent] = useState(false),
+    [present, setPresent] = useState<number>(),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
@@ -111,7 +113,7 @@ export default function DeckEditor({ id }: { id: string }) {
           })
         }
         busy={busy}
-        present={() => setPresent(true)}
+        present={showOrder(d).length ? () => setPresent(0) : undefined}
       >
         <button
           title="Undo"
@@ -186,6 +188,14 @@ export default function DeckEditor({ id }: { id: string }) {
               edit={edit}
             />
           ),
+          Show: (
+            <ShowSettings
+              d={d}
+              s={s}
+              change={change}
+              start={() => setPresent(d.slides.indexOf(s))}
+            />
+          ),
           Export: (
             <>
               <ExportControls
@@ -198,10 +208,9 @@ export default function DeckEditor({ id }: { id: string }) {
                 exportHost={exportHost}
               />
               <p>
-                PPTX contains editable objects; transitions and animations play in OpenDesk only.
-                PDF preserves appearance with searchable text. Use native projects to retain all
-                editor settings. PDF/PNG contain video posters and audio labels, without playback.
-                Delete actions can be restored with Undo.
+                PPTX keeps supported transitions, slide visibility and timing. Save a native project
+                for all effects and looping. PDF includes searchable text. PDF and PNG use posters
+                for video and labels for audio.
               </p>
             </>
           ),
@@ -217,7 +226,9 @@ export default function DeckEditor({ id }: { id: string }) {
         update={update}
       />
       <div ref={exportHost} className="slide-export-host" aria-hidden="true" />
-      {present && <Presenter deck={d} exit={() => setPresent(false)} />}
+      {present !== undefined && (
+        <Presenter deck={d} start={present} exit={() => setPresent(undefined)} />
+      )}
     </section>
   );
 }

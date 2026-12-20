@@ -66,7 +66,7 @@ test('Slides keeps all tools inside the viewport at phone, tablet and desktop wi
       : [page.viewportSize()!.width];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
-    for (const name of ['Insert', 'Design', 'Layers', 'Export']) {
+    for (const name of ['Insert', 'Design', 'Layers', 'Show', 'Export']) {
       await page.getByRole('tab', { name, exact: true }).click();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

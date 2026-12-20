@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { animationSequence, reorderAnimation } from './animation';
+import { buildCues, animationSequence, reorderAnimation } from './animation';
 import AnimationProperties from './AnimationProperties';
 import Presenter from './Presenter';
 import type { Deck, Slide } from './model';
@@ -15,14 +15,16 @@ export default function AnimationTimeline({
   select: (id: string) => void;
 }) {
   const [preview, setPreview] = useState(false);
+  const cues = buildCues(slide);
   const sequence = animationSequence(slide),
-    end = Math.max(1, ...sequence.map((o) => o.animation!.delay + o.animation!.duration));
+    end = Math.max(1, ...Array.from(cues.values(), (c) => c.end));
   return (
     <details className="slide-timeline">
       <summary>Animation timeline ({sequence.length})</summary>
       <p>
         Order is independent of object stacking. Bars show delay and duration from each object's
-        trigger. Automatic objects start when the slide opens; click objects wait for Next.
+        trigger. With previous shares a start time. After previous waits for the prior effect. Both
+        use the same click, plus any delay.
       </p>
       <button disabled={!sequence.length} onClick={() => setPreview(true)}>
         Preview current slide
@@ -34,10 +36,8 @@ export default function AnimationTimeline({
             <div className="slide-tools">
               <button onClick={() => select(o.id)}>{o.text || o.kind}</button>
               <span>
-                {o.animation!.trigger === 'auto'
-                  ? 'Slide opens'
-                  : 'Click ' +
-                    sequence.slice(0, i + 1).filter((v) => v.animation!.trigger === 'click').length}
+                {cues.get(o.id)!.step ? 'Click ' + cues.get(o.id)!.step : 'Slide opens'} ·{' '}
+                {o.animation!.effect} · {Number(cues.get(o.id)!.start.toFixed(2))}s
               </span>
               <button
                 aria-label={'Move animation earlier: ' + (o.text || o.kind)}
@@ -57,11 +57,11 @@ export default function AnimationTimeline({
             <div
               className="slide-time-track"
               role="img"
-              aria-label={`Delay ${o.animation!.delay} seconds, duration ${o.animation!.duration} seconds`}
+              aria-label={`Start ${cues.get(o.id)!.start} seconds, duration ${o.animation!.duration} seconds`}
             >
               <span
                 style={{
-                  marginLeft: (o.animation!.delay / end) * 100 + '%',
+                  marginLeft: (cues.get(o.id)!.start / end) * 100 + '%',
                   width: (o.animation!.duration / end) * 100 + '%',
                 }}
               />
@@ -82,7 +82,12 @@ export default function AnimationTimeline({
           </li>
         ))}
       </ol>
-      {preview && <Presenter deck={{ ...deck, slides: [slide] }} exit={() => setPreview(false)} />}
+      {preview && (
+        <Presenter
+          deck={{ ...deck, loop: false, slides: [{ ...slide, hidden: false, advance: undefined }] }}
+          exit={() => setPreview(false)}
+        />
+      )}
     </details>
   );
 }

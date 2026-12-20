@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { activeObject } from './animation';
+import Entrance from './Entrance';
+import { buildCues } from './animation';
 import MediaVisual from './MediaVisual';
 import { isMedia } from './media';
 import DataVisual from './DataVisual';
@@ -23,6 +24,7 @@ export default function Stage({
   playback?: number;
   miniature?: boolean;
 }) {
+  const cues = playback === undefined ? undefined : buildCues(slide);
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
   const [offset, setOffset] = useState<{ id: string; x: number; y: number }>();
@@ -36,7 +38,9 @@ export default function Stage({
       }}
       aria-label={slide.name}
     >
-      {slide.items.map((o, index) => {
+      {slide.items.map((o) => {
+        const cue = cues?.get(o.id);
+        const active = playback === undefined || !cue || cue.step <= playback;
         const Frame = miniature || (isMedia(o) && playback !== undefined) ? 'div' : 'button';
         return (
           <Frame
@@ -51,10 +55,7 @@ export default function Stage({
               width: o.width / 12.8 + '%',
               height: o.height / 7.2 + '%',
               background: 'transparent',
-              visibility:
-                playback !== undefined && !activeObject(slide, index, playback)
-                  ? 'hidden'
-                  : undefined,
+              visibility: !active ? 'hidden' : undefined,
               color: o.color,
               borderRadius: o.kind === 'ellipse' ? '50%' : 0,
               fontSize: `${o.fontSize / 12.8}cqw`,
@@ -107,17 +108,7 @@ export default function Stage({
               }
             }}
           >
-            <span
-              className="slide-object-content"
-              style={{
-                background: o.kind === 'image' ? 'transparent' : o.fill,
-                borderRadius: o.kind === 'ellipse' ? '50%' : 0,
-                animation:
-                  playback !== undefined && o.animation && activeObject(slide, index, playback)
-                    ? `object-${o.animation.effect} ${o.animation.duration}s ease ${o.animation.delay}s both`
-                    : undefined,
-              }}
-            >
+            <Entrance object={o} start={active ? cue?.start : undefined}>
               {isMedia(o) ? (
                 <MediaVisual object={o} playing={playback !== undefined} />
               ) : o.kind === 'table' || o.kind === 'chart' ? (
@@ -127,7 +118,7 @@ export default function Stage({
               ) : (
                 o.text
               )}
-            </span>
+            </Entrance>
           </Frame>
         );
       })}

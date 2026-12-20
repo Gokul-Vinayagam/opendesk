@@ -1,14 +1,22 @@
+import Transcripts from './Transcripts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playTransition } from './transitions';
-import { clickSteps } from './animation';
-import { visibleSlide } from './master';
+import { useShow } from './useShow';
 import InkCanvas from './InkCanvas';
 import InkExitDialog from './InkExitDialog';
 import { useInk } from './useInk';
 import { strokesFor } from './ink';
 import Stage from './Stage';
 import type { Deck } from './model';
-export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void }) {
+export default function Presenter({
+  deck,
+  exit,
+  start = 0,
+}: {
+  deck: Deck;
+  start?: number;
+  exit: () => void;
+}) {
   const ink = useInk(deck);
   const [mode, setMode] = useState<'off' | 'pen' | 'erase'>('off'),
     [penColor, setPenColor] = useState('#e94444'),
@@ -20,25 +28,24 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
     if (ink.unsaved) setConfirmExit(true);
     else exit();
   }, [exit, ink.saving, ink.unsaved]);
-  const [step, setStep] = useState(0);
-  const [index, setIndex] = useState(0),
-    [seconds, setSeconds] = useState(0),
+  const [seconds, setSeconds] = useState(0),
     [notes, setNotes] = useState(false),
     [laser, setLaser] = useState(false),
     [point, setPoint] = useState({ x: 0, y: 0 });
-  const current = visibleSlide(deck, deck.slides[index]),
-    steps = clickSteps(current);
-  const next = () => {
-    if (step < steps) setStep((v) => v + 1);
-    else if (index < deck.slides.length - 1) {
-      setIndex((i) => Math.min(deck.slides.length - 1, i + 1));
-      setStep(0);
-    }
-  };
-  const previous = () => {
-    setIndex((i) => Math.max(0, i - 1));
-    setStep(0);
-  };
+  const {
+    position,
+    step,
+    index,
+    current,
+    order,
+    next,
+    previous,
+    canAdvance,
+    paused,
+    setPaused,
+    setMediaPlaying,
+    jump,
+  } = useShow(deck, start, confirmExit || ink.saving || mode !== 'off' || notes || transcripts);
   const host = useRef<HTMLDialogElement>(null);
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -72,22 +79,17 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
         return;
       if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
         e.preventDefault();
-        if (step < steps) setStep((v) => v + 1);
-        else if (index < deck.slides.length - 1) {
-          setIndex((i) => Math.min(deck.slides.length - 1, i + 1));
-          setStep(0);
-        }
+        next();
       }
       if (['ArrowLeft', 'PageUp'].includes(e.key)) {
         e.preventDefault();
-        setIndex((i) => Math.max(0, i - 1));
-        setStep(0);
+        previous();
       }
       if (e.key === 'Escape') safeExit();
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [deck.slides.length, safeExit, index, step, steps]);
+  }, [previous, next, safeExit]);
   return (
     <dialog
       onCancel={(e) => {
@@ -103,6 +105,14 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
       <div
         key={index}
         ref={page}
+        onPlayCapture={() => setMediaPlaying(true)}
+        onPauseCapture={(e) =>
+          setMediaPlaying(
+            Array.from(e.currentTarget.querySelectorAll<HTMLMediaElement>('video,audio')).some(
+              (m) => !m.paused && !m.ended,
+            ),
+          )
+        }
         className="slide-present-page"
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
@@ -117,16 +127,34 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
       </div>
       {laser && <span className="slide-laser" style={{ left: point.x, top: point.y }} />}
       <div className="slide-tools">
-        <button onClick={previous} disabled={!index}>
+        <button onClick={previous} disabled={!position}>
           Previous
         </button>
         <span role="status">
-          Slide {index + 1} / {deck.slides.length} · {Math.floor(seconds / 60)}:
+          Slide {position + 1} / {order.length} · {Math.floor(seconds / 60)}:
           {String(seconds % 60).padStart(2, '0')}
         </span>
-        <button onClick={next} disabled={index === deck.slides.length - 1 && step >= steps}>
+        <button onClick={next} disabled={!canAdvance}>
           Next
         </button>
+        {order.length > 1 && (
+          <select
+            aria-label="Jump to slide"
+            value={position}
+            onChange={(e) => jump(Number(e.target.value))}
+          >
+            {order.map((i, j) => (
+              <option key={i} value={j}>
+                {i + 1}. {deck.slides[i].name}
+              </option>
+            ))}
+          </select>
+        )}
+        {current.advance && (
+          <button aria-pressed={paused} onClick={() => setPaused(!paused)}>
+            {paused ? 'Resume timing' : 'Pause timing'}
+          </button>
+        )}
         <button aria-pressed={notes} onClick={() => setNotes(!notes)}>
           Speaker notes
         </button>
@@ -205,23 +233,7 @@ export default function Presenter({ deck, exit }: { deck: Deck; exit: () => void
       </p>
       {ink.error && <p role="alert">{ink.error}</p>}
       {ink.message && <p role="status">{ink.message}</p>}
-      {transcripts && (
-        <section aria-label="Media transcripts">
-          {!current.items.some((o) => o.transcript || o.captions?.length) && (
-            <p>No transcript or captions have been added to this slide.</p>
-          )}
-          {current.items
-            .filter((o) => o.transcript || o.captions?.length)
-            .map((o) => (
-              <div key={o.id}>
-                <h3>{o.text}</h3>
-                <p style={{ whiteSpace: 'pre-wrap' }}>
-                  {o.transcript || o.captions?.map((c) => c.text).join('\n')}
-                </p>
-              </div>
-            ))}
-        </section>
-      )}
+      {transcripts && <Transcripts current={current} />}
       {confirmExit && <InkExitDialog cancel={() => setConfirmExit(false)} discard={exit} />}
       {notes && <p className="slide-notes">{deck.slides[index].notes || 'No speaker notes.'}</p>}
     </dialog>

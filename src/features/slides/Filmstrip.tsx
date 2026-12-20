@@ -32,7 +32,7 @@ function Thumbnail({
   return (
     <button
       ref={ref}
-      aria-label={`${index + 1}. ${slide.name}`}
+      aria-label={`${index + 1}. ${slide.name}${slide.hidden ? ' (hidden)' : ''}`}
       aria-pressed={active}
       onClick={select}
     >
@@ -40,6 +40,7 @@ function Thumbnail({
         {(visible || active) && <Stage readonly miniature slide={visibleSlide(deck, slide)} />}
       </span>
       <span className="thumb-caption">
+        {slide.hidden ? 'Hidden · ' : ''}
         {index + 1}. {slide.name}
       </span>
     </button>

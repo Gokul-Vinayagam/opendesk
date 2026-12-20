@@ -480,3 +480,32 @@
 .deck-thumb .slide-stage {
   pointer-events: none;
 }
+.show-settings input[type='number'] {
+  width: 100px;
+}
+.show-settings small {
+  width: 100%;
+  padding-bottom: 8px;
+}
+.slide-presenter .slide-tools select {
+  max-width: min(240px, 80vw);
+}
+.slide-presenter {
+  justify-content: safe center;
+}
+@media (max-width: 450px) {
+  .deck-tab-row [role='tablist'] {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    flex: 1;
+    min-width: 0;
+  }
+  .deck-tab-row [role='tab'] {
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .deck-ribbon .show-settings {
+    gap: 6px;
+  }
+}

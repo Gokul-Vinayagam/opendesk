@@ -17,7 +17,7 @@ export default function DeckHeader({
   save: () => void;
   saveCopy: () => void;
   busy: boolean;
-  present: () => void;
+  present?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -42,7 +42,12 @@ export default function DeckHeader({
         <Copy size={18} />
       </button>
       {children}
-      <button className="primary-button" onClick={present}>
+      <button
+        className="primary-button"
+        disabled={!present}
+        title={present ? 'Present' : 'Unhide a slide in Show to present'}
+        onClick={present}
+      >
         <Play size={16} />
         Present
       </button>
