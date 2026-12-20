@@ -121,7 +121,11 @@ test('PDF Studio opens a local PDF and reopens the same ID from recent PDFs', as
     await expect.poll(() => sheet.evaluate((el) => el.clientWidth)).toBeGreaterThan(before);
   await page.getByRole('button', { name: 'All files', exact: true }).click();
   await page.locator('.suite-grid').getByRole('link', { name: 'PDF Studio' }).click();
-  await page.getByRole('link', { name: /form-fields.pdf/ }).click();
+  const library = page.locator('.pdf-library');
+  await expect(library.getByRole('heading', { name: 'Recent PDFs' })).toBeVisible();
+  const recent = library.getByRole('link', { name: /^form-fields\.pdf/ });
+  await expect(recent).toHaveAttribute('href', new URL(url).pathname + new URL(url).search);
+  await recent.click();
   await expect(page).toHaveURL(url);
   await expect(page.locator('.pdf-filename')).toHaveText('form-fields.pdf');
 });
