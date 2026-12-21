@@ -119,7 +119,9 @@ test('create real chart and equation images and reopen the document offline', as
   await click(page, 'Chart');
   await click(page, 'Insert as image');
   await expect(story(page).locator('img')).toHaveCount(1);
+  const chart = await story(page).locator('img').first().getAttribute('src');
   await story(page).press('ControlOrMeta+End');
+  await story(page).locator('img').first().click();
   await click(page, 'Equation');
   await expect(page.locator('.wd-equation .katex')).toBeVisible();
   await click(page, 'Insert equation image');
@@ -129,6 +131,8 @@ test('create real chart and equation images and reopen the document offline', as
   await context.setOffline(true);
   await page.reload();
   await expect(story(page).locator('img')).toHaveCount(2);
+  expect((await story(page).locator('img').first().getAttribute('src')) === chart).toBe(true);
+  await expect(story(page).locator('img').last()).toHaveAttribute('alt', /frac/);
   await expect(story(page)).toContainText('Team priorities');
   await context.setOffline(false);
 });

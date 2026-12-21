@@ -41,7 +41,18 @@ export function ranges(e: Editor, kind: string) {
   });
   return [...found.values()];
 }
-export function tag(e: Editor, kind: string, label: string, content?: string) {
+export function anchorFor(e: Editor, kind: string) {
+  const { from, to, empty, $from } = e.state.selection;
+  const paragraph = kind === 'comment' && empty && $from.parent.isTextblock;
+  return { from: paragraph ? $from.start() : from, to: paragraph ? $from.end() : to, paragraph };
+}
+export function tag(
+  e: Editor,
+  kind: string,
+  label: string,
+  content?: string,
+  anchor = anchorFor(e, kind),
+) {
   const uid = crypto.randomUUID();
   if (content)
     return e
@@ -53,8 +64,13 @@ export function tag(e: Editor, kind: string, label: string, content?: string) {
         marks: [{ type: kind, attrs: { uid, label } }],
       })
       .run();
-  if (e.state.selection.empty) return false;
-  return e.chain().focus().setMark(kind, { uid, label }).run();
+  const { from, to } = anchor;
+  if (from === to || !e.state.doc.textBetween(from, to).trim()) return false;
+  const mark = e.schema.marks[kind].create({ uid, label });
+  const tr = e.state.tr.addMark(from, to, mark);
+  if (!tr.docChanged) return false;
+  e.view.dispatch(tr);
+  return true;
 }
 export function clearTag(e: Editor, kind: string, id: string) {
   const { tr, doc } = e.state;
@@ -66,6 +82,12 @@ export function clearTag(e: Editor, kind: string, id: string) {
 }
 export const formatting = Extension.create({
   name: 'deskFormatting',
+  addKeyboardShortcuts() {
+    return {
+      'Ctrl-a': () => this.editor.commands.selectAll(),
+      'Mod-a': () => this.editor.commands.selectAll(),
+    };
+  },
   addGlobalAttributes() {
     return [
       {

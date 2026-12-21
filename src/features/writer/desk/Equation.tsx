@@ -1,9 +1,11 @@
 import { useRef, useState, useMemo } from 'react';
+import { usePicture } from './picture';
 import { useTools } from './context';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 export default function Equation() {
-  const { e, close, work } = useTools();
+  const insert = usePicture();
+  const { work } = useTools();
   const [tex, set] = useState('x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}');
 
   const target = useRef<HTMLDivElement>(null);
@@ -39,8 +41,7 @@ export default function Equation() {
             if (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > 600)
               throw Error('This equation is too large. Split it into shorter equations.');
             const img = await render(el, { logging: false, scale: 2, backgroundColor: null });
-            e.commands.setImage({ src: img.toDataURL(), alt: tex });
-            close();
+            insert(img.toDataURL(), tex);
           })
         }
       >

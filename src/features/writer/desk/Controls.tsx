@@ -126,7 +126,13 @@ export function Commands({ tab }: { tab: string }) {
                 ? !!s.baseline
                 : undefined;
           return (
-            <button key={name} title={name} aria-pressed={on} onClick={() => command(name)}>
+            <button
+              key={name}
+              title={name}
+              aria-pressed={on}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => command(name)}
+            >
               <Icon size={19} />
               {name}
             </button>
@@ -160,7 +166,11 @@ export function Finder() {
       />
       <div className="wd-results">
         {rows.map(({ name, tab, Icon }) => (
-          <button key={name} onClick={() => command(name)}>
+          <button
+            key={name}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => command(name)}
+          >
             <Icon size={17} />
             {name}
             <small>{tab}</small>

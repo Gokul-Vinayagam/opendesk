@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { usePicture } from './picture';
 import { useTools } from './context';
 import { exportDocx } from '../export';
 import { exportHtml } from '../exportHtml';
@@ -27,7 +28,8 @@ async function capture() {
   }
 }
 export function Output() {
-  const { e, panel, work, doc, say, close, busy } = useTools();
+  const insert = usePicture();
+  const { e, panel, work, doc, say, busy } = useTools();
   const [link, show] = useState('');
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
@@ -43,8 +45,7 @@ export function Output() {
     if (panel === 'Screenshot' || panel === 'Screenshot OCR') {
       const c = await capture();
       if (panel === 'Screenshot') {
-        e.commands.setImage({ src: c.toDataURL(), alt: 'Screenshot' });
-        close();
+        insert(c.toDataURL(), 'Screenshot');
         return;
       }
       const blob = await new Promise<Blob>((resolve, reject) =>

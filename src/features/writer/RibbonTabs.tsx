@@ -11,6 +11,7 @@ export default function RibbonTabs({ tab, open }: { tab: string; open: (tab: str
             id={'writer-tab-' + name}
             aria-controls="writer-tools"
             tabIndex={tab === name ? 0 : -1}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => open(name)}
             onKeyDown={(e) => {
               if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;

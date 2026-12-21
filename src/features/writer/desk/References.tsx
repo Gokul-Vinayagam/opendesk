@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTools, selected } from './context';
-import { tag, ranges, clearTag } from './markup';
+import { anchorFor, tag, ranges, clearTag } from './markup';
 import { outline } from '../inspect';
 import { getSetting, putSetting } from '../../../lib/storage';
 import type { Editor } from '@tiptap/core';
@@ -97,6 +97,8 @@ export function Directory() {
 export function Annotations() {
   const { e, panel, close, report, work } = useTools();
   const kind = tags[panel];
+  const [anchor] = useState(() => anchorFor(e, kind));
+  const quote = e.state.doc.textBetween(anchor.from, anchor.to, ' ').trim();
   const rows = ranges(e, kind);
   const [value, set] = useState(kind === 'indexTerm' ? selected(e) : '');
   const [library, load] = useState<string[]>([]);
@@ -116,7 +118,8 @@ export function Annotations() {
         : source
           ? '(' + label + ')'
           : undefined;
-    if (!tag(e, kind, label, content)) return report('Select the words in your document first.');
+    if (!tag(e, kind, label, content, anchor))
+      return report('Select the words in your document first.');
     close();
   }
   return (
@@ -133,9 +136,15 @@ export function Annotations() {
                   : 'Entry text'}
             <input maxLength={600} value={value} onChange={(v) => set(v.target.value)} />
           </label>
-          {!['caption', 'citation'].includes(kind) && !selected(e) && (
-            <p>Select words before adding a new entry.</p>
-          )}
+          {!['caption', 'citation'].includes(kind) &&
+            (quote ? (
+              <p>
+                {anchor.paragraph ? 'Current paragraph' : 'Selected text'} · “{quote.slice(0, 96)}
+                {quote.length > 96 ? '…' : ''}”
+              </p>
+            ) : (
+              <p>Select words before adding a new entry.</p>
+            ))}
           <button disabled={!value.trim()} onClick={add}>
             {source ? 'Insert citation' : kind === 'comment' ? 'Add comment' : 'Add entry'}
           </button>
