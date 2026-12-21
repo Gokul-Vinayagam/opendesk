@@ -13,7 +13,8 @@ export interface WriterNode {
   content?: WriterNode[];
 }
 export interface PageSetup {
-  size: 'A4' | 'Letter' | 'A5';
+  design?: import('./desk/layout').Design;
+  size: 'A4' | 'Letter' | 'A5' | 'A3' | 'Legal' | 'B5' | 'Envelope DL';
   landscape: boolean;
   margin: number;
   header: string;
@@ -21,6 +22,7 @@ export interface PageSetup {
   numbers: boolean;
 }
 export interface WriterDocument {
+  attachments?: { id: string; name: string }[];
   version: 1;
   id: string;
   name: string;
@@ -40,6 +42,10 @@ export const dimensions = (setup: PageSetup): [number, number] => {
     A4: [210, 297],
     Letter: [215.9, 279.4],
     A5: [148, 210],
+    A3: [297, 420],
+    Legal: [215.9, 355.6],
+    B5: [176, 250],
+    'Envelope DL': [220, 110],
   };
   const [w, h] = sizes[setup.size];
   return setup.landscape ? [h, w] : [w, h];
@@ -100,7 +106,7 @@ export function readWriter(text: string): WriterDocument {
     typeof value.name !== 'string' ||
     value.body?.type !== 'doc' ||
     !value.setup ||
-    !['A4', 'Letter', 'A5'].includes(value.setup.size)
+    !['A4', 'Letter', 'A5', 'A3', 'Legal', 'B5', 'Envelope DL'].includes(value.setup.size)
   )
     throw new Error('This Writer document is damaged or uses an unsupported version.');
   validateDocument(value);

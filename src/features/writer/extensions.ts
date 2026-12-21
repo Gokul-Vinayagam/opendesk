@@ -1,3 +1,4 @@
+import { annotation, formatting } from './desk/markup';
 import StarterKit from '@tiptap/starter-kit';
 import { TextStyleKit } from '@tiptap/extension-text-style';
 import TextAlign from '@tiptap/extension-text-align';
@@ -17,6 +18,8 @@ import {
   Contents,
 } from './nodes';
 export const writerExtensions = [
+  ...annotation,
+  formatting,
   StarterKit.configure({
     link: { openOnClick: false, autolink: false, HTMLAttributes: { rel: 'noopener noreferrer' } },
   }),
@@ -26,6 +29,7 @@ export const writerExtensions = [
   TableKit.configure({ table: { resizable: true } }),
   Subscript,
   Superscript,
+
   CellColor,
   WriterImage,
   Indent,

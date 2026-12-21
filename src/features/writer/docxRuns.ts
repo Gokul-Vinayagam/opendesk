@@ -1,10 +1,22 @@
-import { TextRun, ExternalHyperlink, FootnoteReferenceRun, type ParagraphChild } from 'docx';
+import type { WordReview } from './desk/wordReview';
+import {
+  TextRun,
+  ExternalHyperlink,
+  EndnoteReferenceRun,
+  FootnoteReferenceRun,
+  type ParagraphChild,
+} from 'docx';
 import { attr, type WriterNode } from './model';
-export function runs(nodes: WriterNode[]): ParagraphChild[] {
+export function runs(nodes: WriterNode[], review?: WordReview): ParagraphChild[] {
   return nodes.flatMap((node): ParagraphChild[] => {
     if (node.type === 'hardBreak') return [new TextRun({ break: 1 })];
-    if (node.type === 'note') return [new FootnoteReferenceRun(Number(node.attrs?.number) || 1)];
-    if (node.type !== 'text') return runs(node.content ?? []);
+    if (node.type === 'note')
+      return [
+        node.attrs?.end
+          ? new EndnoteReferenceRun(Number(node.attrs.number) || 1)
+          : new FootnoteReferenceRun(Number(node.attrs?.number) || 1),
+      ];
+    if (node.type !== 'text') return runs(node.content ?? [], review);
     const marks = node.marks ?? [];
     const has = (type: string) => marks.some((m) => m.type === type);
     const style = marks.find((m) => m.type === 'textStyle')?.attrs ?? {};
@@ -30,10 +42,9 @@ export function runs(nodes: WriterNode[]): ParagraphChild[] {
     });
     const link = marks.find((m) => m.type === 'link');
     const href = link ? attr({ type: 'link', attrs: link.attrs }, 'href') : '';
-    return [
-      /^(https?:|mailto:)/i.test(href)
-        ? new ExternalHyperlink({ children: [run], link: href })
-        : run,
-    ];
+    const child = /^(https?:|mailto:)/i.test(href)
+      ? new ExternalHyperlink({ children: [run], link: href })
+      : run;
+    return review ? review.decorate(node, child) : [child];
   });
 }

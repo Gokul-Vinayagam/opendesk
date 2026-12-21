@@ -3,6 +3,7 @@ import { notes } from './inspect';
 export function exportHtml(editor: Editor) {
   const container = document.createElement('div');
   container.innerHTML = editor.getHTML();
+  container.querySelectorAll('[data-writer-tag]').forEach((el) => el.replaceWith(...el.childNodes));
   const items = notes(editor);
   if (items.length) {
     const section = document.createElement('aside');

@@ -8,10 +8,14 @@ export function outline(editor: Editor) {
   return result;
 }
 export function notes(editor: Editor) {
-  const result: { number: number; text: string }[] = [];
+  const result: { end: boolean; number: number; text: string }[] = [];
   editor.state.doc.descendants((node) => {
     if (node.type.name === 'note')
-      result.push({ number: Number(node.attrs.number), text: String(node.attrs.text) });
+      result.push({
+        end: !!node.attrs.end,
+        number: Number(node.attrs.number),
+        text: String(node.attrs.text),
+      });
   });
   return result;
 }

@@ -15,6 +15,13 @@ export function validateDocument(doc: WriterDocument) {
     typeof doc.setup.footer !== 'string'
   )
     fail();
+  if (
+    doc.attachments !== undefined &&
+    (!Array.isArray(doc.attachments) ||
+      doc.attachments.length > 20 ||
+      doc.attachments.some((f) => !f || typeof f.name !== 'string' || typeof f.id !== 'string'))
+  )
+    fail();
   let count = 0;
   const visit = (node: WriterNode, depth: number) => {
     if (!node || typeof node.type !== 'string' || ++count > 100000 || depth > 60) fail();
