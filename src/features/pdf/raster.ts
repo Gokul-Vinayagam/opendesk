@@ -2,7 +2,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { studioBytes } from './studioClient';
 import type { Mark, RasterPage } from './studioTypes';
 
-export type Quality = 'balanced' | 'small' | 'sanitize';
+export type Quality = 'balanced' | 'small' | 'sanitize' | 'clean' | 'enhance' | 'straighten';
 export function bounds(mark: Mark, w: number, h: number) {
   const { x, y, width, height } = mark;
   if (
@@ -59,6 +59,7 @@ export async function rebuild(
   marks: Mark[],
   signal: AbortSignal,
   progress: (value: string) => void,
+  angle = 0,
 ) {
   if (pdf.isPureXfa)
     throw Error('Could not render dynamic XFA forms reliably. No copy was created.');
@@ -109,6 +110,31 @@ export async function rebuild(
       signal.removeEventListener('abort', cancel);
     }
     if (sanitize) for (const mark of marks.filter((m) => m.page === i)) await erase(ctx, mark, w);
+    if (quality === 'enhance' || quality === 'straighten') {
+      const copy = document.createElement('canvas');
+      copy.width = w;
+      copy.height = h;
+      copy.getContext('2d')!.drawImage(canvas, 0, 0);
+      ctx.save();
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, w, h);
+      if (quality === 'enhance') {
+        const pixels = ctx.createImageData(w, h);
+        const data = copy.getContext('2d')!.getImageData(0, 0, w, h).data;
+        for (let j = 0; j < data.length; j++)
+          pixels.data[j] = j % 4 === 3 ? 255 : (data[j] - 128) * 1.35 + 139;
+        ctx.putImageData(pixels, 0, 0);
+      } else {
+        const a = (angle * Math.PI) / 180,
+          k = 1 / (Math.abs(Math.cos(a)) + Math.max(w / h, h / w) * Math.abs(Math.sin(a)));
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(a);
+        ctx.scale(k, k);
+        ctx.drawImage(copy, -w / 2, -h / 2);
+      }
+      copy.width = 0;
+      ctx.restore();
+    }
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(
         resolve,

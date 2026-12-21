@@ -1,0 +1,417 @@
+.app-shell .pdf-studio {
+  --pdf-accent: var(--ui-accent);
+  background: var(--tint);
+  position: relative;
+}
+.app-shell .pdf-studio .studio-tools {
+  padding: 0 10px 7px;
+  max-height: 43dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pdf-studio .desk-tabs,
+.desk-tabs [role='tablist'],
+.desk-commands:not([hidden]),
+.desk-commands > div,
+.desk-steps,
+.desk-views,
+.desk-rail {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.desk-tabs [role='tablist'],
+.desk-commands,
+.desk-views {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.desk-tabs {
+  justify-content: space-between;
+  padding: 0 0 4px;
+  position: sticky;
+  top: 0;
+  background: var(--tint);
+  z-index: 2;
+}
+.pdf-studio .desk-tabs button,
+.desk-steps button,
+.desk-views button,
+.desk-rail button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  min-height: var(--control);
+  min-width: var(--control);
+  padding: 5px;
+  flex: none;
+  border-radius: 6px;
+}
+.pdf-studio .desk-tabs button[role='tab'] {
+  padding: 6px 16px;
+  border-radius: 0;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+.pdf-studio .desk-tabs button[aria-selected='true'] {
+  border-color: var(--pdf-accent);
+  color: var(--pdf-accent);
+}
+.pdf-studio .desk-tabs button:hover:enabled,
+.desk-steps button:hover,
+.desk-views button:hover,
+.desk-rail button:hover,
+.desk-views button[aria-pressed='true'],
+.desk-rail button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--pdf-accent);
+}
+.desk-commands {
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  box-shadow: var(--lift);
+  border-radius: 10px;
+  padding: 5px 8px;
+  min-width: 0;
+  max-width: 100%;
+  scroll-padding-inline: 10px;
+}
+.desk-commands > div {
+  padding: 0 8px;
+  border-right: 1px solid var(--rim);
+  flex: none;
+  align-self: stretch;
+}
+.desk-commands > div:last-child {
+  border: 0;
+}
+.pdf-studio .desk-commands :is(button, a) {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+  min-width: 54px;
+  min-height: 54px;
+  padding: 4px 9px;
+  background: none;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+.pdf-studio .desk-commands svg {
+  stroke-width: 1.7;
+  color: var(--pdf-accent);
+  width: 20px;
+  height: 20px;
+}
+.pdf-studio
+  .desk-commands
+  :is(button:hover:enabled, a:hover, button[aria-pressed='true'], button[aria-expanded='true']) {
+  background: var(--accent-soft);
+  color: var(--pdf-accent);
+  border-color: transparent;
+}
+.desk-commands .desk-pointer {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding-left: 0;
+}
+.pdf-studio .desk-pointer button {
+  flex-direction: row;
+  min-height: 27px;
+  justify-content: start;
+  padding: 1px 8px;
+  width: 100%;
+}
+.pdf-studio .desk-pointer svg {
+  width: 16px;
+  height: 16px;
+}
+.pdf-studio .studio-panel {
+  overflow-wrap: anywhere;
+  padding: 10px;
+  gap: 9px;
+  margin-block: 6px 0;
+}
+.pdf-studio .studio-panel input[type='number'] {
+  width: 90px;
+}
+.pdf-studio .studio-panel small {
+  max-width: 60ch;
+}
+.desk-rail {
+  flex-direction: column;
+  padding: 10px 5px;
+  border-right: 1px solid var(--rim);
+  background: var(--surface);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.desk-rail button {
+  height: 40px;
+}
+.desk-views {
+  margin-left: auto;
+  padding-left: 8px;
+}
+.desk-steps svg,
+.desk-views svg {
+  width: 16px;
+  height: 16px;
+}
+.desk-steps button:disabled {
+  opacity: 0.4;
+}
+.pdf-studio .desk-steps input {
+  width: 52px;
+  min-height: 28px;
+  max-height: 34px;
+  text-align: center;
+  padding: 3px 6px;
+  background: var(--canvas);
+  border: 1px solid var(--rim);
+  border-radius: 5px;
+}
+.pdf-studio .pdf-zoom input[type='range'] {
+  width: 102px;
+  accent-color: var(--pdf-accent);
+  padding: 0;
+  border: 0;
+}
+.pdf-studio .pdf-zoom {
+  margin-left: 10px;
+}
+.pdf-viewport[data-spread='true'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  align-content: start;
+  gap: 12px;
+}
+.pdf-viewport[data-night='true'] canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
+.pdf-viewport[data-pan='true'] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pdf-viewport[data-pan='true'] > div {
+  pointer-events: none;
+}
+.pdf-viewport[data-pan='true']:active {
+  cursor: grabbing;
+}
+.pdf-studio[data-present='true'] > :not(.pdf-layout, .pdf-foot),
+.pdf-studio[data-present='true'] :is(.desk-rail, .pdf-thumbnails) {
+  display: none !important;
+}
+.pdf-studio[data-present='true'] .pdf-viewport {
+  background: #14161b;
+  justify-content: safe center;
+}
+.desk-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  text-align: initial;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  --min-font-size: 1;
+}
+.desk-text :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+    scale(calc(1 / var(--min-font-size)));
+}
+.desk-text ::selection {
+  background: #3984e454;
+}
+.desk-text[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.desk-text[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.desk-text[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.desk-field {
+  position: absolute;
+  outline: 2px solid #0364da;
+  background: #1684ff30;
+  pointer-events: none;
+}
+.desk-pin {
+  position: absolute;
+  bottom: 80px;
+  right: 20px;
+  max-width: min(40vw, 340px);
+  z-index: 3;
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px #0003;
+  background: var(--surface);
+}
+.desk-pin img {
+  max-height: 28vh;
+  max-width: 100%;
+}
+.desk-pin button {
+  min-height: 36px;
+  color: var(--accent);
+}
+@media (min-width: 1000px) {
+  .app-shell .pdf-studio .pdf-ribbon {
+    position: absolute;
+    top: 6px;
+    right: 206px;
+    max-width: calc(100% - 550px);
+    height: 38px;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+  .app-shell .pdf-studio .pdf-tools {
+    background: none;
+    overflow: auto;
+  }
+  .app-shell .pdf-studio .pdf-tools button {
+    font-size: 0;
+    gap: 0;
+    min-width: var(--control);
+    padding: 4px 8px;
+  }
+  .app-shell .pdf-studio .pdf-search {
+    max-width: none;
+    background: var(--surface);
+  }
+  .app-shell .pdf-studio .pdf-filename {
+    max-width: min(21vw, 240px);
+  }
+  .app-shell .pdf-studio .pdf-search input {
+    width: min(13vw, 184px);
+  }
+  .app-shell .pdf-studio .pdf-tools:has(+ .pdf-search [role='status']) {
+    flex: 1;
+  }
+}
+@media (max-width: 999px) {
+  .app-shell .pdf-studio .desk-tabs button[role='tab'] {
+    padding: 5px 10px;
+  }
+  .pdf-studio .desk-views {
+    min-width: 0;
+  }
+  .pdf-studio .pdf-zoom input[type='range'] {
+    display: none;
+  }
+  .app-shell .pdf-studio .pdf-zoom {
+    margin-left: auto;
+  }
+}
+@media (max-width: 767px) {
+  .desk-rail,
+  .desk-steps button:first-child,
+  .desk-steps button:last-child,
+  .desk-views button:not([aria-label='Exit show view control']) {
+    display: none;
+  }
+  .app-shell .pdf-studio .pdf-foot {
+    overflow-x: auto;
+    padding: 0 5px;
+    scrollbar-width: thin;
+  }
+  .app-shell .pdf-studio .desk-steps input {
+    width: 38px;
+  }
+  .app-shell .pdf-studio .desk-steps {
+    gap: 0;
+  }
+  .app-shell .pdf-studio .studio-tools {
+    padding: 0 6px 6px;
+    max-height: 39dvh;
+  }
+  .pdf-studio .desk-commands {
+    padding: 3px;
+  }
+  .pdf-studio .desk-commands :is(button, a) {
+    font-size: 11px;
+    padding: 5px 8px;
+    min-height: 46px;
+  }
+  .pdf-studio .desk-commands > div {
+    padding-inline: 3px;
+  }
+  .pdf-studio .desk-commands .desk-pointer {
+    flex-direction: row;
+  }
+  .app-shell .pdf-studio .desk-pointer button {
+    flex-direction: column;
+    min-width: 44px;
+  }
+  .pdf-studio .desk-tabs {
+    padding-bottom: 1px;
+  }
+  .pdf-studio .desk-tabs [role='tablist'] {
+    gap: 0;
+  }
+  .pdf-studio .desk-tabs button[role='tab'] {
+    font-size: 12px;
+  }
+  .pdf-studio .studio-panel label {
+    flex: 1 1 auto;
+  }
+  .app-shell .pdf-studio .pdf-count {
+    font-size: 10px;
+    margin-left: 1px;
+  }
+  .pdf-studio[data-present='true'] .pdf-count {
+    display: none;
+  }
+  .pdf-studio[data-present='true'] .desk-views {
+    min-width: 46px;
+  }
+}
+@media (pointer: coarse) {
+  .pdf-studio .desk-pointer button {
+    min-height: 44px;
+  }
+}
+.desk-file {
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--rim);
+  padding-right: 8px;
+  margin-right: 8px;
+}
+.desk-tabs [role='tablist'] {
+  margin-right: auto;
+}
+.desk-file input[hidden] {
+  display: none;
+}
+@media (max-width: 767px) {
+  .desk-file {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import TextPlane from './desk/TextPlane';
 import type { Studio } from './useStudio';
 import MarkLayer from './MarkLayer';
 import Draw from './Draw';
@@ -13,6 +14,7 @@ export default function PdfPage({
   rotation,
   zoom,
   containerWidth,
+  availableHeight = 600,
   onSelect,
   selected,
   thumbnail = false,
@@ -28,6 +30,7 @@ export default function PdfPage({
   rotation: number;
   zoom: number;
   containerWidth: number;
+  availableHeight?: number;
   onSelect: () => void;
   selected: boolean;
   thumbnail?: boolean;
@@ -44,7 +47,18 @@ export default function PdfPage({
   const [ratio, setRatio] = useState(1.414);
   const width = thumbnail
     ? Math.max(48, Math.min(92, containerWidth))
-    : Math.min(1280, Math.max(110, Math.min(640, containerWidth - 32) * zoom));
+    : studio?.reader.fit
+      ? Math.min(
+          2200,
+          Math.max(
+            90,
+            Math.min(
+              containerWidth - 40,
+              studio.reader.fit === 'page' ? (availableHeight - 60) / ratio : Infinity,
+            ),
+          ),
+        )
+      : Math.min(1280, Math.max(110, Math.min(640, containerWidth - 32) * zoom));
   useEffect(() => {
     const node = root.current;
     if (!node) return;
@@ -140,7 +154,16 @@ export default function PdfPage({
       ) : (
         <>
           <canvas ref={canvas} aria-label={`Page ${displayNumber}`} role="img" />
-          {studio && visible && !renderError && (
+          {studio && visible && !renderError && !studio.locked && !studio.sanitizing && (
+            <TextPlane
+              pdf={pdf}
+              page={pageNumber}
+              rotation={rotation}
+              width={width}
+              highlight={studio.reader.highlight}
+            />
+          )}
+          {studio && visible && !renderError && (!studio.reader.hide || studio.sanitizing) && (
             <MarkLayer studio={studio} page={pageNumber - 1} width={width} busy={!!busy} />
           )}
           {studio?.panel === 'Draw' && visible && !busy && (

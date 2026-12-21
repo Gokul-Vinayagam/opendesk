@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PageRef } from './operations';
 export function usePdfPages(pdf: PDFDocumentProxy | undefined, onDirty: () => void) {
@@ -14,12 +14,12 @@ export function usePdfPages(pdf: PDFDocumentProxy | undefined, onDirty: () => vo
       setChecked(new Set());
     });
   }, [pdf]);
-  const selectPage = (index: number) => {
+  const selectPage = useCallback((index: number) => {
     setSelected(index);
     view.current
       ?.querySelector(`[data-position="${index}"]`)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }, []);
   const toggleCheck = (index: number) =>
     setChecked((current) => {
       const next = new Set(current);
