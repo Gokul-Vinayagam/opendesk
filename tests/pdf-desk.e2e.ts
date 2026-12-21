@@ -181,13 +181,11 @@ test('embedded page references navigate and unsafe links stay blocked', async ({
     ctx.register(ctx.obj({ ...base, A: { S: 'URI', URI: PDFString.of('file:///tmp/private') } })),
   );
   await page.goto('/');
-  await page
-    .getByLabel('Choose a file to edit')
-    .setInputFiles({
-      name: 'links.pdf',
-      buffer: Buffer.from(await doc.save()),
-      mimeType: 'application/pdf',
-    });
+  await page.getByLabel('Choose a file to edit').setInputFiles({
+    name: 'links.pdf',
+    buffer: Buffer.from(await doc.save()),
+    mimeType: 'application/pdf',
+  });
   await tab(page, 'Tool');
   await click(page, 'Cross-references');
   await expect(page.getByText('Link 2 · unavailable or blocked')).toBeVisible();
