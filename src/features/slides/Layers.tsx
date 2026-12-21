@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useDesk } from './desk/context';
+import { look } from './desk/format';
 import type { Slide, Item } from './model';
 import {
   CopyPlus,
@@ -22,7 +24,7 @@ export default function Layers({
   notify: (message: string) => void;
 }) {
   // Scope the clipboard to this deck. Never read or overwrite the system clipboard.
-  const [clip, setClip] = useState<Item>();
+  const { clip, copy: setClip } = useDesk();
   const chosen = slide.items.find((o) => o.id === selected);
   const full = slide.items.length >= 200;
   const patch = (values: Partial<Item>) =>
@@ -50,8 +52,7 @@ export default function Layers({
   };
   const style = () => {
     if (!clip || !chosen) return;
-    const { color, fill, fontSize, bold, align, italic, vertical, transparent, face } = clip;
-    patch({ color, fill, fontSize, bold, align, italic, vertical, transparent, face });
+    patch(look(clip));
     notify('');
   };
   useEffect(() => {

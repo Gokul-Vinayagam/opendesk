@@ -1,10 +1,18 @@
 import { useEffect, useState, type ReactNode, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-export default function Overflow({ children, tab }: { children: ReactNode; tab: string }) {
+export default function Overflow({
+  children,
+  tab,
+  selector = '#writer-tools',
+}: {
+  children: ReactNode;
+  tab: string;
+  selector?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [edges, set] = useState({ left: false, right: false });
   useEffect(() => {
-    const bar = host.current?.querySelector<HTMLElement>('#writer-tools');
+    const bar = host.current?.querySelector<HTMLElement>(selector);
     if (!bar) return;
     const update = () => {
       const left = bar.scrollLeft > 2,
@@ -19,9 +27,9 @@ export default function Overflow({ children, tab }: { children: ReactNode; tab: 
       observer.disconnect();
       bar.removeEventListener('scroll', update);
     };
-  }, [tab]);
+  }, [tab, selector]);
   function scroll(dir: number) {
-    const bar = host.current?.querySelector<HTMLElement>('#writer-tools');
+    const bar = host.current?.querySelector<HTMLElement>(selector);
     if (bar)
       bar.scrollBy({
         left: dir * bar.clientWidth * 0.72,

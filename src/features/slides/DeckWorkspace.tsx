@@ -1,3 +1,4 @@
+import { useDesk } from './desk/context';
 import { PanelRightClose } from 'lucide-react';
 import type { Deck, Slide, Item } from './model';
 import Stage from './Stage';
@@ -22,7 +23,27 @@ export default function DeckWorkspace({
   edit: (fn: (s: Slide) => Slide) => void;
   update: (key: string, patch: Partial<Item>) => void;
 }) {
+  const { options, zoom, open } = useDesk();
   const o = s.items.find((o) => o.id === selected);
+  const canvas = (
+    <Stage
+      snap={options.includes('Snap to grid')}
+      slide={visibleSlide(d, s)}
+      locked={(d.master ?? []).map((o) => 'master:' + o.id)}
+      selected={selected}
+      select={setSelected}
+      update={update}
+    >
+      {['Ruler', 'Gridlines', 'Guides'].map(
+        (v) => options.includes(v) && <div key={v} className={'sd-' + v} aria-hidden="true" />,
+      )}
+      {options.includes('Show marks') && !!s.comments?.length && (
+        <button className="sd-badge" onClick={() => open('Comments')}>
+          {s.comments.length} comments
+        </button>
+      )}
+    </Stage>
+  );
   return (
     <div className="deck-body">
       <Filmstrip
@@ -35,13 +56,15 @@ export default function DeckWorkspace({
       />
       <div className="deck-main">
         <div className="slide-workspace">
-          <Stage
-            slide={visibleSlide(d, s)}
-            locked={(d.master ?? []).map((o) => 'master:' + o.id)}
-            selected={selected}
-            select={setSelected}
-            update={update}
-          />
+          {zoom === 100 ? (
+            canvas
+          ) : (
+            <div className="sd-scroll">
+              <div className="sd-canvas" style={{ width: zoom + '%' }}>
+                {canvas}
+              </div>
+            </div>
+          )}
           {o && (
             <div className="deck-inspector">
               <button

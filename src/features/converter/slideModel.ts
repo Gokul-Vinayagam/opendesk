@@ -13,6 +13,13 @@ export interface SlideItem {
   face?: string;
   vertical?: 'top' | 'middle' | 'bottom';
   italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  link?: string;
+  shape?: import('../slides/desk/shapes').Geometry;
+  targetIndex?: number;
+  leading?: number;
+  tracking?: number;
   transparent?: boolean;
   fontSize?: number;
   rotation?: number;
@@ -34,6 +41,7 @@ export interface Slide {
   transition?: import('../slides/transitions').Transition;
   duration?: number;
   advance?: number;
+  noClick?: boolean;
 }
 export function imageData(entries: Record<string, Uint8Array>, path: string) {
   const bytes = entries[path];

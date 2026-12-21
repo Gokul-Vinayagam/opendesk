@@ -27,12 +27,23 @@ const symbols = [
 export function Artwork() {
   const { panel, e } = useTools();
   const insert = usePicture();
+  return <Art panel={panel} insert={insert} initial={selected(e)} />;
+}
+export function Art({
+  panel,
+  insert,
+  initial,
+}: {
+  panel: string;
+  insert: (src: string, alt?: string) => void;
+  initial: string;
+}) {
   const [color, pick] = useState('#2563b9');
   const graph = panel === 'Chart',
     flow = panel === 'Diagram',
     icon = panel === 'Icons';
   const [text, set] = useState(
-    selected(e) ||
+    initial ||
       (graph
         ? 'Research,12\nDesign,18\nTesting,9'
         : flow

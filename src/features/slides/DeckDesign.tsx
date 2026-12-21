@@ -32,7 +32,9 @@ export default function DeckDesign({
             ))}
           </select>
         </label>
-        <button onClick={() => setOpen(true)}>Edit presentation master</button>
+        <button className="deck-master-btn" onClick={() => setOpen(true)}>
+          Edit presentation master
+        </button>
         <button
           disabled={!s.items.some((o) => o.id === selected) || (d.master?.length ?? 0) >= 100}
           onClick={() => change((d) => promoteToMaster(d, s.id, selected))}

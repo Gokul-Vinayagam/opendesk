@@ -29,12 +29,12 @@ const effects: Partial<Record<Transition, string>> = {
 export const approximated = (name: Transition) => !Object.hasOwn(effects, name);
 function transitionXml(s: Slide) {
   const xml = effects[s.transition] ?? 'fade';
-  if (!xml && !s.advance) return '';
+  if (!xml && !s.advance && !s.noClick) return '';
   const ms = Math.round((s.duration ?? 0.4) * 1000);
   const time = s.advance ? ` advTm="${Math.round(s.advance * 1000)}"` : '';
   const speed = ms < 700 ? 'fast' : ms < 1500 ? 'med' : 'slow';
   const body = (duration: string) =>
-    `<p:transition spd="${speed}" advClick="1"${time}${duration}>${xml ? '<p:' + xml + '/>' : ''}</p:transition>`;
+    `<p:transition spd="${speed}" advClick="${s.noClick ? 0 : 1}"${time}${duration}>${xml ? '<p:' + xml + '/>' : ''}</p:transition>`;
   return (
     '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main">' +
     '<mc:Choice Requires="p14">' +
@@ -92,6 +92,7 @@ export function readShow(doc: Document) {
   return {
     ...(name ? { name } : {}),
     hidden: ['0', 'false', 'off'].includes(sld.getAttribute('show') ?? ''),
+    ...(t && ['0', 'false'].includes(t.getAttribute('advClick') ?? '') ? { noClick: true } : {}),
     transition: effect ? readEffect(effect) : ('none' as Transition),
     ...(effect
       ? {

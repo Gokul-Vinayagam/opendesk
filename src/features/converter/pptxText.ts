@@ -91,6 +91,30 @@ export function pptxText(
     color: runs.map(color).find(Boolean) ?? '#000000',
     bold: enabled('b'),
     italic: enabled('i'),
+    ...(Number(
+      field(
+        paragraphs.map((a) => child(child(a, 'lnSpc'), 'spcPct')),
+        'val',
+      ),
+    )
+      ? {
+          leading: Math.max(
+            0.8,
+            Math.min(
+              3,
+              Number(
+                field(
+                  paragraphs.map((a) => child(child(a, 'lnSpc'), 'spcPct')),
+                  'val',
+                ),
+              ) / 100000,
+            ),
+          ),
+        }
+      : {}),
+    underline: !['none', ''].includes(field(runs, 'u') ?? ''),
+    strike: ['sngStrike', 'dblStrike'].includes(field(runs, 'strike') ?? ''),
+    tracking: Math.min(16, Math.max(-2, (Number(field(runs, 'spc')) || 0) / 75)),
     align: align === 'ctr' ? 'center' : align === 'r' ? 'right' : 'left',
     vertical: anchor === 'ctr' ? 'middle' : anchor === 'b' ? 'bottom' : 'top',
   };

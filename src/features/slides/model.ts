@@ -1,10 +1,18 @@
+import {
+  validateExtras,
+  validateLook,
+  validateSlide,
+  type Appearance,
+  type SlideExtras,
+  type DeckExtras,
+} from './desk/extras';
 import { transitions, type Transition } from './transitions';
 import { validateCaptions, type Caption } from './captions';
 import { isMedia, validateMedia } from './media';
 import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
-export interface Item {
+export interface Item extends Appearance {
   animation?: {
     order?: number;
     effect: Exclude<Transition, 'none'> | 'slide';
@@ -37,7 +45,7 @@ export interface Item {
   align: 'left' | 'center' | 'right';
   rotation: number;
 }
-export interface Slide {
+export interface Slide extends SlideExtras {
   hideMaster?: boolean;
   hidden?: boolean;
   advance?: number;
@@ -49,7 +57,7 @@ export interface Slide {
   duration?: number;
   items: Item[];
 }
-export interface Deck {
+export interface Deck extends DeckExtras {
   loop?: boolean;
   master?: Item[];
   version: 1;
@@ -111,6 +119,7 @@ export function readDeck(text: string): Deck {
     d.slides.length > 100
   )
     throw new Error('Invalid presentation.');
+  validateExtras(d);
   const color = (s: unknown) => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
   if (d.master !== undefined && (!Array.isArray(d.master) || d.master.length > 100))
     throw new Error('Invalid presentation master.');
@@ -133,6 +142,7 @@ export function readDeck(text: string): Deck {
       s.items.length > 200
     )
       throw new Error('Invalid slide.');
+    validateSlide(s);
     for (const o of s.items) {
       if (
         !o ||
@@ -182,6 +192,7 @@ export function readDeck(text: string): Deck {
           o.animation.duration > 30)
       )
         throw new Error('Invalid object animation.');
+      validateLook(o);
       if (isMedia(o)) validateMedia(o);
       if (
         o.transcript !== undefined &&

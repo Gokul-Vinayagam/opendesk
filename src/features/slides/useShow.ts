@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { visibleSlide } from './master';
 import { clickSteps, buildCues } from './animation';
 import type { Deck } from './model';
@@ -11,7 +11,8 @@ export function useShow(deck: Deck, start: number, blocked: boolean) {
   });
   const { position, step } = cursor;
   const index = order[position] ?? 0;
-  const current = visibleSlide(deck, deck.slides[index]);
+  const pages = useMemo(() => deck.slides.map((s) => visibleSlide(deck, s)), [deck]);
+  const current = pages[index];
   const steps = clickSteps(current);
   const [paused, setPaused] = useState(false);
   const [background, setBackground] = useState(document.hidden);

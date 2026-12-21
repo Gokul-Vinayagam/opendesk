@@ -80,7 +80,7 @@ export default function ImportPanel({ source }: { source: string | null }) {
     void getFile(source)
       .then((record) => {
         if (!active || control.current) return;
-        if (!record || !/[.](pptx|odp)$/i.test(record.name)) throw new Error();
+        if (!record || !/[.](ppt|pptx|odp)$/i.test(record.name)) throw new Error();
         void open(new File([record.blob], record.name, { type: record.type }), true);
       })
       .catch(() => {
@@ -106,9 +106,9 @@ export default function ImportPanel({ source }: { source: string | null }) {
       <label className="suite-upload">
         <FolderOpen size={18} /> Open presentation
         <input
-          aria-label="Open PPTX, ODP or OpenDesk presentation"
+          aria-label="Open PPTX, ODP or OpenDesk presentation · PPT text recovery"
           type="file"
-          accept=".pptx,.openslides,.odp"
+          accept=".ppt,.pptx,.openslides,.odp"
           disabled={busy}
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -149,6 +149,12 @@ export default function ImportPanel({ source }: { source: string | null }) {
             {preview.slides.length} slides ·{' '}
             {preview.slides.reduce((n, s) => n + s.items.length, 0)} editable objects
           </p>
+          {type === 'ppt' && (
+            <p role="status">
+              PPT text recovery only. Check for missing content or overflow. Layout, images, notes,
+              animations and macros are excluded. Use PPTX for richer editing.
+            </p>
+          )}
           {type === 'odp' && (
             <p>
               ODP imports basic text, rectangles, ellipses, PNG/JPEG images, simple tables and

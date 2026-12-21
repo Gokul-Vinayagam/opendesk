@@ -19,7 +19,11 @@ export default function Properties({
       <h3>Selected {object.kind}</h3>
       <label>
         {object.kind === 'image' ? 'Image description' : 'Object text'}
-        <textarea value={object.text} onChange={(e) => update({ text: e.target.value })} />
+        <textarea
+          aria-label={object.kind === 'image' ? 'Image description' : 'Object text'}
+          value={object.text}
+          onChange={(e) => update({ text: e.target.value })}
+        />
       </label>
       {(object.kind === 'table' || object.kind === 'chart') && (
         <DataProperties object={object} update={update} />
