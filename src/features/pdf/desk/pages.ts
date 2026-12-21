@@ -153,7 +153,7 @@ export async function makePdf(input: ArrayBuffer, r: Request) {
       .getFields()
       .find((field) => field.getName() === r.text);
     if (!f)
-      throw Error('Enter the full name of an existing field. Use Detect fields to see names.');
+      throw Error('PDF: Enter the full name of an existing field. Use Detect fields to see names.');
     if (r.kind === 'Required') f.enableRequired();
     else if (r.kind === 'Optional') f.disableRequired();
     else if (r.kind === 'Read only') f.enableReadOnly();

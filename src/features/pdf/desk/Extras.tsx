@@ -1,3 +1,4 @@
+import References from './References';
 import { Reading } from './Reading';
 import { useState } from 'react';
 import Photos from './Photos';
@@ -91,6 +92,7 @@ export default function Extras({ s }: { s: Studio }) {
   if (p === 'Screen recorder') return <Recorder />;
   if (s.pending || s.pageDirty)
     return <p>Save your edits before using this tool on the saved file.</p>;
+  if (p === 'Cross-references') return <References s={s} />;
   if (p === 'Photo to PDF') return <Photos s={s} />;
   if (actions.includes(p as Action)) return <CopyPanel s={s} action={p as Action} />;
   if (['Compare', 'Measure', 'Extract image', 'Snip and pin'].includes(p)) return <Visuals s={s} />;

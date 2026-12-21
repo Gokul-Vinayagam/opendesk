@@ -39,7 +39,7 @@ export const tabs: Record<string, string[][]> = {
   Tool: [
     ['Print', 'Batch print', 'Batch rename', 'Screen recorder'],
     ['Compress', 'Proofread', 'Translate', 'Snip and pin', 'Find and replace', 'Extract text'],
-    ['Bookmarks', 'Attachments', 'Layers', 'File properties', 'Read mode'],
+    ['Bookmarks', 'Cross-references', 'Attachments', 'Layers', 'File properties', 'Read mode'],
   ],
   'Fill & Sign': [
     [
@@ -79,3 +79,12 @@ export const tabs: Record<string, string[][]> = {
     ],
   ],
 };
+export function available(name: string) {
+  if (name === 'Screen recorder')
+    return (
+      typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
+      typeof MediaRecorder !== 'undefined'
+    );
+  if (name === 'Translate') return 'Translator' in window;
+  return true;
+}

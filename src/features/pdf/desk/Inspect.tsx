@@ -5,12 +5,19 @@ import { getSetting, putSetting } from '../../../lib/storage';
 interface Row {
   title: string;
   open?: () => void;
+  visible?: boolean;
 }
 export default function Inspect({ s }: { s: Studio }) {
   const [rows, set] = useState<Row[]>();
   const [message, show] = useState('');
   const { panel, pdf } = s;
-  const { page, pages, selectPage } = s.reader;
+  const { layers, setLayers, page, pages, selectPage } = s.reader;
+  useEffect(
+    () => () => {
+      if (panel === 'Layers') setLayers(undefined);
+    },
+    [panel, setLayers],
+  );
   useEffect(() => {
     let active = true;
     async function read(): Promise<Row[]> {
@@ -64,9 +71,14 @@ export default function Inspect({ s }: { s: Studio }) {
         }));
       }
       if (panel === 'Layers') {
-        const config = await pdf.getOptionalContentConfig();
+        const config = await (layers?.pdf === pdf ? layers.config : pdf.getOptionalContentConfig());
         return Array.from(config, ([id, g]) => ({
-          title: String(g.name || id) + ' · ' + (g.visible ? 'visible' : 'hidden'),
+          title: String(g.name || id),
+          visible: Boolean(g.visible),
+          open: () => {
+            config.setVisibility(id, !g.visible);
+            setLayers({ pdf, config: Promise.resolve(config) });
+          },
         }));
       }
       if (panel === 'File properties') {
@@ -112,12 +124,20 @@ export default function Inspect({ s }: { s: Studio }) {
     return () => {
       active = false;
     };
-  }, [panel, pdf, page, pages, selectPage, s.blob.size]);
+  }, [panel, pdf, page, pages, selectPage, s.blob.size, layers, setLayers]);
   return (
     <>
       <strong>{panel}</strong>
       {panel === 'Attachments' && <small>Only download attachments you trust.</small>}
-      {panel === 'Layers' && <small>Layer visibility in the current PDF (read only)</small>}
+      {panel === 'Layers' && (
+        <>
+          <small>
+            Preview only. Close Layers to restore the saved view. Hidden layers remain in the PDF
+            and exports.
+          </small>
+          {layers && <button onClick={() => setLayers(undefined)}>Reset layers</button>}
+        </>
+      )}
       {panel === 'Signature status' && (
         <p>Signature fields do not establish validity. Drawn signatures are images.</p>
       )}
@@ -191,8 +211,13 @@ export default function Inspect({ s }: { s: Studio }) {
       )}
       {message && <p role="status">{message}</p>}
       {rows?.length === 0 && panel !== 'Validate signature' && <span>No entries found.</span>}
-      {rows?.map(({ title, open }, i) =>
-        open ? (
+      {rows?.map(({ title, open, visible }, i) =>
+        visible !== undefined ? (
+          <label key={i}>
+            <input type="checkbox" checked={visible} onChange={open} />
+            {title}
+          </label>
+        ) : open ? (
           <button key={i} onClick={open}>
             {title}
           </button>

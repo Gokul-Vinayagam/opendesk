@@ -397,7 +397,7 @@ Video captions import from plain-text WebVTT with validated times, Unicode, up t
 
 ## PDF Studio ribbon
 
-Open a PDF from your device. Use the eight tabs or focus a tab and press the arrow keys. Scroll the ribbon on narrow screens, or collapse it to read. The bottom bar navigates pages and adjusts zoom.
+Open a PDF from your device. Use the eight tabs or focus a tab and press the arrow keys. Use Find PDF tool (Alt + /) to search across tabs, scroll the ribbon on narrow screens, or collapse it to read. The Layers panel previews optional content. Closing it restores saved visibility. The bottom bar navigates pages and adjusts zoom.
 
 - **Home and Edit** cover text selection, pan, text and picture overlays, supported content edits, links, tables, bookmarks, attachments, crop, watermark, background tint, headers, footers and numbering. Audio and video are embedded attachments. Only OpenDesk watermarks have a removal marker. Wipe off opens the permanent redaction workflow.
 - **Page** can insert, replace, combine, split, extract, rotate, resize, reorder and reverse pages or build a linked contents page. Crop and half-page views change visible bounds. They do not erase information. Use redaction for sensitive material.

@@ -415,3 +415,64 @@
     display: none;
   }
 }
+
+.pdf-studio .desk-finder {
+  width: min(460px, 94vw);
+  margin: auto;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+}
+.desk-finder::backdrop {
+  background: rgb(10 18 32 / 0.4);
+}
+.desk-finder > div,
+.desk-finder li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 6px;
+}
+.pdf-studio .desk-finder .desk-file {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  padding: 4px 0;
+}
+.pdf-studio .desk-finder input[type='search'] {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  font-size: 16px;
+}
+.desk-finder ul {
+  max-height: 48dvh;
+  overflow: auto;
+  padding: 0;
+  margin: 4px 0;
+}
+.desk-finder li {
+  border-top: 1px solid var(--rim);
+}
+.pdf-studio .desk-finder li :is(button, a) {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  justify-content: start;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.pdf-studio .desk-finder li svg {
+  color: var(--pdf-accent);
+  flex-shrink: 0;
+}
+.desk-finder li:hover {
+  background: var(--accent-soft);
+}

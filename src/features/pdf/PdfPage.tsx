@@ -45,6 +45,10 @@ export default function PdfPage({
   const [visible, setVisible] = useState(false);
   const [renderError, setRenderError] = useState(false);
   const [ratio, setRatio] = useState(1.414);
+  const preview =
+    studio?.panel === 'Layers' && studio.reader.layers?.pdf === pdf
+      ? studio.reader.layers.config
+      : undefined;
   const width = thumbnail
     ? Math.max(48, Math.min(92, containerWidth))
     : studio?.reader.fit
@@ -100,6 +104,7 @@ export default function PdfPage({
         if (!context) return;
         task = page.render({
           canvas: node,
+          optionalContentConfigPromise: preview,
           canvasContext: context,
           viewport,
           transform: [pixelRatio, 0, 0, pixelRatio, 0, 0],
@@ -118,7 +123,7 @@ export default function PdfPage({
       active = false;
       task?.cancel();
     };
-  }, [pdf, pageNumber, rotation, width, visible]);
+  }, [pdf, pageNumber, rotation, width, visible, preview]);
   return (
     <div
       ref={root}
@@ -154,15 +159,20 @@ export default function PdfPage({
       ) : (
         <>
           <canvas ref={canvas} aria-label={`Page ${displayNumber}`} role="img" />
-          {studio && visible && !renderError && !studio.locked && !studio.sanitizing && (
-            <TextPlane
-              pdf={pdf}
-              page={pageNumber}
-              rotation={rotation}
-              width={width}
-              highlight={studio.reader.highlight}
-            />
-          )}
+          {studio &&
+            visible &&
+            !renderError &&
+            !studio.locked &&
+            !studio.sanitizing &&
+            !preview && (
+              <TextPlane
+                pdf={pdf}
+                page={pageNumber}
+                rotation={rotation}
+                width={width}
+                highlight={studio.reader.highlight}
+              />
+            )}
           {studio && visible && !renderError && (!studio.reader.hide || studio.sanitizing) && (
             <MarkLayer studio={studio} page={pageNumber - 1} width={width} busy={!!busy} />
           )}

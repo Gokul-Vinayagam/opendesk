@@ -84,6 +84,7 @@ import {
 export const icons: Record<string, LucideIcon> = {
   Pan: Hand,
   Select: MousePointer2,
+  'Cross-references': Link,
   'Edit content': FilePen,
   'Add text': Type,
   'Insert picture': ImagePlus,

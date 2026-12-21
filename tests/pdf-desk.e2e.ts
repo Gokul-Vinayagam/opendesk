@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFOperator, PDFOperatorNames, PDFString } from 'pdf-lib';
 import { unzipSync, strFromU8 } from 'fflate';
 import * as XLSX from 'xlsx';
 test.setTimeout(90000);
@@ -117,4 +117,80 @@ test('creates a two-page photo PDF and keeps the open file unchanged', async ({ 
   expect(doc.getPageCount()).toBe(2);
   expect(doc.getPage(0).node.Resources()?.toString()).toContain('Image');
   await expect(page.locator('.pdf-filename')).toHaveText('review.pdf');
+});
+
+test('finds a tool across tabs and rotates every page by keyboard', async ({ page }) => {
+  await open(page);
+  await click(page, 'Find PDF tool');
+  const search = page.getByRole('searchbox', { name: 'Search PDF tools' });
+  await search.fill('rotate all');
+  await search.press('Enter');
+  await click(page, 'Apply to a copy');
+  const doc = await PDFDocument.load(await downloaded(page, 'Download copy'));
+  expect(doc.getPages().map((p) => p.getRotation().angle)).toEqual([90, 90]);
+});
+
+test('optional layer preview changes visible artwork and resets on close', async ({ page }) => {
+  const doc = await PDFDocument.create(),
+    p = doc.addPage([300, 300]),
+    ctx = doc.context;
+  const ref = ctx.register(ctx.obj({ Type: 'OCG', Name: PDFString.of('Blueprint') }));
+  doc.catalog.set(
+    PDFName.of('OCProperties'),
+    ctx.obj({ OCGs: [ref], D: { Order: [ref], ON: [ref] } }),
+  );
+  p.node.set(PDFName.of('Resources'), ctx.obj({ Properties: { Drawing: ref } }));
+  p.pushOperators(
+    PDFOperator.of(PDFOperatorNames.BeginMarkedContentSequence, [
+      PDFName.of('OC'),
+      PDFName.of('Drawing'),
+    ]),
+  );
+  p.drawRectangle({ x: 35, y: 35, width: 230, height: 230 });
+  p.pushOperators(PDFOperator.of(PDFOperatorNames.EndMarkedContent));
+  await page.goto('/');
+  await page.getByLabel('Choose a file to edit').setInputFiles({
+    name: 'layers.pdf',
+    buffer: Buffer.from(await doc.save()),
+    mimeType: 'application/pdf',
+  });
+  const canvas = page.getByRole('img', { name: 'Page 1', exact: true });
+  const center = () =>
+    canvas.evaluate((node: HTMLCanvasElement) =>
+      node.width
+        ? node.getContext('2d')!.getImageData(node.width / 2, node.height / 2, 1, 1).data[0]
+        : -1,
+    );
+  await expect.poll(center).toBe(0);
+  await tab(page, 'Tool');
+  await click(page, 'Layers');
+  await page.getByRole('checkbox', { name: 'Blueprint' }).uncheck();
+  await expect.poll(center).toBe(255);
+  await click(page, 'Close tool panel');
+  await expect.poll(center).toBe(0);
+});
+
+test('embedded page references navigate and unsafe links stay blocked', async ({ page }) => {
+  const doc = await PDFDocument.create(),
+    p = doc.addPage(),
+    next = doc.addPage(),
+    ctx = doc.context;
+  const base = { Type: 'Annot', Subtype: 'Link', Rect: [20, 20, 200, 80] };
+  p.node.addAnnot(ctx.register(ctx.obj({ ...base, Dest: [next.ref, 'Fit'] })));
+  p.node.addAnnot(
+    ctx.register(ctx.obj({ ...base, A: { S: 'URI', URI: PDFString.of('file:///tmp/private') } })),
+  );
+  await page.goto('/');
+  await page
+    .getByLabel('Choose a file to edit')
+    .setInputFiles({
+      name: 'links.pdf',
+      buffer: Buffer.from(await doc.save()),
+      mimeType: 'application/pdf',
+    });
+  await tab(page, 'Tool');
+  await click(page, 'Cross-references');
+  await expect(page.getByText('Link 2 · unavailable or blocked')).toBeVisible();
+  await click(page, 'Link 1 · Go to page 2');
+  await expect(page.getByLabel('Jump to page')).toHaveValue('2');
 });

@@ -1,3 +1,4 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useState, type RefObject } from 'react';
 import type { PageRef } from '../operations';
 export type Navigation = {
@@ -8,6 +9,10 @@ export type Navigation = {
   checked: Set<number>;
 };
 export function useReader(nav: Navigation) {
+  const [layers, setLayers] = useState<{
+    pdf: PDFDocumentProxy;
+    config: ReturnType<PDFDocumentProxy['getOptionalContentConfig']>;
+  }>();
   const [pin, setPin] = useState('');
   const [fieldType, setFieldType] = useState('Text');
   const [tab, setTab] = useState('Home'),
@@ -53,6 +58,8 @@ export function useReader(nav: Navigation) {
   }, [present, pages.length, selected, selectPage]);
   return {
     ...nav,
+    layers,
+    setLayers,
     pin,
     setPin,
     fieldType,

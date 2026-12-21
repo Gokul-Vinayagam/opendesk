@@ -1,5 +1,6 @@
+import Finder from './Finder';
 import { FileTools } from './FileTools';
-import { tabs } from './tabs';
+import { tabs, available } from './tabs';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
@@ -133,6 +134,9 @@ export default function Ribbon({ s, home }: { s: Studio; home: string[] }) {
             </button>
           ))}
         </div>
+        {!s.locked && !s.sanitizing && (
+          <Finder s={s} home={home} command={command} reveal={switchTo} />
+        )}
         <button
           aria-label={fold ? 'Expand PDF ribbon' : 'Collapse PDF ribbon'}
           title="Toggle ribbon"
@@ -161,17 +165,7 @@ export default function Ribbon({ s, home }: { s: Studio; home: string[] }) {
           </div>
         )}
         {groups.map((group, i) => (
-          <div key={i}>
-            {group
-              .filter(
-                (n) =>
-                  (n !== 'Screen recorder' ||
-                    (typeof navigator.mediaDevices?.getDisplayMedia === 'function' &&
-                      typeof MediaRecorder !== 'undefined')) &&
-                  (n !== 'Translate' || 'Translator' in window),
-              )
-              .map(command)}
-          </div>
+          <div key={i}>{group.filter(available).map(command)}</div>
         ))}
         {tab === 'Home' && !s.locked && !s.sanitizing && (
           <div>
