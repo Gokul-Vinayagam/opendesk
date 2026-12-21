@@ -71,6 +71,7 @@ export default function ExportControls({
         Export native project
       </button>
       <button
+        data-format="PDF"
         disabled={busy || !pages.length}
         onClick={() =>
           void task(async (signal) => {
@@ -84,6 +85,7 @@ export default function ExportControls({
         Export PDF
       </button>
       <button
+        data-format="PNG"
         disabled={busy}
         onClick={() =>
           void task(async (signal) => {

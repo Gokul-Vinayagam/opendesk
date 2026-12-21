@@ -8,8 +8,13 @@ export async function pptxExport(input: Deck) {
   checkExpandedDeck(input);
   const d = readDeck(JSON.stringify(input)),
     p = new PptxGenJS();
-  p.defineLayout({ name: 'OPENDESK', width: 13.333333, height: 7.5 });
+  p.defineLayout({
+    name: 'OPENDESK',
+    width: d.widthInches ?? 13.333333,
+    height: d.widthInches ? (d.widthInches * 9) / 16 : 7.5,
+  });
   p.layout = 'OPENDESK';
+  const ratio = ((d.widthInches ?? 1280 / 96) * 96) / 1280;
   p.author = 'OpenDesk';
   p.title = d.name;
   for (const s of d.slides) {
@@ -31,11 +36,17 @@ export async function pptxExport(input: Deck) {
       );
     out.addNotes(notes);
     for (const o of visibleSlide(d, s).items) {
+      const to = d.slides.findIndex((v) => v.id === o.jump);
       const box = {
-        x: o.x / 96,
-        y: o.y / 96,
-        w: o.width / 96,
-        h: o.height / 96,
+        ...(o.link
+          ? { hyperlink: { url: o.link } }
+          : to >= 0
+            ? { hyperlink: { slide: to + 1 } }
+            : {}),
+        x: (o.x * ratio) / 96,
+        y: (o.y * ratio) / 96,
+        w: (o.width * ratio) / 96,
+        h: (o.height * ratio) / 96,
         rotate: o.rotation,
       };
       if (isMedia(o)) {
@@ -61,8 +72,8 @@ export async function pptxExport(input: Deck) {
           o.rows!.map((row) => row.map((text) => ({ text }))),
           {
             ...box,
-            rowH: o.height / 96 / o.rows!.length,
-            fontSize: o.fontSize * 0.75,
+            rowH: (o.height * ratio) / 96 / o.rows!.length,
+            fontSize: o.fontSize * ratio * 0.75,
             color: o.color.slice(1),
             fill: { color: o.fill.slice(1) },
             border: { color: o.color.slice(1), pt: 1 },
@@ -97,11 +108,15 @@ export async function pptxExport(input: Deck) {
         out.addText(o.text, {
           ...box,
           shape: o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect,
-          fontSize: o.fontSize * 0.75,
+          fontSize: o.fontSize * ratio * 0.75,
           color: o.color.slice(1),
           fill: o.transparent ? undefined : { color: o.fill.slice(1) },
           bold: o.bold,
           italic: o.italic,
+          underline: o.underline ? { style: 'sng' } : undefined,
+          strike: o.strike ? 'sngStrike' : undefined,
+          charSpacing: o.tracking ? o.tracking * ratio * 0.75 : undefined,
+          lineSpacingMultiple: o.leading ? o.leading : undefined,
           align: o.align,
           margin: 0,
           breakLine: false,

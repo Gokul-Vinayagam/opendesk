@@ -34,7 +34,7 @@ export function Thumbnail({
   return (
     <button
       ref={ref}
-      aria-label={`${index + 1}. ${slide.name}${slide.hidden ? ' (hidden)' : ''}`}
+      aria-label={`${index + 1}. ${slide.name}${slide.section && <span className="sd-section">{slide.section}</span>}{slide.hidden ? ' (hidden)' : ''}`}
       aria-pressed={active}
       onClick={select}
     >
@@ -44,6 +44,7 @@ export function Thumbnail({
         )}
       </span>
       <span className="thumb-caption">
+        {slide.section && <span className="sd-section">{slide.section}</span>}
         {slide.hidden ? '−' : ''}
         {index + 1}
         <span className="thumb-name">. {slide.name}</span>

@@ -13,7 +13,8 @@ export function fromOdp(entries: Record<string, Uint8Array>, name: string) {
 function fromSlides(parsed: ParsedSlide[], name: string): Deck {
   const d = deck(name.replace(/\.(pptx|odp)$/i, ''));
   if (!parsed.length) throw new Error('The presentation has no slides.');
-  d.slides = parsed.map((p) => {
+  const pages = parsed.map(() => slide());
+  d.slides = parsed.map((p, index) => {
     if (p.unsupported.length)
       throw new Error(
         p.name +
@@ -27,11 +28,12 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
       dx = (1280 - p.width * scale) / 2,
       dy = (720 - p.height * scale) / 2;
     return {
-      ...slide(),
+      ...pages[index],
       name: p.name,
       transition: p.transition ?? 'none',
       duration: p.duration,
       advance: p.advance,
+      noClick: p.noClick,
       hidden: p.hidden,
       background: p.background ?? '#ffffff',
       notes: p.notes ?? '',
@@ -57,6 +59,13 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
           bold: o.bold ?? false,
           face: o.face,
           italic: o.italic,
+          underline: o.underline,
+          strike: o.strike,
+          tracking:
+            o.tracking === undefined ? undefined : Math.max(-2, Math.min(16, o.tracking * scale)),
+          link: o.link,
+          leading: o.leading,
+          jump: o.targetIndex === undefined ? undefined : pages[o.targetIndex]?.id,
           vertical: o.vertical,
           transparent: o.kind === 'text' && o.fill === 'transparent',
           align: o.align ?? 'left',
@@ -75,6 +84,15 @@ export async function importPresentation(
   onPackage?: (entries: Record<string, Uint8Array>) => void,
 ) {
   if (file.size > 30_000_000) throw new Error('Presentation import is limited to 30 MB.');
+  if (/\.ppt$/i.test(file.name)) {
+    report?.('Recovering text from the legacy presentation…');
+    return workerRequest<Deck>(
+      () => new Worker(new URL('./desk/legacy.worker.ts', import.meta.url), { type: 'module' }),
+      { bytes: await file.arrayBuffer(), name: file.name },
+      signal,
+      () => {},
+    );
+  }
   if (/\.openslides$/i.test(file.name)) {
     const d = readDeck(await file.text());
     signal.throwIfAborted();

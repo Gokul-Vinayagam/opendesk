@@ -14,6 +14,8 @@ export default function Stage({
   locked = [],
   playback,
   miniature = false,
+  snap = false,
+  action,
 }: {
   slide: Slide;
   selected?: string;
@@ -23,6 +25,8 @@ export default function Stage({
   locked?: string[];
   playback?: number;
   miniature?: boolean;
+  snap?: boolean;
+  action?: (o: Item) => void;
 }) {
   const [typing, type] = useState('');
   const cues = playback === undefined ? undefined : buildCues(slide);
@@ -56,6 +60,12 @@ export default function Stage({
           fontWeight: o.bold ? 700 : 400,
           fontStyle: o.italic ? 'italic' : 'normal',
           textAlign: o.align,
+          lineHeight: o.leading,
+          letterSpacing: o.tracking ? o.tracking / 12.8 + 'cqw' : undefined,
+          textDecoration:
+            [o.underline ? 'underline' : '', o.strike ? 'line-through' : ''].join(' ').trim() ||
+            undefined,
+          textShadow: o.shadow ? '0.04em 0.05em 0.06em #18203066' : undefined,
           transform: `rotate(${o.rotation}deg)`,
         };
         if (typing === o.id && selected === o.id && update && !readonly && !locked.includes(o.id))
@@ -78,11 +88,14 @@ export default function Stage({
               }}
             />
           );
+        const linked = action && (o.link || o.jump);
         const Frame = miniature || (isMedia(o) && playback !== undefined) ? 'div' : 'button';
         return (
           <Frame
             key={o.id}
-            disabled={Frame === 'button' ? readonly || locked.includes(o.id) : undefined}
+            disabled={
+              Frame === 'button' ? !linked && (readonly || locked.includes(o.id)) : undefined
+            }
             role={Frame === 'div' ? 'group' : undefined}
             className={'slide-object ' + (selected === o.id ? 'selected' : '')}
             aria-label={o.kind + ': ' + (o.text || 'object')}
@@ -93,7 +106,12 @@ export default function Stage({
             onDoubleClick={() => {
               if (update && !readonly && o.kind === 'text') type(o.id);
             }}
-            onClick={() => select?.(o.id)}
+            onClick={(e) => {
+              if (linked) {
+                e.stopPropagation();
+                action?.(o);
+              } else select?.(o.id);
+            }}
             onPointerDown={(e) => {
               if (readonly || locked.includes(o.id)) return;
               select?.(o.id);
@@ -112,7 +130,16 @@ export default function Stage({
             }}
             onPointerUp={() => {
               if (offset?.id === o.id)
-                update?.(o.id, { x: Math.round(offset.x), y: Math.round(offset.y) });
+                update?.(o.id, {
+                  x: Math.min(
+                    1280 - o.width,
+                    snap ? Math.round(offset.x / 20) * 20 : Math.round(offset.x),
+                  ),
+                  y: Math.min(
+                    720 - o.height,
+                    snap ? Math.round(offset.y / 20) * 20 : Math.round(offset.y),
+                  ),
+                });
               drag.current = undefined;
               setOffset(undefined);
             }}
