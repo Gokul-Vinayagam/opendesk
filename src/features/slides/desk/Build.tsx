@@ -3,6 +3,7 @@ import { item } from '../model';
 import { templates, fromTemplate } from '../templates';
 import { useDesk } from './context';
 import { arrange, layouts } from './layout';
+import { paths, shapeName, isGeometry } from './shapes';
 import { Generate } from './Generate';
 export function Build() {
   const { d, s, panel, add, edit, change, close, insert, go } = useDesk();
@@ -116,32 +117,53 @@ export function Build() {
         ))}
       </>
     );
-  if (panel === 'Symbols' || panel === 'Shapes')
+  if (panel === 'Shapes')
+    return (
+      <div className="sd-choices">
+        {Object.keys(paths)
+          .filter(isGeometry)
+          .map((shape) => (
+            <button
+              key={shape}
+              onClick={() =>
+                insert({
+                  ...item('rect'),
+                  shape,
+                  width: 300,
+                  height: 220,
+                  fill: '#2967a4',
+                  color: '#ffffff',
+                  align: 'center',
+                })
+              }
+            >
+              <svg width="32" height="28" viewBox="0 0 100 100" aria-hidden="true">
+                <path d={paths[shape]} fill="currentColor" />
+              </svg>
+              {shapeName(shape)}
+            </button>
+          ))}
+      </div>
+    );
+  if (panel === 'Symbols')
     return (
       <>
         <p>Insert an editable symbol or shape.</p>
         <div className="sd-choices">
-          {(panel === 'Shapes'
-            ? ['Rectangle', 'Ellipse', '→', '▲', '▼', '★', '◆', '◀', '▶', '⬢', '♥', '↔', '⬇']
-            : Array.from('©®™€₹£¥±×÷∞∑√πθ≤≥≈≠°µΩαβγδ∆∫→•✓✗')
-          ).map((v) => (
+          {Array.from('©®™€₹£¥±×÷∞∑√πθ≤≥≈≠°µΩαβγδ∆∫→•✓✗').map((v) => (
             <button
               key={v}
               onClick={() =>
-                insert(
-                  v === 'Rectangle' || v === 'Ellipse'
-                    ? { ...item(v === 'Ellipse' ? 'ellipse' : 'rect'), width: 290, height: 220 }
-                    : {
-                        ...item(),
-                        transparent: true,
-                        text: v,
-                        width: 185,
-                        height: 186,
-                        fontSize: 124,
-                        align: 'center',
-                        vertical: 'middle',
-                      },
-                )
+                insert({
+                  ...item(),
+                  transparent: true,
+                  text: v,
+                  width: 185,
+                  height: 186,
+                  fontSize: 124,
+                  align: 'center',
+                  vertical: 'middle',
+                })
               }
             >
               {v}

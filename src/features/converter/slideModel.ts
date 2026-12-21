@@ -16,6 +16,7 @@ export interface SlideItem {
   underline?: boolean;
   strike?: boolean;
   link?: string;
+  shape?: import('../slides/desk/shapes').Geometry;
   targetIndex?: number;
   leading?: number;
   tracking?: number;

@@ -1,3 +1,4 @@
+import { isGeometry, type Geometry } from './shapes';
 export type SlideExtras = {
   section?: string;
   comments?: { id: string; text: string; author: string; resolved?: boolean }[];
@@ -18,6 +19,8 @@ export type Appearance = {
   tracking?: number;
   leading?: number;
   shadow?: boolean;
+  shape?: Geometry;
+  reveal?: 'words' | 'paragraphs';
 };
 export function safeLink(value: string) {
   try {
@@ -84,6 +87,8 @@ export function validateLook(o: Appearance) {
     !bool(o.underline) ||
     !bool(o.strike) ||
     !bool(o.shadow) ||
+    (o.shape !== undefined && (typeof o.shape !== 'string' || !isGeometry(o.shape))) ||
+    (o.reveal !== undefined && !['words', 'paragraphs'].includes(o.reveal)) ||
     !metric(o.tracking, -2, 16) ||
     !metric(o.leading, 0.8, 3) ||
     (o.link !== undefined && (typeof o.link !== 'string' || !safeLink(o.link))) ||

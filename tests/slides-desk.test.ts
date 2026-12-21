@@ -92,3 +92,11 @@ it('relinks slide actions after an exported deck is reopened with new IDs', asyn
   expect(restored.slides[0].items[0].jump).toBe(restored.slides[1].id);
   expect(restored.slides[0].items[0].leading).toBe(1.5);
 });
+it('exports editable preset shapes instead of substituting rectangles', async () => {
+  const d = deck();
+  const { paths, isGeometry } = await import('../src/features/slides/desk/shapes');
+  const names = Object.keys(paths).filter(isGeometry);
+  d.slides[0].items = names.map((shape) => ({ ...item('rect'), shape }));
+  const reopened = fromPptx(unzipSync(new Uint8Array(await pptxExport(d))), 'shapes.pptx');
+  expect(reopened.slides[0].items.map((o) => o.shape)).toEqual(names);
+});

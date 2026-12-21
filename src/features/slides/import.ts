@@ -64,6 +64,7 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
           tracking:
             o.tracking === undefined ? undefined : Math.max(-2, Math.min(16, o.tracking * scale)),
           link: o.link,
+          shape: o.shape,
           leading: o.leading,
           jump: o.targetIndex === undefined ? undefined : pages[o.targetIndex]?.id,
           vertical: o.vertical,

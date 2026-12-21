@@ -34,6 +34,10 @@ const paragraphs = (value: string, style = '') =>
 const entry = (path: string, type: string) =>
   `<manifest:file-entry manifest:full-path="${path}" manifest:media-type="${type}"/>`;
 export function odpExport(input: Deck) {
+  if ([...(input.master ?? []), ...input.slides.flatMap((s) => s.items)].some((a) => a.shape))
+    throw Error(
+      'Use PPTX or a native copy to preserve these shapes. ODP supports rectangles and ellipses.',
+    );
   checkExpandedDeck(input);
   const d = readDeck(JSON.stringify(input));
   const files: Zippable = { mimetype: [strToU8(odpMime), { level: 0 }] };

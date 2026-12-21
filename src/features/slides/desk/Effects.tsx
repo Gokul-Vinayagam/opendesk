@@ -77,6 +77,21 @@ export function Effects({ objects = false }: { objects?: boolean }) {
       {objects ? (
         <>
           {o && <AnimationProperties object={o} labelPrefix="Ribbon " update={patch} />}
+          {o?.kind === 'text' && o.animation && (
+            <label>
+              Text animation
+              <select
+                value={o.reveal ?? ''}
+                onChange={(e) =>
+                  patch({ reveal: (e.target.value || undefined) as typeof o.reveal })
+                }
+              >
+                <option value="">As one box</option>
+                <option value="words">By word</option>
+                <option value="paragraphs">By paragraph</option>
+              </select>
+            </label>
+          )}
           <button disabled={!o?.animation} onClick={() => paint(o?.animation)}>
             Copy animation
           </button>

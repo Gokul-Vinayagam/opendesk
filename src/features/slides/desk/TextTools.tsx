@@ -82,6 +82,19 @@ export function TextTools() {
           {panel === 'Text studio' && (
             <>
               <label>
+                <input
+                  type="checkbox"
+                  checked={!!selected.shadow}
+                  onChange={() =>
+                    edit((a) => ({
+                      ...a,
+                      items: a.items.map((v) => (v === selected ? { ...v, shadow: !v.shadow } : v)),
+                    }))
+                  }
+                />{' '}
+                Text shadow
+              </label>
+              <label>
                 Line height
                 <input
                   type="number"

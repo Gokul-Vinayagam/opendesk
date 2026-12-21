@@ -1,3 +1,4 @@
+import { Artwork, TextBuild } from './desk/Artwork';
 import { useRef, useState } from 'react';
 import Entrance from './Entrance';
 import { buildCues } from './animation';
@@ -16,6 +17,7 @@ export default function Stage({
   miniature = false,
   snap = false,
   action,
+  children,
 }: {
   slide: Slide;
   selected?: string;
@@ -26,6 +28,7 @@ export default function Stage({
   playback?: number;
   miniature?: boolean;
   snap?: boolean;
+  children?: React.ReactNode;
   action?: (o: Item) => void;
 }) {
   const [typing, type] = useState('');
@@ -172,7 +175,11 @@ export default function Stage({
             }}
           >
             <Entrance object={o} start={active ? cue?.start : undefined}>
-              {isMedia(o) ? (
+              {o.shape ? (
+                <Artwork object={o} />
+              ) : o.kind === 'text' && o.reveal && active && cue && o.animation ? (
+                <TextBuild o={o} start={cue.start} />
+              ) : isMedia(o) ? (
                 <MediaVisual object={o} playing={playback !== undefined} />
               ) : o.kind === 'table' || o.kind === 'chart' ? (
                 <DataVisual object={o} />
@@ -185,6 +192,7 @@ export default function Stage({
           </Frame>
         );
       })}
+      {children}
     </div>
   );
 }

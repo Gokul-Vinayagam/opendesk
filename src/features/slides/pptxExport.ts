@@ -107,12 +107,19 @@ export async function pptxExport(input: Deck) {
       else if (o.kind === 'text' || o.text)
         out.addText(o.text, {
           ...box,
-          shape: o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect,
+          shape: o.shape
+            ? p.ShapeType[o.shape]
+            : o.kind === 'ellipse'
+              ? p.ShapeType.ellipse
+              : p.ShapeType.rect,
           fontSize: o.fontSize * ratio * 0.75,
           color: o.color.slice(1),
           fill: o.transparent ? undefined : { color: o.fill.slice(1) },
           bold: o.bold,
           italic: o.italic,
+          shadow: o.shadow
+            ? { type: 'outer', opacity: 0.38, blur: 2, angle: 45, offset: 2, color: '172335' }
+            : undefined,
           underline: o.underline ? { style: 'sng' } : undefined,
           strike: o.strike ? 'sngStrike' : undefined,
           charSpacing: o.tracking ? o.tracking * ratio * 0.75 : undefined,
@@ -124,11 +131,18 @@ export async function pptxExport(input: Deck) {
           valign: o.vertical ?? 'top',
         });
       else
-        out.addShape(o.kind === 'ellipse' ? p.ShapeType.ellipse : p.ShapeType.rect, {
-          ...box,
-          fill: { color: o.fill.slice(1) },
-          line: { color: o.fill.slice(1) },
-        });
+        out.addShape(
+          o.shape
+            ? p.ShapeType[o.shape]
+            : o.kind === 'ellipse'
+              ? p.ShapeType.ellipse
+              : p.ShapeType.rect,
+          {
+            ...box,
+            fill: { color: o.fill.slice(1) },
+            line: { color: o.fill.slice(1) },
+          },
+        );
     }
   }
   const output = await p.write({ outputType: 'arraybuffer' });

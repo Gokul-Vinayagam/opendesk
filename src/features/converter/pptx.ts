@@ -1,3 +1,4 @@
+import { isGeometry } from '../slides/desk/shapes';
 import { safeLink } from '../slides/desk/extras';
 import { pptxText, slideColors } from './pptxText';
 import { geometry, emptyPrompt } from './pptxGeometry';
@@ -194,7 +195,8 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
       } else {
         const texts = descendants(element, 'p');
         const shape = descendants(element, 'prstGeom')[0]?.getAttribute('prst') ?? 'rect';
-        if (!['rect', 'roundRect', 'ellipse'].includes(shape)) {
+        if (editable && isGeometry(shape)) item.shape = shape;
+        else if (!['rect', 'roundRect', 'ellipse'].includes(shape)) {
           slide.unsupported.push('custom shape ' + shape);
           continue;
         }
@@ -202,7 +204,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.fill = solid(fill) ?? 'transparent';
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
-          if (!editable || shape !== 'ellipse') item.kind = 'text';
+          if (!item.shape && (!editable || shape !== 'ellipse')) item.kind = 'text';
           item.text = texts
             .map((p) =>
               descendants(p, 't')

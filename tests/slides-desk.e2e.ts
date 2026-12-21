@@ -21,13 +21,11 @@ test('Open legacy PPT, edit recovered Unicode text and inspect the new PowerPoin
   page,
 }) => {
   await page.goto('/slides/');
-  await page
-    .getByLabel('Open PPTX, ODP or OpenDesk presentation')
-    .setInputFiles({
-      name: 'Classic.ppt',
-      mimeType: 'application/vnd.ms-powerpoint',
-      buffer: legacyBytes(),
-    });
+  await page.getByLabel('Open PPTX, ODP or OpenDesk presentation').setInputFiles({
+    name: 'Classic.ppt',
+    mimeType: 'application/vnd.ms-powerpoint',
+    buffer: legacyBytes(),
+  });
   await expect(page.getByText(/PPT text recovery only/)).toBeVisible();
   await click(page, 'Create editable copy');
   await click(page, 'text: தமிழ் report');

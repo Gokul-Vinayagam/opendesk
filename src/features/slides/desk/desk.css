@@ -672,3 +672,16 @@
     max-width: 100%;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .sd-reveal {
+    animation-name: object-fade;
+    animation-fill-mode: both;
+  }
+}
+
+.slide-presenter .slide-present-page .slide-object:disabled {
+  pointer-events: none;
+}
+.sd-studio .slide-workspace > .slide-stage {
+  overflow: hidden;
+}
