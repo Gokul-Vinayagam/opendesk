@@ -5,6 +5,7 @@ import './writer.css';
 import './workspace.css';
 import './ribbon.css';
 import './compact.css';
+import './desk/desk.css';
 export default function WriterStudio() {
   const [query] = useSearchParams();
   const id = query.get('id');

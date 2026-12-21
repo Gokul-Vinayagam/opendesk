@@ -1,3 +1,4 @@
+import { useTools } from './desk/context';
 import ParagraphTools from './ParagraphTools';
 import { useState } from 'react';
 import type { Editor } from '@tiptap/core';
@@ -36,6 +37,7 @@ export default function HomeTools({
   spell: boolean;
   toggleSpell: () => void;
 }) {
+  const { open } = useTools();
   const [more, setMore] = useState(false);
   const attr = e.getAttributes('textStyle');
   const size = parseInt(String(attr.fontSize || '16'));
@@ -193,6 +195,14 @@ export default function HomeTools({
         </div>
       </div>
       <ParagraphTools editor={e} />
+      <button
+        className="w-command wd-extra"
+        aria-label="Formatting"
+        title="Formatting and selection"
+        onClick={() => open('Formatting')}
+      >
+        <Ellipsis size={17} />
+      </button>
       <div className="w-group w-proof">
         <Tool icon={Search} caption label="Find" shortcut="Ctrl+F" press={find} />
         <Tool icon={SpellCheck} caption label="Spelling" active={spell} press={toggleSpell} />

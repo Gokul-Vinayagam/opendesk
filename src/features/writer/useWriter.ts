@@ -5,6 +5,7 @@ export function useWriter(id: string) {
   const [value, setValue] = useState<WriterDocument>();
   const [status, setStatus] = useState('Opening…');
   const [error, setError] = useState('');
+  const [auto, setAuto] = useState(true);
   const latest = useRef<WriterDocument>();
   const original = useRef<StoredFile>();
   const revision = useRef(0);
@@ -91,13 +92,25 @@ export function useWriter(id: string) {
     latest.current = doc;
     revision.current++;
     setValue(doc);
-    setStatus('Saving…');
+    setStatus(auto ? 'Saving…' : 'Unsaved changes');
     try {
       localStorage.setItem('writer-draft-' + id, JSON.stringify({ doc, time: Date.now() }));
     } catch {
       /* Large drafts still save immediately to IndexedDB; the unload guard stays active. */
     }
-    void flush();
+    if (auto) void flush();
   };
-  return { value, latest, status, error, change, flush };
+  return {
+    auto,
+    toggleAuto: () => {
+      if (!auto) void flush();
+      setAuto(!auto);
+    },
+    value,
+    latest,
+    status,
+    error,
+    change,
+    flush,
+  };
 }

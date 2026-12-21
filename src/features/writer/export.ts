@@ -1,7 +1,11 @@
 import { downloadFile, putFile, type StoredFile } from '../../lib/storage';
 import { plainText, type WriterDocument } from './model';
 export type WriterFormat = 'docx' | 'html' | 'txt' | 'pdf';
-export async function exportDocx(doc: WriterDocument, signal: AbortSignal): Promise<Blob> {
+export async function exportDocx(
+  doc: WriterDocument,
+  signal: AbortSignal,
+  options?: import('./desk/wordReview').ReviewExport,
+): Promise<Blob> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' });
@@ -23,7 +27,7 @@ export async function exportDocx(doc: WriterDocument, signal: AbortSignal): Prom
       done();
       reject(new Error('DOCX export failed. Your local document is unchanged.'));
     };
-    worker.postMessage(doc);
+    worker.postMessage({ doc, options });
   });
 }
 export function htmlExport(doc: WriterDocument, html: string): Blob {

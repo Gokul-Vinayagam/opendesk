@@ -16,7 +16,7 @@ export function useWriterExports(
   const [preview, setPreview] = useState<PrintPages>();
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
-  const run = async (format: WriterFormat | 'print') => {
+  const run = async (format: WriterFormat | 'print', spread = false) => {
     if (!doc || !editor || busy) return;
     const job = new AbortController();
     controller.current = job;
@@ -29,7 +29,7 @@ export function useWriterExports(
         const rendered = await renderCancelable(doc, html, job.signal, setBusy);
         blob = rendered.blob;
         if (format === 'print') {
-          setPreview(rendered.preview);
+          setPreview({ ...rendered.preview, spread });
           return;
         }
       } else if (format === 'docx') blob = await exportDocx(doc, job.signal);
@@ -58,6 +58,10 @@ export function useWriterExports(
         doc.body,
         doc.setup,
       );
+      if (doc.attachments?.length) {
+        const { saveWriter } = await import('./model');
+        await saveWriter({ ...next, attachments: doc.attachments });
+      }
       setNotice('Saved a separate copy.');
       return next.id;
     } catch {
