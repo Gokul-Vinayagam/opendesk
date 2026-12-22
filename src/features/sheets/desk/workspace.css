@@ -1,0 +1,127 @@
+.sh-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sheets-studio .sh-zoom input[type='range'] {
+  width: 100px;
+  padding: 0;
+  min-height: 26px;
+  accent-color: var(--sh);
+}
+.sh-hint {
+  margin-inline: 12px;
+  background: var(--soft);
+  color: var(--sh);
+  border: none;
+  padding: 6px;
+}
+.app-shell .sheets-studio .sh-work {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 290px;
+  height: calc(100dvh - 354px);
+}
+.app-shell .sheets-studio .sh-work .sheets-grid,
+.sh-mirror {
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  min-height: 0;
+}
+.app-shell .sheets-studio[data-collapsed='true'] .sh-work {
+  height: calc(100dvh - 265px);
+}
+.sh-mirror {
+  background: white;
+  color: #20372e;
+  border-left: 3px solid var(--sh);
+}
+.sh-mirror strong {
+  position: sticky;
+  left: 8px;
+  top: 0;
+  z-index: 2;
+  background: white;
+  padding: 3px;
+}
+.sh-work .sheet-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sh-work .sheets-grid[data-grid='false'] .sheet-cell {
+  border: none;
+}
+.sh-work .sheets-grid[data-eye='true'] {
+  filter: sepia(0.2);
+}
+.sh-work .sheets-grid[data-headings='false'] :is(.sheet-column, .sheet-row-number, .sheet-corner) {
+  visibility: hidden;
+}
+.sh-work .sheet-cell.sh-axis:not(.selected) {
+  background: #eff8fb;
+}
+.sh-work .sheet-cell.sh-match {
+  box-shadow: inset 0 0 0 2px #0573d6;
+}
+.sh-work .sheet-column,
+.sh-work .sheet-row-number {
+  cursor: pointer;
+}
+.app-shell .sheets-studio .sh-data .sheets-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: auto;
+  max-height: 225px;
+  margin: 0;
+  scrollbar-width: thin;
+}
+.sh-data .sheets-panel > section {
+  flex: 0 0 min(390px, 100%);
+  padding: 9px;
+  font-size: 13px;
+  align-items: end;
+}
+.sh-data .sheets-panel :is(input, select, button) {
+  min-height: 32px;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.sh-data .sheets-panel label {
+  max-width: 100%;
+}
+.sh-data .sheets-panel h3 {
+  margin: 0;
+}
+.sheets-studio .sh-charts {
+  max-height: 45vh;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .app-shell .sheets-studio .sheets-heading .sh-share span,
+  .app-shell .sheets-studio .sheets-heading .sh-print,
+  .app-shell .sheets-studio .sheet-formula .sh-help span {
+    display: none;
+  }
+  .app-shell .sheets-studio .sheets-heading .sh-share {
+    padding: 0 7px;
+  }
+  .sheets-studio .wd-rail {
+    margin: 3px;
+  }
+  .app-shell .sheets-studio .sh-ribbon .sh-mini {
+    min-width: 36px;
+    min-height: 35px;
+  }
+  .app-shell .sheets-studio .sheet-formula .sh-help {
+    padding: 0 4px;
+    min-width: 28px;
+  }
+  .app-shell .sheets-studio .sh-work {
+    height: calc(100dvh - 400px);
+  }
+}

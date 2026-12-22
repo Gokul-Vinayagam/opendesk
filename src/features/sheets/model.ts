@@ -3,6 +3,11 @@ import { utils } from 'xlsx';
 export const sheetsType = 'application/x-opendesk-sheets+json';
 export type Value = string | number | boolean;
 export interface Style {
+  font?: string;
+  vertical?: 'top' | 'center' | 'bottom';
+  strike?: boolean;
+  rotation?: number;
+  indent?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -15,6 +20,9 @@ export interface Style {
   size?: number;
 }
 export interface Cell {
+  picture?: string;
+  link?: string;
+  unlocked?: boolean;
   input: string;
   style?: Style;
   comment?: string;
@@ -41,6 +49,9 @@ export interface Chart {
   kind: string;
 }
 export interface Sheet {
+  paper?: import('./desk/properties').Paper;
+  groups?: { range: string; hidden: boolean }[];
+  attachments?: { name: string; id: string }[];
   pivot?: import('./pivot').PivotSpec;
   id: string;
   name: string;
@@ -60,6 +71,7 @@ export interface Sheet {
   landscape: boolean;
 }
 export interface Book {
+  structureLocked?: boolean;
   importWarnings?: string[];
   version: 1;
   id: string;

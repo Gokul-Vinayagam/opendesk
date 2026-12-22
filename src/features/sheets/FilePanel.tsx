@@ -1,3 +1,4 @@
+import { escapeXml } from '../converter/xml';
 import { useState } from 'react';
 import { downloadFile, putFile } from '../../lib/storage';
 import { sheetTask } from './client';
@@ -92,9 +93,10 @@ export default function FilePanel({
         <p>
           OpenDesk and JSON retain all editor features. XLSX exports values, formulas, cell styles,
           comments, merges, validation, comparison fills, print setup and frozen panes. Pivot sheets
-          export as values. Keep the native file for refresh links and charts. XLS/ODS retain
-          supported cell data/formulas with reduced formatting. CSV/TSV creates one file per sheet
-          and escapes potentially executable text. PDF exports the active sheet's print area.
+          export as values. Keep the native file for pivot links, attachments, images, grouping and
+          charts. XLS/ODS retain supported cell data/formulas with reduced formatting. CSV/TSV
+          creates one file per sheet and escapes potentially executable text. PDF exports the active
+          sheet's print area.
         </p>
       </section>
       <section>
@@ -136,7 +138,15 @@ export default function FilePanel({
           disabled={busy || draft !== undefined}
           onClick={() =>
             run(async () => {
-              setPreview(printHtml(sheet, values));
+              setPreview(
+                '<header>' +
+                  escapeXml(sheet.paper?.header ?? book.name) +
+                  '</header>' +
+                  printHtml(sheet, values) +
+                  '<footer>' +
+                  escapeXml(sheet.paper?.footer ?? '') +
+                  '</footer>',
+              );
             })
           }
         >
@@ -154,9 +164,13 @@ export default function FilePanel({
                 const doc = frame.contentDocument!;
                 doc.open();
                 doc.write(
-                  '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 ' +
+                  '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' +
+                    (sheet.paper?.size ?? 'A4') +
+                    ' ' +
                     (sheet.landscape ? 'landscape' : 'portrait') +
-                    ';margin:15mm}body{font-family:sans-serif}tr{break-inside:avoid}</style></head><body>' +
+                    ';margin:' +
+                    (sheet.paper?.margin ?? 15) +
+                    'mm}body{font-family:sans-serif}tr{break-inside:avoid}</style></head><body>' +
                     preview +
                     '</body></html>',
                 );

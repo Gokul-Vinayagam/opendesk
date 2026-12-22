@@ -1,4 +1,16 @@
-import { ArrowLeft, Copy, ChevronDown, ChevronUp, Save, Undo2, Redo2 } from 'lucide-react';
+import { useStudio } from './desk/studio';
+import {
+  Search,
+  Share2,
+  Printer,
+  ArrowLeft,
+  Copy,
+  ChevronDown,
+  ChevronUp,
+  Save,
+  Undo2,
+  Redo2,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { StudioMark } from '../../components/Suite';
 import AppearanceButton from '../../components/AppearanceButton';
@@ -13,6 +25,7 @@ export default function SheetHeader({
   collapsed: boolean;
   setCollapsed: (value: boolean) => void;
 }) {
+  const { tab: go, open } = useStudio();
   const navigate = useNavigate(),
     book = e.book!,
     sheet = e.sheet!;
@@ -73,6 +86,32 @@ export default function SheetHeader({
             {collapsed ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
           </button>
           <AppearanceButton />
+          {!sheet.pivot && (
+            <>
+              <button aria-label="Search tools" title="Search tools" onClick={() => open('Search')}>
+                <Search size={17} />
+              </button>
+              <button
+                className="sh-print"
+                title="Print settings"
+                aria-label="Print settings"
+                onClick={() => {
+                  setCollapsed(false);
+                  go('File');
+                }}
+              >
+                <Printer size={17} />
+              </button>
+              <button
+                aria-label="Share"
+                className="sh-share"
+                onClick={() => open('Share workbook')}
+              >
+                <Share2 size={16} />
+                <span>Share</span>
+              </button>
+            </>
+          )}
         </div>
       </header>
       <div
@@ -101,7 +140,20 @@ export default function SheetHeader({
       >
         {(sheet.pivot
           ? ['Summary', 'File']
-          : ['Home', 'Data', 'Charts', 'Layout', 'Review', 'File']
+          : [
+              'Home',
+              'Data',
+              'Insert',
+              'Page Layout',
+              'Formulas',
+              'Review',
+              'View',
+              'Tools',
+              'Premium',
+              'Charts',
+              'Layout',
+              'File',
+            ]
         ).map((tab) => (
           <button
             role="tab"
@@ -110,7 +162,7 @@ export default function SheetHeader({
             key={tab}
             onClick={() => {
               setCollapsed(false);
-              e.setTab(tab === 'Summary' ? 'Home' : tab);
+              go(tab === 'Summary' ? 'Home' : tab);
             }}
           >
             {tab}

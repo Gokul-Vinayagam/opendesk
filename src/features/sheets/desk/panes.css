@@ -1,0 +1,135 @@
+.sh-pane {
+  display: block;
+  width: clamp(300px, 26vw, 420px);
+  background: var(--surface);
+  border-left: 1px solid var(--edge);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  color: var(--ink);
+  scrollbar-width: thin;
+}
+.sh-pane > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--edge);
+}
+.sh-pane > header button {
+  margin-left: auto;
+}
+.sh-pane fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sh-pane > fieldset {
+  padding: 12px;
+}
+.sh-pane :is(label, p, small, pre, button, code) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.45;
+  margin: 0;
+}
+.sh-pane pre {
+  white-space: pre-wrap;
+}
+.sh-pane :is(input, textarea, select, img, canvas, section) {
+  max-width: 100%;
+  min-width: 0;
+}
+.sh-pane :is(img, canvas) {
+  height: auto;
+}
+.sh-pane textarea {
+  width: 100%;
+  min-height: 100px;
+}
+.sh-pane label {
+  display: flex;
+  gap: 4px;
+  flex-direction: column;
+}
+.sh-pane label:has(input[type='checkbox']) {
+  flex-direction: row;
+  align-items: center;
+}
+.sh-pane label input[type='checkbox'] {
+  min-height: 18px;
+  accent-color: var(--sh);
+}
+.sh-pane button {
+  min-height: 34px;
+  background: var(--soft);
+  color: var(--sh);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sh-pane button:hover {
+  border-color: var(--sh);
+}
+.sh-pane button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.sh-pane dl {
+  margin: 0;
+}
+.sh-pane dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  border-bottom: 1px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.sh-pane .sh-cloud {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sh-pane .sh-condition > section:first-child {
+  display: none;
+}
+.sh-pane .sheets-panel > section {
+  padding: 8px;
+  min-width: 0;
+}
+.sh-pane .sheet-charts {
+  display: block;
+}
+@media (max-width: 760px) {
+  .app-shell .sheets-studio .sh-work:has(.sh-pane) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(160px, 1fr) auto;
+    height: auto;
+  }
+  .app-shell .sheets-studio .sh-work:has(.sh-pane) .sheets-grid {
+    height: 28dvh;
+  }
+  .sh-work .sh-pane {
+    width: 100%;
+    max-height: 44dvh;
+    border-block: 1px solid var(--edge);
+    grid-column: 1/-1;
+  }
+  .sh-work:has(.sh-pane) .sh-mirror {
+    max-height: 20dvh;
+  }
+}
