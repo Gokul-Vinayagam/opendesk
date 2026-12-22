@@ -1,3 +1,4 @@
+import { extraFormat, fontName, importLayout } from './desk/excel';
 import { readColors, readRules } from './xlsxRules';
 import type * as XLSX from 'xlsx';
 import { strFromU8 } from 'fflate';
@@ -5,6 +6,8 @@ import { unpack } from '../converter/archive';
 import type { Book } from './model';
 interface Styles {
   Fonts?: {
+    strike?: boolean;
+    name?: string;
     bold?: boolean;
     italic?: boolean;
     underline?: boolean;
@@ -26,6 +29,10 @@ export function importStyles(book: Book, source: XLSX.WorkBook, data: ArrayBuffe
 
   const entries = unpack(data, 4000, 100_000_000);
   const colors = readColors(strFromU8(entries['xl/styles.xml'] ?? new Uint8Array()));
+  const formats = extraFormat(strFromU8(entries['xl/styles.xml'] ?? new Uint8Array()));
+  book.structureLocked = /<workbookProtection\b[^>]*lockStructure="(1|true)"/.test(
+    strFromU8(entries['xl/workbook.xml'] ?? new Uint8Array()),
+  );
   const relationships = new Map<string, string>();
   for (const m of strFromU8(entries['xl/_rels/workbook.xml.rels'] ?? new Uint8Array()).matchAll(
     /<Relationship\b[^>]*>/g,
@@ -46,6 +53,7 @@ export function importStyles(book: Book, source: XLSX.WorkBook, data: ArrayBuffe
     const bytes = entries[paths[i] ?? `xl/worksheets/sheet${i + 1}.xml`];
     if (!bytes) return;
     const xml = strFromU8(bytes);
+    importLayout(xml, sheet);
     readRules(xml, sheet, colors, book);
     if (styles)
       for (const match of xml.matchAll(/<(?:\w+:)?c\b[^>]*>/g)) {
@@ -58,7 +66,11 @@ export function importStyles(book: Book, source: XLSX.WorkBook, data: ArrayBuffe
           fill = styles.Fills?.[xf.fillId ?? 0];
         const color = (rgb?: string) =>
           rgb && /^(?:[A-Fa-f\d]{2})?[A-Fa-f\d]{6}$/.test(rgb) ? '#' + rgb.slice(-6) : undefined;
+        sheet.cells[ref].unlocked = formats[index]?.unlocked;
         sheet.cells[ref].style = {
+          ...formats[index]?.style,
+          font: fontName(font?.name),
+          strike: !!font?.strike,
           ...sheet.cells[ref].style,
           bold: Boolean(font?.bold),
           italic: Boolean(font?.italic),

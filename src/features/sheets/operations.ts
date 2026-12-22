@@ -1,3 +1,4 @@
+import { editable } from './desk/properties';
 import { dateSerial } from './cellRules';
 import {
   address,
@@ -11,7 +12,8 @@ import {
   type Results,
 } from './model';
 export function allowed(sheet: Sheet, ref: string, input: string) {
-  if (sheet.protected) throw new Error('This sheet is protected. Unprotect it before editing.');
+  if (!editable(sheet, ref))
+    throw new Error('This sheet is protected. Unprotect it before editing.');
   if (input.length > 32767) throw new Error('Cell text is limited to 32,767 characters.');
   for (const rule of sheet.rules) {
     const p = position(ref),

@@ -1,3 +1,4 @@
+import { alignment, fontName } from './desk/excel';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { appendRules, differentialStyles } from './xlsxRules';
 import type { Book, Style } from './model';
@@ -20,13 +21,13 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
   const oldXfs = styles.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/)?.[1] ?? '';
   const xfs: string[] = oldXfs.match(/<xf\b[^>]*(?:\/>|>[\s\S]*?<\/xf>)/g) ?? [];
   const indices = new Map<string, number>();
-  const index = (style: Style, old: number) => {
-    const key = JSON.stringify([style, old]);
+  const index = (style: Style, old: number, unlocked?: boolean) => {
+    const key = JSON.stringify([style, old, unlocked]);
     if (indices.has(key)) return indices.get(key)!;
     const numFmt = xfs[old]?.match(/numFmtId="(\d+)"/)?.[1] ?? '0';
     const font = fonts.length;
     fonts.push(
-      `<font><sz val="${style.size ?? 11}"/><name val="Calibri"/>${style.bold ? '<b/>' : ''}${style.italic ? '<i/>' : ''}${style.underline ? '<u/>' : ''}${style.color ? `<color rgb="FF${style.color.slice(1)}"/>` : ''}</font>`,
+      `<font><sz val="${style.size ?? 11}"/><name val="${fontName(style.font) ?? 'Calibri'}"/>${style.strike ? '<strike/>' : ''}${style.bold ? '<b/>' : ''}${style.italic ? '<i/>' : ''}${style.underline ? '<u/>' : ''}${style.color ? `<color rgb="FF${style.color.slice(1)}"/>` : ''}</font>`,
     );
     const fill = style.background ? fills.length : 0;
     if (style.background)
@@ -35,7 +36,7 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
       );
     const n = xfs.length;
     xfs.push(
-      `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fill}" borderId="${style.border ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${style.align ?? 'left'}" wrapText="${style.wrap ? 1 : 0}"/></xf>`,
+      `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fill}" borderId="${style.border ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" applyProtection="1"><alignment${alignment(style)} horizontal="${style.align ?? 'left'}" wrapText="${style.wrap ? 1 : 0}"/><protection locked="${unlocked ? 0 : 1}"/></xf>`,
     );
     indices.set(key, n);
     return n;
@@ -46,9 +47,10 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
     let xml = strFromU8(files[path]);
     xml = xml.replace(/<c\b([^>]*\br="([A-Z]+\d+)"[^>]*)>/g, (all, attrs: string, ref: string) => {
       const style = sheet.cells[ref]?.style;
-      if (!style) return all;
+      const unlocked = sheet.cells[ref]?.unlocked;
+      if (!style && !unlocked) return all;
       const old = Number(attrs.match(/\bs="(\d+)"/)?.[1] ?? 0);
-      return `<c${attrs.replace(/\s+s="\d+"/, '')} s="${index(style, old)}">`;
+      return `<c${attrs.replace(/\s+s="\d+"/, '')} s="${index(style ?? {}, old, unlocked)}">`;
     });
     const pane =
       sheet.freeze || sheet.freezeCols
@@ -72,5 +74,12 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
   replace('cellXfs', xfs);
   if (colors.size) styles = styles.replace(/<dxfs[^>]*\/>/, () => differentialStyles(colors));
   files['xl/styles.xml'] = strToU8(styles);
+  if (book.structureLocked)
+    files['xl/workbook.xml'] = strToU8(
+      strFromU8(files['xl/workbook.xml']).replace(
+        /<(bookViews|sheets)\b/,
+        '<workbookProtection lockStructure="1"/><$1',
+      ),
+    );
   return zipSync(files);
 }

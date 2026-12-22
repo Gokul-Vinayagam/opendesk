@@ -31,7 +31,9 @@ export default function SheetTabs({
             {s.name}
           </button>
         ))}
-        <button onClick={add}>+ Sheet</button>
+        <button disabled={book.structureLocked} onClick={add}>
+          + Sheet
+        </button>
       </div>
       <details className="sheets-sheet-options">
         <summary>Worksheet settings</summary>
@@ -44,10 +46,14 @@ export default function SheetTabs({
               onChange={(e) => setName(e.target.value)}
             />
           </label>
-          <button onClick={() => act(() => change((b) => renameSheet(b, sheet.id, name)))}>
+          <button
+            disabled={book.structureLocked}
+            onClick={() => act(() => change((b) => renameSheet(b, sheet.id, name)))}
+          >
             Rename sheet
           </button>
           <button
+            disabled={book.structureLocked}
             onClick={() =>
               act(() =>
                 change((b) => ({
@@ -66,7 +72,10 @@ export default function SheetTabs({
           >
             Duplicate sheet
           </button>
-          <button disabled={book.sheets.length === 1} onClick={() => dialog.current?.showModal()}>
+          <button
+            disabled={book.structureLocked || book.sheets.length === 1}
+            onClick={() => dialog.current?.showModal()}
+          >
             Delete sheet
           </button>
           <button

@@ -1,3 +1,4 @@
+import { layoutXml } from './desk/excel';
 import { DOMParser } from '@xmldom/xmldom';
 import { rangeOf, type Book, type Rule, type Sheet, type Condition } from './model';
 import { escapeXml as escape } from '../converter/xml';
@@ -91,8 +92,12 @@ export function appendRules(xml: string, sheet: Sheet, colors: Map<string, numbe
     : '';
   const after =
     /<(?:hyperlinks|printOptions|pageMargins|pageSetup|headerFooter|rowBreaks|colBreaks|ignoredErrors|drawing|legacyDrawing|tableParts|extLst)\b|<\/worksheet>/;
-  const layout = sheet.landscape ? '<pageSetup orientation="landscape"/>' : '';
-  return xml.replace(after, (tag) => conditions + validations + layout + tag);
+  return xml
+    .replace(after, (tag) => conditions + validations + tag)
+    .replace(
+      /<(?:ignoredErrors|drawing|legacyDrawing|tableParts|extLst)\b|<\/worksheet>/,
+      (tag) => layoutXml(sheet) + tag,
+    );
 }
 export function differentialStyles(colors: Map<string, number>) {
   return (
