@@ -123,3 +123,29 @@ it('moves groups and breaks on structural edits and escapes print text', () => {
   expect(printHtml(t, {})).toContain('&lt;test&gt;');
   expect(printHtml(t, {})).toContain('data-page-break');
 });
+it('runs scenario comparisons and goal seek without committing trials', async () => {
+  const { trials } = await import('../src/features/sheets/desk/trials');
+  const b = blankBook(),
+    s = b.sheets[0];
+  s.cells = { A1: { input: '2' }, B1: { input: '=A1*5' } };
+  const t = { sheet: s.id, source: 'A1', output: 'B1', list: '1,2,3', goal: false };
+  expect(trials(b, t)).toEqual([
+    ['1', '5'],
+    ['2', '10'],
+    ['3', '15'],
+  ]);
+  expect(+trials(b, { ...t, goal: true, list: '40,0,16' })[0][0]).toBe(8);
+  expect(() => trials(b, { ...t, goal: true, list: '99,1,5' })).toThrow('opposite sides');
+  expect(s.cells.A1.input).toBe('2');
+});
+it('runs whitelisted cleanup steps atomically and preserves input on errors', async () => {
+  const { recipe } = await import('../src/features/sheets/desk/recipe');
+  const s = setCells(blankSheet(), { A1: '  north ' });
+  expect(recipe(s, 'A1', ['Trim spaces', 'Uppercase', 'Mark bold']).cells.A1).toMatchObject({
+    input: 'NORTH',
+    style: { bold: true },
+  });
+  expect(() => recipe(s, 'A1', ['Trim spaces', 'To number'])).toThrow('convert');
+  expect(() => recipe(s, 'A1', ['Unsupported'])).toThrow();
+  expect(s.cells.A1.input).toBe('  north ');
+});

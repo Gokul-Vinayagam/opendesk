@@ -1,11 +1,12 @@
 import { escapeXml } from '../converter/xml';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { downloadFile, putFile } from '../../lib/storage';
 import { sheetTask } from './client';
 import { sheetPdf, printHtml } from './printing';
 import type { Output } from '../converter/types';
 import { rangeOf, type Book, type Sheet, type Results } from './model';
 export default function FilePanel({
+  showPreview,
   book,
   sheet,
   values,
@@ -13,6 +14,7 @@ export default function FilePanel({
   run,
   update,
 }: {
+  showPreview?: boolean;
   book: Book;
   sheet: Sheet;
   values: Results;
@@ -24,8 +26,25 @@ export default function FilePanel({
     [formulas, setFormulas] = useState(false),
     [valuesOnly, setValuesOnly] = useState(false),
     [message, setMessage] = useState(''),
-    [preview, setPreview] = useState('');
+    [visible, setVisible] = useState(!!showPreview);
   const [draft, setDraft] = useState<string>();
+  const { preview, error } = useMemo(() => {
+    if (!visible || busy || draft !== undefined) return {};
+    try {
+      return {
+        preview:
+          '<header>' +
+          escapeXml(sheet.paper?.header ?? book.name) +
+          '</header>' +
+          printHtml(sheet, values) +
+          '<footer>' +
+          escapeXml(sheet.paper?.footer ?? '') +
+          '</footer>',
+      };
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : 'Cannot render preview.' };
+    }
+  }, [visible, sheet, values, busy, draft, book.name]);
   const exportFiles = () =>
     run(async (signal) => {
       setMessage('Building export…');
@@ -117,7 +136,7 @@ export default function FilePanel({
                 return;
               }
               setDraft(undefined);
-              setPreview('');
+              setVisible(false);
               update((s) => ({ ...s, printArea }));
             }}
           />
@@ -134,24 +153,10 @@ export default function FilePanel({
         {draft !== undefined && (
           <p role="alert">Enter a range such as A1:D10. Your previous print area is still saved.</p>
         )}
-        <button
-          disabled={busy || draft !== undefined}
-          onClick={() =>
-            run(async () => {
-              setPreview(
-                '<header>' +
-                  escapeXml(sheet.paper?.header ?? book.name) +
-                  '</header>' +
-                  printHtml(sheet, values) +
-                  '<footer>' +
-                  escapeXml(sheet.paper?.footer ?? '') +
-                  '</footer>',
-              );
-            })
-          }
-        >
-          Print preview
+        <button disabled={busy || draft !== undefined} onClick={() => setVisible(!visible)}>
+          {visible ? 'Hide preview' : 'Print preview'}
         </button>
+        {error && <p role="alert">{error}</p>}
         {preview && (
           <>
             <div className="sheet-print-preview" dangerouslySetInnerHTML={{ __html: preview }} />

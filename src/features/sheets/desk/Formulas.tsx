@@ -47,7 +47,7 @@ export function Library() {
     return (
       <>
         <p>All worksheets recalculate automatically in a background worker.</p>
-        <button onClick={e.recalculate}>Calculate now</button>
+        <button onClick={() => e.recalculate()}>Calculate now</button>
         <label>
           <input type="checkbox" checked={e.manual} onChange={() => e.toggleManual()} />
           Manual calculation

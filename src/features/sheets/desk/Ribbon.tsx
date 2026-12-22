@@ -72,10 +72,18 @@ export default function Ribbon() {
       ['Edit links', Icon.Link],
       ['Refresh all', Icon.RefreshCw],
       ['What-if analysis', Icon.FlaskConical],
+      ['Goal seek', Icon.Target],
       ['Data analysis', Icon.ChartNoAxesCombined],
     ],
     'Page Layout': [
-      ['Print preview', Icon.Printer, go('File')],
+      [
+        'Print preview',
+        Icon.Printer,
+        () => {
+          tab('File');
+          open('Print preview');
+        },
+      ],
       ['Page setup', Icon.FileText],
       ['Print area', Icon.Square],
       ['Header & footer', Icon.PanelTop],
@@ -143,6 +151,9 @@ export default function Ribbon() {
       ['Enhance table', Icon.TableProperties, enhance],
       ['Quick formula', Icon.Sigma],
       ['Smart toolbox', Icon.Replace],
+      ['Macros', Icon.Workflow],
+      ['Python editor', Icon.Code],
+      ['VB editor', Icon.FileCode],
       ['Developer', Icon.Code2],
       ['Protection', Icon.Shield],
       ['Attachments', Icon.Paperclip],

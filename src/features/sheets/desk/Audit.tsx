@@ -26,7 +26,7 @@ export function Audit() {
       )}
       <button onClick={() => open('')}>Remove highlights</button>
       {panel === 'Evaluate formula' && (
-        <button onClick={e.recalculate}>Re-evaluate workbook</button>
+        <button onClick={() => e.recalculate()}>Re-evaluate workbook</button>
       )}
     </>
   );

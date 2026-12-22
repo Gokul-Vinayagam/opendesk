@@ -93,3 +93,29 @@ test('all ribbon tabs fit the viewport and zoom and invoice tools work', async (
   await expect(page.getByLabel('Cell value or formula')).toHaveValue('=D12+D13');
   await expect(page.getByRole('gridcell', { name: 'D14: 354.00', exact: true })).toBeVisible();
 });
+test('run a reversible macro and compare trial values without modifying inputs', async ({
+  page,
+}) => {
+  await create(page);
+  await cell(page, 'A1', '  North  ');
+  await tab(page, 'Tools');
+  await button(page, 'Macros').click();
+  await button(page, 'Add step').click();
+  await button(page, 'Run macro on A1').click();
+  await expect(page.getByLabel('Cell value or formula')).toHaveValue('North');
+  await button(page, 'Undo').click();
+  await expect(page.getByLabel('Cell value or formula')).toHaveValue('  North  ');
+  await tab(page, 'Home');
+  await cell(page, 'A1', '20');
+  await cell(page, 'B1', '=A1*2');
+  await select(page, 'A1');
+  await tab(page, 'Data');
+  await button(page, 'What-if analysis').click();
+  await page.getByLabel('Formula cell', { exact: true }).fill('B1');
+  await button(page, 'Compare scenarios').click();
+  await expect(button(page, 'A1 = 30 · B1 = 60')).toBeVisible();
+  await expect(page.getByLabel('Cell value or formula')).toHaveValue('20');
+  await button(page, 'A1 = 30 · B1 = 60').click();
+  await calculated(page);
+  await expect(page.getByRole('gridcell', { name: 'B1: 60', exact: true })).toBeVisible();
+});

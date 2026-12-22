@@ -48,6 +48,18 @@ export default function SheetHeader({
           {e.draftDirty ? 'Editing cell…' : e.state.status}
         </span>
         <div className="sheet-quick">
+          <label
+            className="sh-auto"
+            title="Pause background saves. Recovery and save on exit stay enabled."
+          >
+            <input
+              type="checkbox"
+              role="switch"
+              checked={e.state.automatic}
+              onChange={e.state.toggle}
+            />
+            AutoSave
+          </label>
           <button aria-label="Undo" title="Undo" disabled={!e.undo} onClick={() => e.history(true)}>
             <Undo2 size={18} />
           </button>

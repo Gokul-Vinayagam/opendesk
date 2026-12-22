@@ -10,7 +10,7 @@ export default function Numbers() {
       n = Math.max(0, Math.min(10, (format.match(/\.(0+)/)?.[1].length ?? 0) + delta));
     apply({
       format:
-        (format.includes('$') ? '$' : format.includes('₹') ? '₹' : '') +
+        (format.includes('$') ? '$' : format.includes('₹') ? '"₹"' : '') +
         (format.includes(',') ? '#,##0' : '0') +
         (n ? '.' + '0'.repeat(n) : '') +
         (format.includes('%') ? '%' : ''),

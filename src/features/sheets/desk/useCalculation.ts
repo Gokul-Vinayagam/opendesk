@@ -34,8 +34,8 @@ export function useCalculation(book: Book | undefined, setError: (msg: string) =
     stale: !!snapshot && snapshot !== book,
     calculating: target !== calculated,
     toggleManual: () => freeze(snapshot ? undefined : book),
-    recalculate: () => {
-      if (snapshot) freeze(book);
+    recalculate: (current?: Book) => {
+      if (snapshot) freeze(current ?? book);
       retry((r) => r + 1);
     },
   };

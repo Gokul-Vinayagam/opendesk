@@ -87,6 +87,7 @@ export default function SheetEditor({ id }: { id: string }) {
           )}
           {e.tab === 'File' && (
             <FilePanel
+              showPreview={studio.panel === 'Print preview'}
               key={sheet.id}
               book={book}
               sheet={sheet}
@@ -202,7 +203,7 @@ export default function SheetEditor({ id }: { id: string }) {
             </button>
           )}
           <Zoom />
-          <button onClick={e.recalculate}>Recalculate</button>
+          <button onClick={() => e.recalculate()}>Recalculate</button>
           {e.busy && <button onClick={e.cancel}>Cancel processing</button>}
         </div>{' '}
         <SheetTabs

@@ -1,3 +1,4 @@
+import { trials, type Trial } from './desk/trials';
 import { buildPivot, type PivotSpec } from './pivot';
 import { alterStructure } from './structure';
 import { calculate, functionNames } from './formulas';
@@ -7,6 +8,7 @@ self.onmessage = ({
   data,
 }: MessageEvent<{
   mode: string;
+  trial: Trial;
   pivot: PivotSpec;
   sheetId: string;
   axis: 'row' | 'column';
@@ -20,7 +22,8 @@ self.onmessage = ({
   valuesOnly: boolean;
 }>) => {
   try {
-    if (data.mode === 'pivot')
+    if (data.mode === 'trial') postMessage({ result: trials(data.book, data.trial) });
+    else if (data.mode === 'pivot')
       postMessage({
         result: buildPivot(data.book, data.pivot, calculate(data.book), data.sheetId),
       });

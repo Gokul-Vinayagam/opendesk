@@ -124,7 +124,7 @@ export function Transfer() {
                 if (current !== b) throw Error('Workbook changed. Retry refresh.');
                 return next;
               });
-              e.recalculate();
+              e.recalculate(next);
             })
           }
         >

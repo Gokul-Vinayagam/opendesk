@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { utils } from 'xlsx';
 import { address, rangeOf, type Sheet, type Results } from './model';
 import { visibleRows, conditionColor } from './analysis';
+import { useRangeDrag } from './desk/useRangeDrag';
 import { GridCell } from './desk/GridCell';
 import { useStudio } from './desk/studio';
 export default function Grid({
@@ -25,6 +26,7 @@ export default function Grid({
 }) {
   const { view: options, patch } = useStudio();
   const scale = options.zoom / 100;
+  const drag = useRangeDrag(select);
   const ref = useRef<HTMLDivElement>(null),
     [view, setView] = useState({ top: 0, left: 0, width: 800, height: 480 });
   useEffect(() => {
@@ -84,6 +86,7 @@ export default function Grid({
   };
   return (
     <div
+      {...drag}
       ref={ref}
       className="sheets-grid"
       data-grid={options.grid}

@@ -21,7 +21,7 @@ export function GridCell({
   focus: () => void;
   axis: boolean;
 }) {
-  const { e, s, k, view, select, refs, open } = useStudio(),
+  const { e, s, k, view, patch, select, refs, open } = useStudio(),
     a = cell?.style;
   let text = String(value);
   try {
@@ -34,6 +34,7 @@ export function GridCell({
   return (
     <div
       role="gridcell"
+      data-address={code}
       aria-selected={selected}
       aria-label={code + (text ? ': ' + text : '')}
       className={
@@ -62,11 +63,14 @@ export function GridCell({
       onDoubleClick={() => {
         select(code);
         if (cell?.picture) open('Pictures');
-        else e.edit();
+        else if (!view.formula) {
+          patch({ formula: true });
+          requestAnimationFrame(() => e.edit());
+        } else e.edit();
       }}
     >
       {cell?.picture ? (
-        <img alt={text || 'Cell image'} src={cell.picture} />
+        <img draggable={false} alt={text || 'Cell image'} src={cell.picture} />
       ) : cell?.spark ? (
         <Sparkline range={cell.spark} sheet={s} values={e.values} />
       ) : (

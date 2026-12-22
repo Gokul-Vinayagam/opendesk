@@ -1,3 +1,4 @@
+import { SearchTools } from './SearchTools';
 import { Suspense, lazy, useState } from 'react';
 import { X } from 'lucide-react';
 import { useStudio } from './studio';
@@ -6,6 +7,7 @@ import { Library } from './Formulas';
 import { Form } from './Transfer';
 import { DataTools } from './DataTools';
 import Page from './Page';
+import { Automation, Scripts } from './Automation';
 import { Scenario } from './Scenario';
 import Review from './Review';
 import { View } from './View';
@@ -16,71 +18,10 @@ const Media = lazy(() => import('./Media').then((m) => ({ default: m.Media })));
 const Output = lazy(() => import('./Output'));
 function Body() {
   const { panel, e, s, b, r, open, tab } = useStudio();
-  const [search, set] = useState('');
+
   const pivots = b.sheets.filter((t) => t.pivot);
   const [id, choose] = useState(pivots[0]?.id);
-  if (panel === 'Search') {
-    const names = [
-      'Home',
-      'Data',
-      'Insert',
-      'Page Layout',
-      'Formulas',
-      'Review',
-      'View',
-      'Tools',
-      'Premium',
-      'Charts',
-      'Layout',
-      'File',
-    ];
-    return (
-      <>
-        <label>
-          Search tools
-          <input value={search} onChange={(v) => set(v.target.value)} />
-        </label>
-        {[
-          ...names,
-          'Insert function',
-          'Formula help',
-          'Conditional formatting',
-          'Invoice maker',
-          'Page setup',
-          'Export PDF',
-          'Compress file',
-          'Merge sheets',
-          'Split sheets',
-          'Form',
-          'Find & replace',
-          'Read aloud',
-          'Pictures',
-          'Screen recorder',
-          'Spelling',
-          'Zoom',
-          'Data analysis',
-          'Name manager',
-          'Protection',
-          'What-if analysis',
-          'Edit ranges',
-          'Comments',
-          'Link',
-          'Attachments',
-          'Text to columns',
-          'Duplicates',
-          'Share workbook',
-          'Export picture',
-          'Smart toolbox',
-        ]
-          .filter((n) => n.toLowerCase().includes(search.toLowerCase()))
-          .map((n) => (
-            <button key={n} onClick={() => (names.includes(n) ? tab(n) : open(n))}>
-              {n}
-            </button>
-          ))}
-      </>
-    );
-  }
+  if (panel === 'Search') return <SearchTools />;
   if (panel === 'Pivot chart') {
     const t = pivots.find((t) => t.id === id);
     if (!t)
@@ -150,7 +91,10 @@ function Body() {
   if (['Trace precedents', 'Trace dependents', 'Evaluate formula'].includes(panel))
     return <Audit />;
   if (panel === 'Name manager') return <Names />;
-  if (panel === 'What-if analysis') return <Scenario />;
+  if (panel === 'Macros') return <Automation />;
+  if (['Python editor', 'VB editor'].includes(panel)) return <Scripts />;
+  if (panel === 'What-if analysis' || panel === 'Goal seek')
+    return <Scenario key={b.sheets.indexOf(s) + ':' + panel} />;
   if (panel === 'Form') return <Form />;
   if (
     [
@@ -213,7 +157,7 @@ function Body() {
 }
 export default function Panel() {
   const { e, panel, r, s, open } = useStudio();
-  if (!panel || s.pivot) return null;
+  if (!panel || panel === 'Print preview' || s.pivot) return null;
   return (
     <aside
       aria-label={panel + ' pane'}
