@@ -14,7 +14,18 @@ export default function Peer({
     [output, set] = useState(''),
     [status, say] = useState('Disconnected'),
     [open, connect] = useState(false);
+  const timeout = useRef<number>();
+  function expire(peer: RTCPeerConnection, ms: number) {
+    window.clearTimeout(timeout.current);
+    timeout.current = window.setTimeout(() => {
+      if (pc.current === peer && channel.current?.readyState !== 'open') {
+        reset();
+        say('Connection timed out. Try a fresh code or transfer a room file.');
+      }
+    }, ms);
+  }
   const dispose = () => {
+    window.clearTimeout(timeout.current);
     const peer = pc.current;
     pc.current = undefined;
     channel.current?.close();
@@ -53,8 +64,14 @@ export default function Peer({
     say('Preparing connection…');
     try {
       const remote = offer ? undefined : (JSON.parse(input) as RTCSessionDescriptionInit);
+      if (remote && !remote.sdp?.includes('a=candidate:')) {
+        reset();
+        say('The other browser provided no direct network route. Transfer a room file instead.');
+        return;
+      }
       if (remote?.type === 'answer') {
         if (!pc.current || pc.current.signalingState !== 'have-local-offer') throw Error();
+        expire(pc.current, 30000);
         await pc.current.setRemoteDescription(remote);
         paste('');
         set('');
@@ -65,20 +82,24 @@ export default function Peer({
       dispose();
       const peer = new RTCPeerConnection({ iceServers: [] });
       pc.current = peer;
+      expire(peer, 120000);
       const attach = (dc: RTCDataChannel) => {
         if (dc.label !== 'notes' || channel.current) {
           dc.close();
           return;
         }
         channel.current = dc;
-        dc.onopen = () => {
+        const connected = () => {
           if (pc.current === peer) {
+            window.clearTimeout(timeout.current);
             connect(true);
             say('Connected · sharing room history');
             paste('');
             set('');
           }
         };
+        dc.onopen = connected;
+        if (dc.readyState === 'open') connected();
         dc.onclose = () => {
           if (pc.current === peer) reset();
         };
@@ -107,6 +128,13 @@ export default function Peer({
       }
       peer.onicegatheringstatechange = () => {
         if (peer.iceGatheringState === 'complete' && pc.current === peer) {
+          if (!peer.localDescription?.sdp.includes('a=candidate:')) {
+            reset();
+            say(
+              'No direct network route is available. Use the same room in this browser or transfer a room file.',
+            );
+            return;
+          }
           set(JSON.stringify(peer.localDescription));
           say(
             offer

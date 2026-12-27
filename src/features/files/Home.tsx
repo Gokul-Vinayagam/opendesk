@@ -113,34 +113,40 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
         </div>
       </div>
       {!starredOnly && <Launchers />}
-      <div className="desk-utilities">
-        <Link className="secondary-button" to="/?tools=assist">
-          Workbench
-        </Link>
-        <span>Offline assistant · Live notes · Folder sync · Extensions</span>
-        <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
-          {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-      </div>
-      <div className="section-heading">
-        <div>
-          <h2>
-            {starredOnly ? 'Starred' : 'Recent files'}{' '}
-            <span className="count">{filtered.length}</span>
-          </h2>
+      <div className="library-controls">
+        <div className="desk-utilities">
+          <Link
+            className="secondary-button"
+            to="/?tools=assist"
+            title="Offline assistant, live notes, folder sync and extensions"
+          >
+            Workbench
+          </Link>
+          <span>Offline assistant · Live notes · Folder sync · Extensions</span>
+          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
+            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
         </div>
-        <label className="search-box">
-          <Search size={17} />
-          <span className="sr-only">Search files</span>
-          <input
-            id="file-search"
-            placeholder="Search files..."
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        <div className="section-heading">
+          <div>
+            <h2>
+              {starredOnly ? 'Starred' : 'Recent files'}{' '}
+              <span className="count">{filtered.length}</span>
+            </h2>
+          </div>
+          <label className="search-box">
+            <Search size={17} />
+            <span className="sr-only">Search files</span>
+            <input
+              id="file-search"
+              placeholder="Search files..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        </div>
       </div>
       <div className="file-panel">
         {filtered.length ? (

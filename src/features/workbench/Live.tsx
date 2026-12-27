@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { getSetting, updateSetting, importFiles } from '../../lib/storage';
 import { Link } from 'react-router-dom';
 import { latestNotes, mergeNotes, type Revision } from './notes';
+import RoomFile from './RoomFile';
 import Peer from './Peer';
 const read = (raw?: string) => mergeNotes(JSON.parse(raw ?? '[]') as Revision[]);
 export default function Live() {
@@ -79,13 +80,16 @@ function Room({ room, author, leave }: { room: string; author: string; leave: ()
       clearInterval(timer);
     };
   }, [room]);
-  async function commit(r: Revision, own = false) {
+  async function commit(r: Revision | Revision[], own = false) {
     if (own) lock(true);
     try {
-      const next = await updateSetting(room, (raw) => JSON.stringify(mergeNotes(read(raw), [r])));
+      const next = await updateSetting(room, (raw) =>
+        JSON.stringify(mergeNotes(read(raw), Array.isArray(r) ? r : [r])),
+      );
       version.current++;
       set(read(next));
       channel.current?.postMessage('refresh');
+      if (Array.isArray(r)) warn('Merged room file.');
       if (own) {
         type('');
         edit('');
@@ -122,8 +126,11 @@ function Room({ room, author, leave }: { room: string; author: string; leave: ()
         </button>
         {id && <Link to={'/writer/?source=' + id}>Open snapshot in Writer</Link>}
       </div>
+      <RoomFile data={data} merge={(changes) => void commit(changes)} />
       <Peer data={data} receive={(r) => void commit(r)} />
-      <p>Posts and revisions stay in this browser. Unposted drafts are temporary.</p>
+      <p>
+        Posts save locally. A paired device receives every revision. Unposted drafts are temporary.
+      </p>
       <div className="pair">
         <div>
           <label>

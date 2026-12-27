@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import { create, select } from './sheets-helpers';
 test.setTimeout(90000);
@@ -46,6 +47,20 @@ test('notes propagate between tabs, survive reopening and preserve a snapshot', 
   await click(page, 'Save snapshot');
   await expect(page.getByRole('link', { name: 'Open snapshot in Writer' })).toBeVisible();
   await other.close();
+  await page.getByText('Transfer a room file', { exact: true }).click();
+  const download = page.waitForEvent('download');
+  await click(page, 'Download room history');
+  const buffer = await readFile(await (await download).path());
+  await click(page, 'Leave room');
+  await page.getByRole('textbox', { name: 'Room', exact: true }).fill('Imported');
+  await click(page, 'Open room');
+  await page.getByText('Transfer a room file', { exact: true }).click();
+  await page
+    .getByLabel('Review room file')
+    .setInputFiles({ name: 'room-notes.json', mimeType: 'application/json', buffer });
+  await click(page, 'Merge 2 revisions');
+  await expect(page.locator('[aria-live="polite"] .item')).toContainText('Second draft');
+  await expect(page.locator('[aria-live="polite"] .item')).toHaveCount(1);
 });
 test('sheet script preview commits as a single undo step', async ({ page }) => {
   await create(page);
