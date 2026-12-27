@@ -1,6 +1,6 @@
 import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
 import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
@@ -20,6 +20,7 @@ import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
 export default function Home({ starredOnly = false }: { starredOnly?: boolean }) {
   const [files, setFiles] = useState<FileInfo[]>([]);
+  const [order, sort] = useState('Recent');
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,6 +60,10 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     (file) =>
       (!starredOnly || file.starred) && file.name.toLowerCase().includes(query.toLowerCase()),
   );
+  if (order === 'Name')
+    filtered.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (order === 'Largest') filtered.sort((a, b) => b.size - a.size);
+  if (order === 'Oldest') filtered.reverse();
   const toggleStar = async (file: FileInfo) => {
     await star(file.id);
     await refresh();
@@ -108,6 +113,17 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
         </div>
       </div>
       {!starredOnly && <Launchers />}
+      <div className="desk-utilities">
+        <Link className="secondary-button" to="/?tools=assist">
+          Workbench
+        </Link>
+        <span>Offline assistant · Live notes · Folder sync · Extensions</span>
+        <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
+          {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+      </div>
       <div className="section-heading">
         <div>
           <h2>

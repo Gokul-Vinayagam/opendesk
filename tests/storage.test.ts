@@ -96,3 +96,19 @@ it('retains earlier conversions when two tabs save before loading history', asyn
   expect(retry).toHaveLength(3);
   expect(retry[0].id).toBe('second');
 });
+import { listCards, toggleStar } from '../src/lib/storage';
+it('indexes metadata across star, overwrite, undo, migration and removal without returning blobs', async () => {
+  const f = createTextFile('report.txt');
+  await putFile(f);
+  await putSetting('file-index-v1:' + f.id, 'invalid');
+  const card = async () => (await listCards()).find((c) => c.id === f.id);
+  expect(await card()).toEqual(expect.objectContaining({ name: f.name, starred: false }));
+  expect(await card()).not.toHaveProperty('blob');
+  await toggleStar(f.id);
+  await overwriteFile({ ...f, name: 'revision.txt' });
+  expect((await card())?.name).toBe('revision.txt');
+  await undoOverwrite(f.id);
+  expect((await card())?.starred).toBe(true);
+  await removeFile(f.id);
+  expect(await card()).toBeUndefined();
+});

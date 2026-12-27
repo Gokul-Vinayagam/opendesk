@@ -1,0 +1,115 @@
+.app-shell .desk-tools {
+  max-width: 1120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk-tools h1 {
+  margin: 16px 0 20px;
+}
+.desk-tools nav,
+.desk-tools .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 12px 0;
+}
+.desk-tools a,
+.desk-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  min-height: 44px;
+  color: var(--ui-accent, var(--accent));
+}
+.desk-tools section,
+.desk-tools nav a,
+.desk-tools button,
+.desk-tools :is(select, input, textarea) {
+  border: 1px solid var(--rim);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.desk-tools section {
+  padding: clamp(14px, 3vw, 32px);
+  border-radius: 16px;
+}
+.desk-tools section h2 {
+  margin: 0 0 12px;
+}
+.desk-tools :is(input:not([type='checkbox']), textarea) {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.desk-tools textarea {
+  resize: vertical;
+  line-height: 1.55;
+}
+.desk-tools p {
+  line-height: 1.55;
+  color: var(--muted);
+}
+.desk-tools [aria-current],
+.desk-tools button.main {
+  background: var(--accent);
+  color: white;
+}
+.desk-tools :is(button, a):hover {
+  box-shadow: 0 0 0 2px var(--ui-accent, var(--accent));
+}
+.desk-tools button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.desk-tools .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.desk-tools .pair > * {
+  min-width: 0;
+}
+.desk-tools [role='alert'] {
+  font-weight: 700;
+  color: var(--ink);
+}
+.desk-tools details {
+  margin-block: 12px;
+}
+.desk-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.desk-tools pre {
+  white-space: pre-wrap;
+  background: var(--tint);
+  padding: 14px;
+}
+.desk-tools .item {
+  border-top: 1px solid var(--rim);
+  padding: 12px 0;
+}
+@media (max-width: 800px) {
+  .desk-tools .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-tools nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk-tools nav a {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .desk-tools :is(select, input, textarea) {
+    font-size: 16px;
+  }
+}

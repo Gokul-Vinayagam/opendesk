@@ -379,3 +379,30 @@
     justify-content: center;
   }
 }
+.desk-utilities {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-utilities select {
+  margin-left: auto;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  color: var(--ink);
+}
+@media (max-width: 660px) {
+  .desk-utilities span {
+    order: 3;
+    width: 100%;
+  }
+  .app-shell .desk-utilities :is(a, select) {
+    min-height: 44px;
+  }
+}

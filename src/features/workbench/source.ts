@@ -1,0 +1,71 @@
+import { getFile, type FileInfo } from '../../lib/storage';
+import { projectType, pageText, type OcrProject } from '../ocr/types';
+export function readable(f: FileInfo) {
+  return (
+    f.type === projectType ||
+    /\.(txt|csv|tsv|md|pdf|opendoc|opensheet|openslides|docx|xlsx|pptx)$/i.test(f.name)
+  );
+}
+export async function extract(id: string, signal: AbortSignal) {
+  const file = await getFile(id);
+  if (!file || !readable(file) || file.size > 30000000)
+    throw Error('Choose an available text source up to 30 MB.');
+  const { name, blob } = file;
+  let text = '';
+  const append = (part: string) => {
+    signal.throwIfAborted();
+    if (text.length + part.length > 200000)
+      throw Error('This source exceeds 200,000 characters. Paste a shorter selection.');
+    text += part + '\n';
+  };
+  if (file.type === projectType) {
+    const project = JSON.parse(await blob.text()) as OcrProject;
+    for (const page of project.pages) append(pageText(page));
+  } else if (/\.pdf$/i.test(name)) {
+    const { getDocument } = await import('../../lib/pdfRenderer');
+    const task = getDocument({ data: await blob.arrayBuffer() });
+    const stop = () => void task.destroy();
+    signal.addEventListener('abort', stop, { once: true });
+    try {
+      const doc = await task.promise;
+      for (let i = 1; i <= doc.numPages; i++) {
+        signal.throwIfAborted();
+        const page = await doc.getPage(i);
+        const data = await page.getTextContent();
+        append(data.items.map((it) => ('str' in it ? it.str : '')).join(' '));
+        page.cleanup();
+      }
+    } finally {
+      signal.removeEventListener('abort', stop);
+      await task.destroy();
+    }
+  } else if (/\.(docx|xlsx|pptx)$/i.test(name)) {
+    const { loadOffice } = await import('../files/officeCopy');
+    const { textRuns } = await import('../slides/preserve');
+    const src = await loadOffice(new File([blob], name), signal);
+    for (let i = 0; i < src.paths.length; i++) {
+      append(
+        textRuns(src, i)
+          .map((r) => r.text)
+          .join(' '),
+      );
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  } else if (/\.opendoc$/i.test(name)) {
+    const { plainText, readWriter } = await import('../writer/model');
+    append(plainText(readWriter(await blob.text()).body));
+  } else if (/\.openslides$/i.test(name)) {
+    const { readDeck } = await import('../slides/model');
+    for (const slide of readDeck(await blob.text()).slides)
+      append(slide.items.map((o) => o.text).join('\n'));
+  } else if (/\.opensheet$/i.test(name)) {
+    const { readNative } = await import('../sheets/validate');
+    for (const sheet of readNative(await blob.text()).sheets) {
+      append(sheet.name);
+      for (const [k, c] of Object.entries(sheet.cells)) if (c.input) append(k + ' ' + c.input);
+    }
+  } else append(await blob.text());
+  if (!text.trim())
+    throw Error('No readable text. For scanned pages, recognize the text in OCR Studio first.');
+  return text.trim();
+}
