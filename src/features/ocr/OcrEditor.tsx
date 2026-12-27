@@ -1,3 +1,4 @@
+import Handwriting from './Handwriting';
 import TableReview from './TableReview';
 import { useState } from 'react';
 import { correctPage, corrected, pageText, type OcrPage, type OcrProject } from './types';
@@ -41,6 +42,15 @@ export default function OcrEditor({
               ? `Confidence ${Math.round(item.confidence ?? 0)}% · ${corrected(item) ? 'Manually corrected' : 'Recognized'}`
               : 'Recognize this page to begin editing.'}
           </p>
+          {item.image && !documentMode && (
+            <Handwriting
+              key={item.image}
+              page={item}
+              project={project}
+              disabled={disabled}
+              update={update}
+            />
+          )}
           {item.lines?.length && !documentMode ? (
             <TableReview page={item} disabled={disabled} />
           ) : null}

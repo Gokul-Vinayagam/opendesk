@@ -62,3 +62,36 @@ test('sheet script preview commits as a single undo step', async ({ page }) => {
   await select(page, 'B5');
   await expect(page.getByLabel('Cell value or formula')).toHaveValue('');
 });
+test('folder copies verify content, keep earlier versions and deduplicate imports', async ({
+  page,
+}) => {
+  // Redirect the native picker to an isolated, browser-managed filesystem for CI.
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'showDirectoryPicker', {
+      value: async () => {
+        const root = await navigator.storage.getDirectory();
+        return root.getDirectoryHandle('OpenDesk-test', { create: true });
+      },
+    }),
+  );
+  await page.goto('/?tools=sync');
+  const input = page.getByLabel('Import from device');
+  const upload = (s: string) =>
+    input.setInputFiles({ name: 'scope.txt', buffer: Buffer.from(s), mimeType: 'text/plain' });
+  await upload('first');
+  await expect(page.getByText('Imported scope.txt as a separate copy.')).toBeVisible();
+  await upload('second');
+  await expect(page.getByLabel('Local file').locator('option')).toHaveCount(3);
+  await click(page, 'Choose folder');
+  await click(page, 'Sync a copy');
+  await expect(page.getByText(/Saved and verified scope.txt/)).toBeVisible();
+  await click(page, 'Sync a copy');
+  await expect(page.getByText(/The folder has this exact version/)).toBeVisible();
+  await page.getByLabel('Local file').selectOption({ index: 2 });
+  await click(page, 'Sync a copy');
+  await expect(page.getByLabel('Folder file').locator('option')).toHaveCount(3);
+  await page.getByLabel('Folder file').selectOption({ index: 1 });
+  await click(page, 'Import a copy');
+  await expect(page.getByText(/same content is stored locally/)).toBeVisible();
+  await expect(page.getByLabel('Local file').locator('option')).toHaveCount(3);
+});

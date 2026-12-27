@@ -25,7 +25,7 @@ export default function Entrance({
     const animation = host.current!.animate(frames(a.effect), {
       duration: a.duration * 1000,
       delay: start * 1000,
-      easing: 'ease',
+      easing: a.easing ?? 'ease',
       fill: 'both',
     });
     return () => animation.cancel();
@@ -54,7 +54,7 @@ export default function Entrance({
         borderRadius: object.kind === 'ellipse' ? '50%' : 0,
         animation:
           start !== undefined && a && css
-            ? `object-${a.effect} ${a.duration}s ease ${start}s both`
+            ? `object-${a.effect} ${a.duration}s ${a.easing ?? 'ease'} ${start}s both`
             : undefined,
       }}
     >

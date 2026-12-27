@@ -83,6 +83,7 @@ export interface OcrProject {
   name: string;
   languages: Language[];
   pages: OcrPage[];
+  handwriting?: { label: string; pixels: number[] }[];
 }
 export const pageText = (page: OcrPage) => (page.lines ?? []).map((line) => line.text).join('\n');
 export const corrected = (page: OcrPage) => page.lines?.some((line) => line.text !== line.original);

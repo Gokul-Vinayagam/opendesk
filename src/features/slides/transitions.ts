@@ -108,10 +108,15 @@ export function frames(name: Transition): Keyframe[] {
     ];
   return [first, end];
 }
-export function playTransition(page: HTMLElement, name: Transition, seconds = 0.4) {
+export function playTransition(
+  page: HTMLElement,
+  name: Transition,
+  seconds = 0.4,
+  easing = 'cubic-bezier(.22,.68,.26,1)',
+) {
   if (name === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   return page.animate(frames(name), {
     duration: seconds * 1000,
-    easing: 'cubic-bezier(.22,.68,.26,1)',
+    easing,
   });
 }

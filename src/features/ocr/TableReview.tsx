@@ -22,6 +22,10 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
     }
   }
   const rows = value.split('\n').map((line) => line.split('\t'));
+  const excessive =
+    rows.length > 8000 ||
+    rows.some((r) => r.length > 80) ||
+    rows.reduce((n, r) => n + r.length, 0) > 25000;
   async function create() {
     working(true);
     warn('');
@@ -66,26 +70,39 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
             <label>
               Review table · use tabs between cells
               <textarea
+                aria-label="Review table · use tabs between cells"
                 value={value}
                 maxLength={250000}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Tab' || !e.ctrlKey) return;
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  el.setRangeText('\t', el.selectionStart, el.selectionEnd, 'end');
+                  set(el.value);
+                  saved('');
+                }}
                 onChange={(e) => {
                   set(e.target.value);
                   saved('');
                 }}
               />
             </label>
+            {excessive && (
+              <p role="alert">Reduce the table to 8,000 rows, 80 columns and 25,000 cells.</p>
+            )}
             <div style={{ overflow: 'auto', maxHeight: 220 }}>
               <table>
                 <tbody>
-                  {rows.slice(0, 60).map((row, i) => (
-                    <tr key={i}>
-                      {row.map((v, k) => (
-                        <td key={k} style={{ padding: 6, border: '1px solid var(--rim)' }}>
-                          {v}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                  {!excessive &&
+                    rows.slice(0, 60).map((row, i) => (
+                      <tr key={i}>
+                        {row.map((v, k) => (
+                          <td key={k} style={{ padding: 6, border: '1px solid var(--rim)' }}>
+                            {v}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -93,7 +110,7 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
               {rows.length} rows · Preview shows up to 60. Verify low-confidence words against the
               scan.
             </p>
-            <button onClick={() => void create()} disabled={!!id}>
+            <button onClick={() => void create()} disabled={!!id || excessive}>
               Save as workbook
             </button>
             {id && <Link to={'/sheets/?id=' + id}>Open in Sheets</Link>}

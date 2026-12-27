@@ -72,3 +72,14 @@ it('preserves a missing table cell and prevents OCR values becoming formulas', (
   ]);
   expect(['=5', '0123', '2.1'].map(literal)).toEqual(["'=5", "'0123", '2.1']);
 });
+import { features, recognize } from '../src/features/ocr/pattern';
+it('recognizes a labelled ink sample across small position changes and rejects blank crops', () => {
+  const image = (x: number) =>
+    features(
+      Array.from({ length: 100 }, (_, i) => (i % 10 === x ? 0 : 255)),
+      10,
+    );
+  const samples = [{ label: '1', pixels: image(4) }];
+  expect(recognize(image(7), samples)[0][0]).toBe('1');
+  expect(() => features([255, 255, 255, 255], 2)).toThrow();
+});

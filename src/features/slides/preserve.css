@@ -153,3 +153,12 @@
   padding: 8px;
   border-radius: 6px;
 }
+.copy-batch figure {
+  margin: 4px;
+}
+.copy-batch :is(input, select, canvas) {
+  max-width: 100%;
+}
+.copy-batch label {
+  min-width: 0;
+}

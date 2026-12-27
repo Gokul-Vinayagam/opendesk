@@ -380,6 +380,7 @@
   }
 }
 .desk-utilities {
+  --muted: var(--quiet-text);
   display: flex;
   gap: 12px;
   align-items: center;

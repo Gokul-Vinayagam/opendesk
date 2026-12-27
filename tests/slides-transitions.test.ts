@@ -15,3 +15,15 @@ it('round-trips distinct transition frames, including older projects without dur
   d.slides[0].duration = 30;
   expect(() => readDeck(JSON.stringify(d))).toThrow();
 });
+it('round trips easing and rejects unrecognized timing curves', () => {
+  const d = deck();
+  d.slides[0].items[0].animation = {
+    effect: 'spring',
+    duration: 1,
+    trigger: 'auto',
+    delay: 0,
+    easing: 'ease-out',
+  };
+  expect(readDeck(JSON.stringify(d))).toEqual(d);
+  expect(() => readDeck(JSON.stringify(d).replace('ease-out', 'broken'))).toThrow();
+});

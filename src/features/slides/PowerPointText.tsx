@@ -1,7 +1,10 @@
+import PartSelector from './PartSelector';
+import PictureSwap from './PictureSwap';
+import type { Parts } from './preserve';
 import CopyHelp from './CopyHelp';
 import BatchEdit from './BatchEdit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Undo2, X } from 'lucide-react';
+import { Download, Undo2, X } from 'lucide-react';
 import { downloadFile, importFiles, type StoredFile } from '../../lib/storage';
 import { textRuns, writeCopy, type Changes, type Source } from './preserve';
 import WriterGuard from '../writer/WriterGuard';
@@ -40,6 +43,7 @@ export default function PowerPointText({
     }
   }, [source, slide]);
   const [batch, setBatch] = useState(0);
+  const [images, setImages] = useState<Parts>({});
   const current = changes.get(slide);
   useEffect(() => {
     const modal = dialog.current!;
@@ -61,7 +65,7 @@ export default function PowerPointText({
     if (edits.size) next.set(slide, edits);
     else next.delete(slide);
     setChanges(next);
-    setDirty(next.size > 0);
+    setDirty(next.size > 0 || !!Object.keys(images).length);
     setSaved(undefined);
     setError('');
   }
@@ -72,7 +76,11 @@ export default function PowerPointText({
     setBusy(true);
     setError('');
     try {
-      const file = await writeCopy(source, changes, c.signal);
+      const file = await writeCopy(
+        { ...source, entries: { ...source.entries, ...images } },
+        changes,
+        c.signal,
+      );
       c.signal.throwIfAborted();
       const [copy] = await importFiles([file]);
       setSaved(copy);
@@ -126,45 +134,18 @@ export default function PowerPointText({
           <X size={18} />
         </button>
       </header>
-      <nav aria-label={unit + ' navigation'}>
-        <button
-          title={'Previous ' + unit}
-          aria-label={'Previous ' + unit}
-          disabled={!slide}
-          onClick={() => select(slide - 1)}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <select
-          aria-label={'Choose ' + unit}
-          value={slide}
-          onChange={(e) => select(Number(e.target.value))}
-        >
-          {source.paths.map((path, i) => (
-            <option key={path} value={i}>
-              {source.labels?.[i] ?? 'Slide ' + (i + 1) + ' of ' + source.paths.length}
-              {changes.has(i) ? ' •' : ''}
-            </option>
-          ))}
-        </select>
-        <button
-          title={'Next ' + unit}
-          aria-label={'Next ' + unit}
-          disabled={slide + 1 === source.paths.length}
-          onClick={() => select(slide + 1)}
-        >
-          <ChevronRight size={18} />
-        </button>
-        {fullEditor && (
-          <button className="secondary-button" disabled={busy || dirty} onClick={fullEditor}>
-            Open original in {excel ? 'Sheets' : 'Writer'}
-          </button>
-        )}
-        <span>
-          {changes.size} {unit}
-          {changes.size === 1 ? '' : 's'} edited
-        </span>
-      </nav>
+      <PartSelector {...{ source, slide, select, unit, changes, busy, dirty, fullEditor, excel }} />
+      <PictureSwap
+        source={source}
+        images={images}
+        busy={busy}
+        onChange={(next) => {
+          setImages(next);
+          setDirty(!!changes.size || !!Object.keys(next).length);
+          setSaved(undefined);
+          setError('');
+        }}
+      />
       <BatchEdit
         source={source}
         changes={changes}
@@ -176,7 +157,7 @@ export default function PowerPointText({
         }}
         apply={(next) => {
           setChanges(next);
-          setDirty(next.size > 0);
+          setDirty(next.size > 0 || !!Object.keys(images).length);
           setSaved(undefined);
           setError('');
         }}

@@ -55,7 +55,7 @@
 }
 .desk-tools p {
   line-height: 1.55;
-  color: var(--muted);
+  color: var(--quiet-text);
 }
 .desk-tools [aria-current],
 .desk-tools button.main {

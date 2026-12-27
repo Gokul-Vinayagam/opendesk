@@ -150,18 +150,17 @@ export default function Assistant({
           {extensions && <Extensions text={text} output={output} />}
         </div>
         <div>
-          <label>
-            Result
-            <textarea
-              rows={13}
-              value={value}
-              maxLength={200000}
-              onChange={(e) => {
-                result(e.target.value);
-                saved('');
-              }}
-            />
-          </label>
+          <label htmlFor="workbench-result">Result</label>
+          <textarea
+            id="workbench-result"
+            rows={13}
+            value={value}
+            maxLength={200000}
+            onChange={(e) => {
+              result(e.target.value);
+              saved('');
+            }}
+          />
           <div className="actions">
             <button
               disabled={!value || busy || !!id}

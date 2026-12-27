@@ -13,7 +13,12 @@ export function Effects({ objects = false }: { objects?: boolean }) {
     );
     if (el) {
       el.getAnimations().forEach((a) => a.cancel());
-      playTransition(el, effect, objects ? o?.animation?.duration : s.duration);
+      playTransition(
+        el,
+        effect,
+        objects ? o?.animation?.duration : s.duration,
+        objects ? (o?.animation?.easing ?? 'ease') : undefined,
+      );
     }
     if (!objects && s.sound) sound(s.sound);
   }
