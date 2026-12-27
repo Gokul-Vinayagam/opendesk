@@ -79,25 +79,70 @@ test('sheet script preview commits as a single undo step', async ({ page }) => {
 });
 test('folder copies verify content, keep earlier versions and deduplicate imports', async ({
   page,
+  browserName,
 }) => {
-  // Redirect the native picker to an isolated, browser-managed filesystem for CI.
-  await page.addInitScript(() =>
+  // Exercise the same sync logic with isolated storage. Ephemeral WebKit
+  // sessions cannot open OPFS, so supply a directory adapter in that engine.
+  await page.addInitScript((engine) => {
+    const storage = new Map<string, File>();
+    const handle = (name: string) => ({
+      name,
+      kind: 'file',
+      getFile: async () => storage.get(name)!,
+      createWritable: async () => {
+        let pending: Blob | undefined;
+        return {
+          write: async (blob: Blob) => {
+            pending = blob;
+          },
+          close: async () => {
+            if (!pending) throw Error('Missing write');
+            storage.set(name, new File([pending], name));
+          },
+          abort: async () => {
+            pending = undefined;
+          },
+        };
+      },
+    });
+    const folder = {
+      name: 'OpenDesk-test',
+      async *values() {
+        for (const key of storage.keys()) yield handle(key);
+      },
+      async getFileHandle(name: string, options?: { create?: boolean }) {
+        if (!storage.has(name)) {
+          if (!options?.create) throw new DOMException('Not found', 'NotFoundError');
+          storage.set(name, new File([], name));
+        }
+        return handle(name);
+      },
+    };
     Object.defineProperty(window, 'showDirectoryPicker', {
       value: async () => {
+        if (engine === 'webkit') return folder;
         const root = await navigator.storage.getDirectory();
         return root.getDirectoryHandle('OpenDesk-test', { create: true });
       },
-    }),
-  );
+    });
+  }, browserName);
   await page.goto('/?tools=sync');
   const input = page.getByLabel('Import from device');
   const upload = (s: string) =>
     input.setInputFiles({ name: 'scope.txt', buffer: Buffer.from(s), mimeType: 'text/plain' });
   await upload('first');
   await expect(page.getByText('Imported scope.txt as a separate copy.')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await click(page, 'Download copy');
+  const bytes = await readFile(await (await download).path());
+  expect(bytes.toString()).toBe('first');
+  await upload(bytes.toString());
+  await expect(page.getByText(/same content is stored locally/)).toBeVisible();
+  await expect(page.getByLabel('Local file').locator('option')).toHaveCount(2);
   await upload('second');
   await expect(page.getByLabel('Local file').locator('option')).toHaveCount(3);
   await click(page, 'Choose folder');
+  await expect(page.getByText('0 files in OpenDesk-test')).toBeVisible();
   await click(page, 'Sync a copy');
   await expect(page.getByText(/Saved and verified scope.txt/)).toBeVisible();
   await click(page, 'Sync a copy');
