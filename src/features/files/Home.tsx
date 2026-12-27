@@ -6,27 +6,30 @@ import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lu
 import {
   createTextFile,
   importFiles,
-  listFiles,
+  listCards,
   putFile,
   removeFile,
+  getFile,
+  toggleStar as star,
   type StoredFile,
+  type FileInfo,
 } from '../../lib/storage';
 import { Launchers } from '../../components/Suite';
 import FileCard from '../../components/FileCard';
 import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
 export default function Home({ starredOnly = false }: { starredOnly?: boolean }) {
-  const [files, setFiles] = useState<StoredFile[]>([]);
+  const [files, setFiles] = useState<FileInfo[]>([]);
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<StoredFile>();
+  const [pending, setPending] = useState<FileInfo>();
   const [deleted, setDeleted] = useState<StoredFile>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const refresh = async () => setFiles(await listFiles());
+  const refresh = async () => setFiles(await listCards());
   useEffect(() => {
-    void listFiles().then(setFiles);
+    void listCards().then(setFiles);
   }, []);
   const add = async (selected: FileList | File[]) => {
     if (!selected.length) return;
@@ -56,8 +59,8 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     (file) =>
       (!starredOnly || file.starred) && file.name.toLowerCase().includes(query.toLowerCase()),
   );
-  const toggleStar = async (file: StoredFile) => {
-    await putFile({ ...file, starred: !file.starred });
+  const toggleStar = async (file: FileInfo) => {
+    await star(file.id);
     await refresh();
   };
   useEffect(() => {
@@ -65,10 +68,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     const timer = window.setTimeout(() => setDeleted(undefined), 5000);
     return () => window.clearTimeout(timer);
   }, [deleted]);
-  const remove = async (file: StoredFile) => {
+  const remove = async (file: FileInfo) => {
     setPending(undefined);
+    const original = await getFile(file.id);
     await removeFile(file.id);
-    setDeleted(file);
+    setDeleted(original);
     await refresh();
   };
   const undo = async () => {

@@ -63,6 +63,29 @@ export default function OcrSettings({
         <fieldset disabled={disabled}>
           <legend>Selected page preprocessing</legend>
           <label>
+            Text layout{' '}
+            <select
+              value={page.settings.segmentation ?? 'auto'}
+              onChange={(e) =>
+                apply({
+                  ...page.settings,
+                  segmentation: e.target.value as Processing['segmentation'],
+                })
+              }
+            >
+              <option value="auto">Automatic</option>
+              <option value="sparse">Scattered labels or block handwriting</option>
+              <option value="block">One block of text</option>
+              <option value="line">Single line</option>
+            </select>
+          </label>
+          {page.settings.segmentation === 'sparse' && (
+            <p>
+              Experimental for separated, hand-printed letters. Review every line. Cursive
+              recognition is unreliable.
+            </p>
+          )}
+          <label>
             Rotation{' '}
             <select
               aria-label="Rotation"

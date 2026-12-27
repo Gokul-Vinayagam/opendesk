@@ -53,7 +53,7 @@ export interface RasterPage {
   png: boolean;
 }
 export type Replacement =
-  | { kind: 'text'; page: number; find: string; text: string }
+  | { kind: 'text'; page: number; find: string; text: string; all?: boolean; partial?: boolean }
   | { kind: 'image'; page: number; image: string };
 export type StudioTask =
   | { kind: 'replace'; input: ArrayBuffer; change: Replacement }

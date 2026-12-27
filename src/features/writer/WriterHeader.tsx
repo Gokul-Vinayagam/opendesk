@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import AppearanceButton from '../../components/AppearanceButton';
 import WriterMenu from './WriterMenu';
-import type { StoredFile } from '../../lib/storage';
+import type { FileInfo } from '../../lib/storage';
 import { newWriter, type WriterDocument } from './model';
 import type { useWriterExports } from './useWriterExports';
 const formats = [
@@ -34,7 +34,7 @@ export default function WriterHeader({
   doc: WriterDocument;
   rename: (name: string) => void;
   status: string;
-  recent: StoredFile[];
+  recent: FileInfo[];
   actions: ReturnType<typeof useWriterExports>;
 }) {
   const navigate = useNavigate();

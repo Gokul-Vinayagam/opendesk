@@ -2,7 +2,7 @@ import { StudioTitle } from '../../components/Suite';
 import { Plus, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { getFile, importFiles, listFiles, type StoredFile } from '../../lib/storage';
+import { getFile, importFiles, listCards, type FileInfo } from '../../lib/storage';
 import { blankBook, saveBook, sheetsType, type Book } from './model';
 import { templates, templateBook } from './templates';
 import { sheetTask } from './client';
@@ -13,14 +13,14 @@ export default function SheetsStudio() {
     navigate = useNavigate(),
     id = params.get('id'),
     source = params.get('source');
-  const [files, setFiles] = useState<StoredFile[]>([]),
+  const [files, setFiles] = useState<FileInfo[]>([]),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     controller = useRef<AbortController>(),
     imported = useRef('');
   useEffect(() => {
-    void listFiles()
+    void listCards()
       .then((files) => setFiles(files.filter((f) => f.type === sheetsType)))
       .catch(() => setError('Could not read local workbooks.'));
   }, [id]);

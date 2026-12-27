@@ -92,7 +92,7 @@ function Body() {
     return <Audit />;
   if (panel === 'Name manager') return <Names />;
   if (panel === 'Macros') return <Automation />;
-  if (['Python editor', 'VB editor'].includes(panel)) return <Scripts />;
+  if (['Python editor', 'VB editor'].includes(panel)) return <Scripts key={panel} />;
   if (panel === 'What-if analysis' || panel === 'Goal seek')
     return <Scenario key={b.sheets.indexOf(s) + ':' + panel} />;
   if (panel === 'Form') return <Form />;

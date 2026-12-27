@@ -25,6 +25,7 @@ export const languages = {
 } as const;
 export type Language = keyof typeof languages;
 export interface Processing {
+  segmentation?: 'auto' | 'sparse' | 'block' | 'line';
   rotation: number;
   contrast: number;
   threshold: number;

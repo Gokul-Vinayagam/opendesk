@@ -72,3 +72,20 @@ it('rejects changes to formulas, invalid numbers and restricted sheets', () => {
   );
   expect(() => textRuns(source, 0)).toThrow(/Protected/);
 });
+import { scan } from '../src/features/slides/scan';
+it('previews workbook replacements atomically without modifying formula cells or sources', async () => {
+  const src = workbook(),
+    signal = new AbortController().signal;
+  const result = await scan(
+    src,
+    new Map(),
+    { find: 'ONE', replacement: '$&', exact: false },
+    signal,
+  );
+  expect(result.count).toBe(2);
+  expect([...result.next.get(0)!.values()]).toEqual(['$&', '$&']);
+  expect(textRuns(src, 0)[0].text).toBe('one');
+  await expect(
+    scan(src, new Map(), { find: '123', replacement: 'oops', exact: true }, signal),
+  ).rejects.toThrow(/number/);
+});

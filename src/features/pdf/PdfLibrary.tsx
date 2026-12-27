@@ -1,19 +1,19 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FileText, FolderOpen } from 'lucide-react';
-import { importFiles, listFiles, type StoredFile } from '../../lib/storage';
+import { importFiles, listCards, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 import { StudioTitle, DropTarget } from '../../components/Suite';
 const isPdf = (file: Pick<File, 'name' | 'type'>) =>
   file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 export default function PdfLibrary() {
-  const [files, setFiles] = useState<StoredFile[]>([]),
+  const [files, setFiles] = useState<FileInfo[]>([]),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   useEffect(() => {
-    void listFiles()
+    void listCards()
       .then((items) => setFiles(items.filter(isPdf)))
       .catch(() => setError('Cannot load local PDFs.'));
   }, []);

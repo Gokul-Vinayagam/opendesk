@@ -9,7 +9,7 @@ import { useWriter } from './useWriter';
 import { writerExtensions } from './extensions';
 import { dimensions, plainText, writerType, type WriterNode } from './model';
 import { outline } from './inspect';
-import { listFiles, type StoredFile } from '../../lib/storage';
+import { listCards, type FileInfo } from '../../lib/storage';
 import { useWriterExports } from './useWriterExports';
 import WriterHeader from './WriterHeader';
 import WriterRibbon from './WriterRibbon';
@@ -30,7 +30,7 @@ export default function WriterEditor({ id }: { id: string }) {
   const [version, setVersion] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [focus, setFocus] = useState(false);
-  const [recent, setRecent] = useState<StoredFile[]>([]);
+  const [recent, setRecent] = useState<FileInfo[]>([]);
   const initialized = useRef(false);
   const paper = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -77,7 +77,7 @@ export default function WriterEditor({ id }: { id: string }) {
     }
   }, [editor, value]);
   useEffect(() => {
-    void listFiles().then((files) =>
+    void listCards().then((files) =>
       setRecent(files.filter((f) => f.type === writerType).slice(0, 8)),
     );
   }, [id]);

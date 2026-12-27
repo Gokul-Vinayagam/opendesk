@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { getFile, listFiles, getSetting, putSetting, type StoredFile } from '../../lib/storage';
+import { getFile, listCards, getSetting, putSetting, type FileInfo } from '../../lib/storage';
 import { newWriter, writerType, type WriterNode } from './model';
 import { FilePlus2, FolderOpen, FileText, Search } from 'lucide-react';
 import TemplatePreview from './TemplatePreview';
@@ -9,7 +9,7 @@ import { importWriter } from './import';
 import WriterGuard from './WriterGuard';
 export default function WriterLanding({ source }: { source: string | null }) {
   const navigate = useNavigate();
-  const [recent, setRecent] = useState<StoredFile[]>([]);
+  const [recent, setRecent] = useState<FileInfo[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -27,7 +27,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
   const controller = useRef<AbortController>();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    void listFiles().then((files) => setRecent(files.filter((f) => f.type === writerType)));
+    void listCards().then((files) => setRecent(files.filter((f) => f.type === writerType)));
     void getSetting('writer-templates').then((value) => {
       if (value)
         try {

@@ -1,5 +1,23 @@
 import { blankBook, address, type Book } from './model';
 export const templates: Record<string, (string | number)[][]> = {
+  'Cash runway': [
+    ['Month', 'Opening', 'Receipts', 'Payments', 'Closing'],
+    ['April', 50000, 7000, 11200, '=B2+C2-D2'],
+    ['May', '=E2', 8300, 12600, '=B3+C3-D3'],
+    ['June', '=E3', 9700, 13000, '=B4+C4-D4'],
+  ],
+  'Quote comparison': [
+    ['Supplier', 'Units', 'Unit cost', 'Delivery', 'Total'],
+    ['North', 150, 14, 90, '=B2*C2+D2'],
+    ['South', 150, 13, 175, '=B3*C3+D3'],
+    ['Best price', '', '', '', '=MIN(E2:E3)'],
+  ],
+  'Capacity plan': [
+    ['Team', 'People', 'Hours each', 'Booked', 'Hours free'],
+    ['Studio', 4, 35, 115, '=B2*C2-D2'],
+    ['Operations', 3, 35, 92, '=B3*C3-D3'],
+    ['Total', '=SUM(B2:B3)', '', '=SUM(D2:D3)', '=SUM(E2:E3)'],
+  ],
   'Monthly budget': [
     ['Category', 'Planned', 'Actual', 'Remaining'],
     ['Housing', 1200, 1150, '=B2-C2'],

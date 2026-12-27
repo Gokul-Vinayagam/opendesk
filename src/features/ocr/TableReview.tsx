@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { detectRows, literal } from './table';
+import type { OcrPage } from './types';
+export default function TableReview({ page, disabled }: { page: OcrPage; disabled: boolean }) {
+  const [gap, setGap] = useState(1.6),
+    [value, set] = useState(''),
+    [id, saved] = useState(''),
+    [error, warn] = useState(''),
+    [busy, working] = useState(false);
+  function detect() {
+    try {
+      warn('');
+      saved('');
+      set(
+        detectRows(page.lines ?? [], gap)
+          .map((row) => row.join('\t'))
+          .join('\n'),
+      );
+    } catch (e) {
+      warn(e instanceof Error ? e.message : 'Check the source page.');
+    }
+  }
+  const rows = value.split('\n').map((line) => line.split('\t'));
+  async function create() {
+    working(true);
+    warn('');
+    try {
+      const { blankBook, saveBook } = await import('../sheets/model');
+      const { pasteCells } = await import('../sheets/operations');
+      const b = blankBook((page.name + ' table ' + page.number).slice(0, 90));
+      b.sheets[0] = pasteCells(
+        b.sheets[0],
+        'A1',
+        rows.map((r) => r.map(literal)),
+      );
+      saved((await saveBook(b)).id);
+    } catch (e) {
+      warn(e instanceof Error ? e.message : 'Could not save table.');
+    } finally {
+      working(false);
+    }
+  }
+  return (
+    <details>
+      <summary>Extract table to Sheets</summary>
+      <p>
+        Repeating word positions suggest columns. Corrected lines stay together. Adjust the gap and
+        detect again to reset the preview.
+      </p>
+      <fieldset disabled={disabled || busy}>
+        <label>
+          Column gap · {gap} × letter height{' '}
+          <input
+            type="range"
+            min=".4"
+            max="5"
+            step=".1"
+            value={gap}
+            onChange={(e) => setGap(+e.target.value)}
+          />
+        </label>
+        <button onClick={detect}>Detect columns</button>
+        {value !== '' && (
+          <>
+            <label>
+              Review table · use tabs between cells
+              <textarea
+                value={value}
+                maxLength={250000}
+                onChange={(e) => {
+                  set(e.target.value);
+                  saved('');
+                }}
+              />
+            </label>
+            <div style={{ overflow: 'auto', maxHeight: 220 }}>
+              <table>
+                <tbody>
+                  {rows.slice(0, 60).map((row, i) => (
+                    <tr key={i}>
+                      {row.map((v, k) => (
+                        <td key={k} style={{ padding: 6, border: '1px solid var(--rim)' }}>
+                          {v}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p>
+              {rows.length} rows · Preview shows up to 60. Verify low-confidence words against the
+              scan.
+            </p>
+            <button onClick={() => void create()} disabled={!!id}>
+              Save as workbook
+            </button>
+            {id && <Link to={'/sheets/?id=' + id}>Open in Sheets</Link>}
+          </>
+        )}
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+    </details>
+  );
+}

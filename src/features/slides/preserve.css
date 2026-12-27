@@ -125,3 +125,31 @@
     padding: 10px;
   }
 }
+.copy-batch {
+  padding: 10px 16px;
+  max-height: 38dvh;
+  overflow: auto;
+  flex-shrink: 0;
+  overflow-wrap: anywhere;
+}
+.copy-batch summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.copy-batch fieldset {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 0;
+  padding: 6px 0;
+  min-width: 0;
+}
+.copy-batch input:not([type='checkbox']) {
+  max-width: 100%;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--rim);
+  padding: 8px;
+  border-radius: 6px;
+}

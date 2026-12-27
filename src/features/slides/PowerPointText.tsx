@@ -1,10 +1,11 @@
+import CopyHelp from './CopyHelp';
+import BatchEdit from './BatchEdit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Undo2, X } from 'lucide-react';
 import { downloadFile, importFiles, type StoredFile } from '../../lib/storage';
 import { textRuns, writeCopy, type Changes, type Source } from './preserve';
 import WriterGuard from '../writer/WriterGuard';
 import './preserve.css';
-
 export default function PowerPointText({
   source,
   close,
@@ -26,16 +27,15 @@ export default function PowerPointText({
     [changes, setChanges] = useState<Changes>(new Map()),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [saved, setSaved] = useState<StoredFile>();
-  const [dirty, setDirty] = useState(false);
+    [saved, setSaved] = useState<StoredFile>(),
+    [dirty, setDirty] = useState(false);
   const { runs, warning } = useMemo(() => {
     try {
       return { runs: textRuns(source, slide), warning: '' };
     } catch (e) {
       return {
         runs: [],
-        warning:
-          e instanceof Error ? e.message : 'Unreadable section. It will be copied unchanged.',
+        warning: e instanceof Error ? e.message : 'Unreadable section.',
       };
     }
   }, [source, slide]);
@@ -165,6 +165,22 @@ export default function PowerPointText({
           {changes.size === 1 ? '' : 's'} edited
         </span>
       </nav>
+      <BatchEdit
+        source={source}
+        changes={changes}
+        busy={busy}
+        slide={slide}
+        jump={(i, offset) => {
+          select(i);
+          setBatch(offset);
+        }}
+        apply={(next) => {
+          setChanges(next);
+          setDirty(next.size > 0);
+          setSaved(undefined);
+          setError('');
+        }}
+      />
       {busy && (
         <div role="status">
           Checking copy… <progress aria-label="Checking copy" />{' '}
@@ -182,24 +198,7 @@ export default function PowerPointText({
         </div>
       )}
       <section key={slide + '-' + batch}>
-        <p>
-          {excel ? (
-            'Edit ordinary text or raw numbers, including date serials. Formulas, rich text and charts are kept. Recalculate formulas in Excel before using results.'
-          ) : word ? (
-            'Edit one text style at a time. Tables, pictures and layout stay in the copy. Longer text may change pagination. Fields and protected controls are excluded.'
-          ) : (
-            <>
-              Edit text in its original formatting runs. Each box keeps its own style. Longer text
-              may wrap or overflow in PowerPoint. Graphics, effects and other objects stay in the
-              file and are not previewed here.
-            </>
-          )}
-        </p>
-        {runs.length === 0 && (
-          <p>
-            {warning || 'No editable entries in this ' + unit + '. It will be copied unchanged.'}
-          </p>
-        )}
+        <CopyHelp {...{ excel, word, warning, unit, empty: !runs.length }} />
         {runs.slice(batch, batch + 80).map((run, i) => (
           <div key={run.index}>
             <label>

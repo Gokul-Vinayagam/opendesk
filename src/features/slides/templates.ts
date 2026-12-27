@@ -6,6 +6,9 @@ export const templates = {
   'Pitch deck': ['The problem', 'Our approach', 'Market opportunity', 'Business model', 'The ask'],
   Portfolio: ['About me', 'Selected work', 'Process and skills', 'Get in touch'],
   'Team briefing': ['Today’s agenda', 'Progress', 'Decisions needed', 'Actions and owners'],
+  'Research briefing': ['Field study', 'Method', 'Observations', 'Next experiment'],
+  'Service review': ['Support quality', 'Resolution time', 'Repeat requests', 'Decision'],
+  'Product launch': ['Open day', 'Audience', 'Launch sequence', 'Measures'],
 };
 export const themes = {
   Forest: ['#f5faf6', '#184a33', '#d3eadc'],
@@ -77,6 +80,24 @@ const content: Record<Template, string[]> = {
     'Confirm who will handle support on launch day.',
     'Assign each follow-up and set a deadline.',
   ],
+  'Research briefing': [
+    'How do people find the returns desk?',
+    'Observe ten visits from the main entrance. Time each route with consent.',
+    'Six visitors paused at the stairs. Four asked for directions.',
+    'Move the sign to the stairwell and repeat the study on Friday.',
+  ],
+  'Service review': [
+    'April operations report',
+    'Median wait fell from 18 to 11 minutes after the shift change.',
+    'One in five follow-ups concerned a missing receipt.',
+    'Pilot instant receipts for two weeks. Review repeat calls on 15 May.',
+  ],
+  'Product launch': [
+    'A repair workshop for every block',
+    'Start with residents who own a bike and have no space for tools.',
+    'Invite neighbours on Monday. Run two Saturday sessions with four repair stations.',
+    'Count completed repairs and repeat bookings after 30 days.',
+  ],
 };
 const palettes = [
   ['#153e37', '#bbf16b', '#64b797'],
@@ -85,6 +106,9 @@ const palettes = [
   ['#401964', '#e3c7ff', '#a57fc4'],
   ['#152d46', '#6ce6d5', '#429c9a'],
   ['#532235', '#ffc8da', '#c87b91'],
+  ['#34295d', '#dfd2ff', '#9586ca'],
+  ['#163749', '#ffdf78', '#43a094'],
+  ['#76254c', '#ffc0ab', '#df714f'],
 ];
 export function fromTemplate(name: Template): Deck {
   const d = deck(name);
