@@ -1,3 +1,4 @@
+import { worksheet, updateSheet, recalculate } from '../files/officeCopy';
 import { strToU8 } from 'fflate';
 import { attribute, children, descendants, escapeXml, xmlDocument } from '../converter/xml';
 import { relativePath } from '../converter/slideModel';
@@ -5,7 +6,13 @@ import { workerRequest } from '../converter/worker';
 
 export type Parts = Record<string, Uint8Array>;
 export type Changes = Map<number, Map<number, string>>;
-export type Source = { entries: Parts; paths: string[]; name: string };
+export type Source = {
+  format?: 'docx' | 'xlsx';
+  labels?: string[];
+  entries: Parts;
+  paths: string[];
+  name: string;
+};
 const decode = (bytes: Uint8Array) =>
   new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 
@@ -52,23 +59,57 @@ export function powerpointSource(entries: Parts, name: string): Source {
   return { entries, paths: slides, name };
 }
 
-function page(bytes: Uint8Array) {
+function page(bytes: Uint8Array, word = false) {
   if (!bytes || bytes.length > 4_000_000)
-    throw new Error('This slide exceeds the text editor’s 4 MB XML limit.');
+    throw new Error('This part exceeds the text editor’s 4 MB XML limit.');
   const raw = decode(bytes);
   const doc = xmlDocument(raw);
-  if (doc.documentElement.localName !== 'sld') throw new Error('Invalid slide XML.');
+  if (
+    !(word ? ['document', 'hdr', 'ftr', 'footnotes', 'endnotes'] : ['sld']).includes(
+      doc.documentElement.localName,
+    )
+  )
+    throw new Error('Invalid Office XML.');
+  const fields = new Set<Element>();
+  if (word) {
+    let depth = 0;
+    for (const el of Array.from(doc.getElementsByTagName('*'))) {
+      if (el.localName === 'fldChar') {
+        const state = attribute(el, 'fldCharType');
+        if (state === 'begin') depth++;
+        if (state === 'end') depth = Math.max(0, depth - 1);
+      }
+      if (depth && el.localName === 't') fields.add(el);
+    }
+  }
+
   const all = descendants(doc, 't');
   const runs = all.flatMap((node, index) => {
     const parent = node.parentElement;
     if (
       parent?.localName !== 'r' ||
-      (!node.namespaceURI?.endsWith('/drawingml/2006/main') &&
-        !node.namespaceURI?.endsWith('/drawingml/main')) ||
+      fields.has(node) ||
+      (word
+        ? !/\/wordprocessingml\/(2006\/)?main$/.test(node.namespaceURI ?? '')
+        : !node.namespaceURI?.endsWith('/drawingml/2006/main') &&
+          !node.namespaceURI?.endsWith('/drawingml/main')) ||
       node.children.length
     )
       return [];
     let object: Element | null = parent;
+    if (word) {
+      while (object) {
+        if (['del', 'sdt', 'fldSimple', 'moveFrom'].includes(object.localName)) return [];
+        object = object.parentElement;
+      }
+      const pr = children(parent, 'rPr')[0];
+      const has = (tag: string) =>
+        pr && children(pr, tag).some((e) => !['0', 'false', 'off'].includes(attribute(e, 'val')));
+      if (has('vanish')) return [];
+      return [
+        { index, text: node.textContent ?? '', name: 'Word', bold: !!has('b'), italic: !!has('i') },
+      ];
+    }
     while (object && !['sp', 'graphicFrame', 'cxnSp'].includes(object.localName))
       object = object.parentElement;
     const props = object && descendants(object, 'cNvPr')[0];
@@ -85,14 +126,17 @@ function page(bytes: Uint8Array) {
   });
   return { raw, doc, all, runs };
 }
-export const textRuns = (file: Source, index: number) => page(file.entries[file.paths[index]]).runs;
+export const textRuns = (file: Source, index: number) =>
+  file.format === 'xlsx'
+    ? worksheet(file, index).runs
+    : page(file.entries[file.paths[index]], file.format === 'docx').runs;
 
 // Keep original XML bytes outside changed text spans, including extension namespaces.
 // Check the resulting tree against an independently edited DOM before writing a copy.
-export function patchSlide(bytes: Uint8Array, changes: Map<number, string>) {
-  const { raw, doc, all, runs } = page(bytes);
+export function patchSlide(bytes: Uint8Array, changes: Map<number, string>, word = false) {
+  const { raw, doc, all, runs } = page(bytes, word);
   const allowed = new Set(runs.map((run) => run.index));
-  const unsafe = 'This slide uses an unsupported text encoding. No copy was written.';
+  const unsafe = 'This part uses an unsupported text encoding. No copy was written.';
   for (const [index, value] of changes) {
     if (
       !allowed.has(index) ||
@@ -100,6 +144,8 @@ export function patchSlide(bytes: Uint8Array, changes: Map<number, string>) {
       Array.from(value).some((c) => c.charCodeAt(0) < 32 && c !== '\t')
     )
       throw new Error('Use a single line of valid text per formatting run.');
+    if (word && value.trim() !== value && all[index].getAttribute('xml:space') !== 'preserve')
+      throw new Error('Remove leading or trailing spaces from this Word run.');
     all[index].textContent = value;
   }
   let index = 0;
@@ -124,16 +170,26 @@ export async function writeCopy(source: Source, changes: Changes, signal: AbortS
   for (const [i, edits] of changes) {
     signal.throwIfAborted();
     const path = source.paths[i];
-    entries[path] = patchSlide(entries[path], edits);
+    entries[path] =
+      source.format === 'xlsx'
+        ? updateSheet(source, i, edits)
+        : patchSlide(entries[path], edits, source.format === 'docx');
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+  if (source.format === 'xlsx') recalculate(entries);
   const data = await workerRequest<Uint8Array<ArrayBuffer>>(
     () => new Worker(new URL('./preserve.worker.ts', import.meta.url), { type: 'module' }),
     entries,
     signal,
     () => {},
   );
-  return new File([data], source.name.replace(/(?:-edited)*\.pptx$/i, '-edited.pptx'), {
-    type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  const type =
+    source.format === 'xlsx'
+      ? 'spreadsheetml.sheet'
+      : source.format === 'docx'
+        ? 'wordprocessingml.document'
+        : 'presentationml.presentation';
+  return new File([data], source.name.replace(/(?:-edited)*\.(pptx|docx|xlsx)$/i, '-edited.$1'), {
+    type: 'application/vnd.openxmlformats-officedocument.' + type,
   });
 }

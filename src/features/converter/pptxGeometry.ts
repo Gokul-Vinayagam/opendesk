@@ -79,3 +79,16 @@ export function emptyPrompt(shape: Element) {
         !descendants(text, 'blip').length))
   );
 }
+
+export function textSources(shape: Element, layout?: Document, master?: Document) {
+  const ph = placeholder(shape);
+  const parent = ph && match(layout, ph, false);
+  const ref = parent ? placeholder(parent) : ph;
+  const type = ph?.getAttribute('type') || ref?.getAttribute('type') || 'obj';
+  return {
+    parent,
+    base: ref && match(master, ref, true),
+    type,
+    style: ref ? masterRole(type) : 'other',
+  };
+}

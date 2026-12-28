@@ -163,6 +163,9 @@ export function useStudio(
     });
   }
   return {
+    pdf,
+    fileId: file.id,
+    fileName: file.name,
     marks,
     active,
     selected,

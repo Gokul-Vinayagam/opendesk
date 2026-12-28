@@ -1,3 +1,4 @@
+import PageText from './PageText';
 import { useState } from 'react';
 import { ImageInput } from './Signature';
 import type { Studio } from './useStudio';
@@ -6,6 +7,14 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
     [text, replace] = useState('');
   return (
     <>
+      <PageText
+        s={s}
+        page={page}
+        pick={(v) => {
+          match(v);
+          replace(v);
+        }}
+      />
       <p>
         Edits the selected page in a separate copy. Only a unique, full ASCII text run with a
         standard WinAnsi font and a replacement no wider than the original is supported. Image

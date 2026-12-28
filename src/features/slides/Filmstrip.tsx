@@ -44,8 +44,9 @@ export function Thumbnail({
         )}
       </span>
       <span className="thumb-caption">
-        {slide.hidden ? 'Hidden · ' : ''}
-        {index + 1}. {slide.name}
+        {slide.hidden ? '−' : ''}
+        {index + 1}
+        <span className="thumb-name">. {slide.name}</span>
       </span>
     </button>
   );

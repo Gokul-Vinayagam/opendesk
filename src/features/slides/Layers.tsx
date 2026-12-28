@@ -50,8 +50,8 @@ export default function Layers({
   };
   const style = () => {
     if (!clip || !chosen) return;
-    const { color, fill, fontSize, bold, align } = clip;
-    patch({ color, fill, fontSize, bold, align });
+    const { color, fill, fontSize, bold, align, italic, vertical, transparent, face } = clip;
+    patch({ color, fill, fontSize, bold, align, italic, vertical, transparent, face });
     notify('');
   };
   useEffect(() => {

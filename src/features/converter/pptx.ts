@@ -1,3 +1,4 @@
+import { pptxText, slideColors } from './pptxText';
 import { geometry, emptyPrompt } from './pptxGeometry';
 import { pptxEntrances } from './entrances';
 import { readShow } from '../slides/pptxShow';
@@ -57,6 +58,11 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     const masterPath =
       layoutPath &&
       [...rels(layoutPath).values()].find((r) => r.type.endsWith('/slideMaster'))?.path;
+    const master = template(masterPath);
+    const theme = masterPath
+      ? template([...rels(masterPath).values()].find((r) => r.type.endsWith('/theme'))?.path)
+      : undefined;
+    const solid = slideColors(doc, layout, master, theme);
     const position = (el: Element) => geometry(el, layout, () => template(masterPath));
     const slide: Slide = {
       name: 'Slide ' + (index + 1),
@@ -76,9 +82,8 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     };
     if (editable) {
       Object.assign(slide, readShow(doc));
-      const bg = descendants(doc, 'bg')[0];
-      const color = bg && descendants(bg, 'srgbClr')[0];
-      if (color) slide.background = '#' + attribute(color, 'val');
+      const bg = [doc, layout, master].map((d) => d && descendants(d, 'bgPr')[0]).find(Boolean);
+      slide.background = solid(bg) ?? '#ffffff';
       const notesPath = [...relationships.values()].find((r) =>
         r.type.endsWith('/notesSlide'),
       )?.path;
@@ -187,8 +192,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
           continue;
         }
         const fill = descendants(element, 'spPr')[0];
-        const rgb = fill ? descendants(fill, 'srgbClr')[0] : undefined;
-        item.fill = rgb ? '#' + attribute(rgb, 'val') : 'transparent';
+        item.fill = solid(fill) ?? 'transparent';
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
           if (!editable || shape !== 'ellipse') item.kind = 'text';
@@ -199,19 +203,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
                 .join(''),
             )
             .join('\n');
-          const rp = descendants(element, 'rPr')[0];
-          item.fontSize = Math.max(
-            8,
-            Math.min(144, ((Number(rp ? attribute(rp, 'sz') : 1800) / 100) * 96) / 72 || 24),
-          );
-          item.color = '#202824';
-          if (editable) {
-            const color = rp && descendants(rp, 'srgbClr')[0];
-            if (color) item.color = '#' + attribute(color, 'val');
-            item.bold = !!rp && attribute(rp, 'b') === '1';
-            const alignment = descendants(element, 'pPr')[0]?.getAttribute('algn');
-            item.align = alignment === 'ctr' ? 'center' : alignment === 'r' ? 'right' : 'left';
-          }
+          Object.assign(item, pptxText(element, pres, layout, master, solid, theme));
         }
       }
       slide.items.push(item);

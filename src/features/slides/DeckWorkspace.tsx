@@ -74,6 +74,8 @@ export default function DeckWorkspace({
         <label className="deck-notes">
           Speaker notes
           <textarea
+            rows={1}
+            placeholder="Add speaker notes"
             value={s.notes}
             onChange={(e) => edit((s) => ({ ...s, notes: e.target.value }))}
           />

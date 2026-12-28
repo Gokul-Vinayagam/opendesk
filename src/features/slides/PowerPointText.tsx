@@ -5,7 +5,20 @@ import { textRuns, writeCopy, type Changes, type Source } from './preserve';
 import WriterGuard from '../writer/WriterGuard';
 import './preserve.css';
 
-export default function PowerPointText({ source, close }: { source: Source; close: () => void }) {
+export default function PowerPointText({
+  source,
+  close,
+  fullEditor,
+}: {
+  source: Source;
+  close: () => void;
+  fullEditor?: () => void;
+}) {
+  const word = source.format === 'docx',
+    excel = source.format === 'xlsx';
+  const app = word ? 'Word' : excel ? 'Excel' : 'PowerPoint',
+    unit = word ? 'section' : excel ? 'worksheet' : 'slide';
+  const ext = source.format?.toUpperCase() ?? 'PPTX';
   const dialog = useRef<HTMLDialogElement>(null),
     confirm = useRef<HTMLDialogElement>(null),
     controller = useRef<AbortController>();
@@ -18,10 +31,11 @@ export default function PowerPointText({ source, close }: { source: Source; clos
   const { runs, warning } = useMemo(() => {
     try {
       return { runs: textRuns(source, slide), warning: '' };
-    } catch {
+    } catch (e) {
       return {
         runs: [],
-        warning: 'Text cannot be read on this slide. This slide will be copied unchanged.',
+        warning:
+          e instanceof Error ? e.message : 'Unreadable section. It will be copied unchanged.',
       };
     }
   }, [source, slide]);
@@ -85,7 +99,7 @@ export default function PowerPointText({ source, close }: { source: Source; clos
     <dialog
       className="powerpoint-text"
       ref={dialog}
-      aria-label="Edit PowerPoint text"
+      aria-label={'Edit ' + app + (excel ? ' cells' : ' text')}
       onCancel={(event) => {
         event.preventDefault();
         leave();
@@ -94,14 +108,14 @@ export default function PowerPointText({ source, close }: { source: Source; clos
       <header>
         <div>
           <strong>{source.name}</strong>
-          <small>Keep PowerPoint formatting</small>
+          <small>Keep {app} formatting</small>
         </div>
         <button
           disabled={busy || !dirty}
           className="primary-button"
           onClick={() => void save().catch(() => {})}
         >
-          Save PPTX copy
+          Save {ext} copy
         </button>
         <button
           aria-label="Close text editor"
@@ -112,36 +126,44 @@ export default function PowerPointText({ source, close }: { source: Source; clos
           <X size={18} />
         </button>
       </header>
-      <nav aria-label="Slide navigation">
+      <nav aria-label={unit + ' navigation'}>
         <button
-          title="Previous slide"
-          aria-label="Previous slide"
+          title={'Previous ' + unit}
+          aria-label={'Previous ' + unit}
           disabled={!slide}
           onClick={() => select(slide - 1)}
         >
           <ChevronLeft size={18} />
         </button>
         <select
-          aria-label="Choose slide"
+          aria-label={'Choose ' + unit}
           value={slide}
           onChange={(e) => select(Number(e.target.value))}
         >
           {source.paths.map((path, i) => (
             <option key={path} value={i}>
-              Slide {i + 1} of {source.paths.length}
+              {source.labels?.[i] ?? 'Slide ' + (i + 1) + ' of ' + source.paths.length}
               {changes.has(i) ? ' •' : ''}
             </option>
           ))}
         </select>
         <button
-          title="Next slide"
-          aria-label="Next slide"
+          title={'Next ' + unit}
+          aria-label={'Next ' + unit}
           disabled={slide + 1 === source.paths.length}
           onClick={() => select(slide + 1)}
         >
           <ChevronRight size={18} />
         </button>
-        <span>{changes.size} slides edited</span>
+        {fullEditor && (
+          <button className="secondary-button" disabled={busy || dirty} onClick={fullEditor}>
+            Open original in {excel ? 'Sheets' : 'Writer'}
+          </button>
+        )}
+        <span>
+          {changes.size} {unit}
+          {changes.size === 1 ? '' : 's'} edited
+        </span>
       </nav>
       {busy && (
         <div role="status">
@@ -155,30 +177,41 @@ export default function PowerPointText({ source, close }: { source: Source; clos
           Saved in All files{' '}
           <button onClick={() => downloadFile(saved)}>
             <Download size={16} />
-            Download PPTX
+            Download {ext}
           </button>
         </div>
       )}
       <section key={slide + '-' + batch}>
         <p>
-          Edit text in its original formatting runs. Each box keeps its own style. Longer text may
-          wrap or overflow in PowerPoint. Graphics, effects and other objects stay in the file and
-          are not previewed here.
+          {excel ? (
+            'Edit ordinary text or raw numbers, including date serials. Formulas, rich text and charts are kept. Recalculate formulas in Excel before using results.'
+          ) : word ? (
+            'Edit one text style at a time. Tables, pictures and layout stay in the copy. Longer text may change pagination. Fields and protected controls are excluded.'
+          ) : (
+            <>
+              Edit text in its original formatting runs. Each box keeps its own style. Longer text
+              may wrap or overflow in PowerPoint. Graphics, effects and other objects stay in the
+              file and are not previewed here.
+            </>
+          )}
         </p>
         {runs.length === 0 && (
-          <p>{warning || 'No editable text on this slide. It will be copied unchanged.'}</p>
+          <p>
+            {warning || 'No editable entries in this ' + unit + '. It will be copied unchanged.'}
+          </p>
         )}
         {runs.slice(batch, batch + 80).map((run, i) => (
           <div key={run.index}>
             <label>
               <span>
-                {run.name} · Text {batch + i + 1}
+                {run.name}
+                {!excel && ' · Text ' + (batch + i + 1)}
               </span>
               <textarea
                 disabled={busy}
                 rows={2}
                 maxLength={32767}
-                aria-label={'Text ' + (batch + i + 1)}
+                aria-label={excel ? run.name : 'Text ' + (batch + i + 1)}
                 style={{
                   fontWeight: run.bold ? 700 : 400,
                   fontStyle: run.italic ? 'italic' : 'normal',

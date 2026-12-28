@@ -208,7 +208,7 @@ export default function StudioTools({
               ((s.pending && !s.sanitizing) || s.pageDirty ? (
                 <p>Save the current edits first to work from the saved PDF.</p>
               ) : current === 'Edit' ? (
-                <Replace s={s} page={page} />
+                <Replace key={page} s={s} page={page} />
               ) : current === 'Redact' ? (
                 <Markup studio={s} page={page} redact />
               ) : current === 'Security' ? (

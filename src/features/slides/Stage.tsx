@@ -24,6 +24,7 @@ export default function Stage({
   playback?: number;
   miniature?: boolean;
 }) {
+  const [typing, type] = useState('');
   const cues = playback === undefined ? undefined : buildCues(slide);
   const host = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; px: number; py: number }>();
@@ -41,6 +42,42 @@ export default function Stage({
       {slide.items.map((o) => {
         const cue = cues?.get(o.id);
         const active = playback === undefined || !cue || cue.step <= playback;
+        const style: React.CSSProperties = {
+          left: (offset?.id === o.id ? offset.x : o.x) / 12.8 + '%',
+          top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
+          width: o.width / 12.8 + '%',
+          height: o.height / 7.2 + '%',
+          background: 'transparent',
+          visibility: !active ? 'hidden' : undefined,
+          color: o.color,
+          borderRadius: o.kind === 'ellipse' ? '50%' : 0,
+          fontSize: `${o.fontSize / 12.8}cqw`,
+          fontFamily: o.face ? '"' + o.face + '", Arial, sans-serif' : undefined,
+          fontWeight: o.bold ? 700 : 400,
+          fontStyle: o.italic ? 'italic' : 'normal',
+          textAlign: o.align,
+          transform: `rotate(${o.rotation}deg)`,
+        };
+        if (typing === o.id && selected === o.id && update && !readonly && !locked.includes(o.id))
+          return (
+            <textarea
+              className="slide-inline"
+              key={o.id + '-edit'}
+              autoFocus
+              aria-label="Edit slide text"
+              maxLength={32767}
+              style={{ ...style, background: o.transparent ? 'transparent' : o.fill }}
+              value={o.text}
+              onChange={(e) => update(o.id, { text: e.target.value })}
+              onBlur={() => type('')}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+                  e.preventDefault();
+                  type('');
+                }
+              }}
+            />
+          );
         const Frame = miniature || (isMedia(o) && playback !== undefined) ? 'div' : 'button';
         return (
           <Frame
@@ -49,19 +86,12 @@ export default function Stage({
             role={Frame === 'div' ? 'group' : undefined}
             className={'slide-object ' + (selected === o.id ? 'selected' : '')}
             aria-label={o.kind + ': ' + (o.text || 'object')}
-            style={{
-              left: (offset?.id === o.id ? offset.x : o.x) / 12.8 + '%',
-              top: (offset?.id === o.id ? offset.y : o.y) / 7.2 + '%',
-              width: o.width / 12.8 + '%',
-              height: o.height / 7.2 + '%',
-              background: 'transparent',
-              visibility: !active ? 'hidden' : undefined,
-              color: o.color,
-              borderRadius: o.kind === 'ellipse' ? '50%' : 0,
-              fontSize: `${o.fontSize / 12.8}cqw`,
-              fontWeight: o.bold ? 700 : 400,
-              textAlign: o.align,
-              transform: `rotate(${o.rotation}deg)`,
+            style={style}
+            title={
+              update && o.kind === 'text' ? 'Double-click or press Enter to edit text' : undefined
+            }
+            onDoubleClick={() => {
+              if (update && !readonly && o.kind === 'text') type(o.id);
             }}
             onClick={() => select?.(o.id)}
             onPointerDown={(e) => {
@@ -92,6 +122,12 @@ export default function Stage({
             }}
             onKeyDown={(e) => {
               if (readonly || locked.includes(o.id)) return;
+              if (update && o.kind === 'text' && e.key === 'Enter') {
+                e.preventDefault();
+                select?.(o.id);
+                type(o.id);
+                return;
+              }
               const move: Record<string, [number, number]> = {
                 ArrowLeft: [-1, 0],
                 ArrowRight: [1, 0],

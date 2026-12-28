@@ -61,3 +61,25 @@ it('preserves other runs, relationships, comments, fields and XML around a Unico
   expect(() => patchSlide(input, new Map([[1, 'field']]))).toThrow();
   expect(() => patchSlide(input, new Map([[2, 'a\nb']]))).toThrow();
 });
+it('resolves title formatting through layout and master even for local geometry', () => {
+  const heading = shape('idx="0"', geom, 'Interaction Design for AI System');
+  const layout = shape('type="ctrTitle"', '', '').replace(
+    '<p:txBody>',
+    '<p:txBody><a:bodyPr anchor="b"/><a:lstStyle><a:lvl1pPr algn="ctr"><a:defRPr sz="5400"/></a:lvl1pPr></a:lstStyle>',
+  );
+  const master =
+    shape('type="title"', geom) +
+    '<p:txStyles><p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="3200" i="1"><a:solidFill><a:srgbClr val="144377"/></a:solidFill></a:defRPr></a:lvl1pPr></p:titleStyle></p:txStyles>';
+  expect(read(heading, layout, master).items[0]).toMatchObject({
+    align: 'center',
+    vertical: 'bottom',
+    fontSize: 72,
+    italic: true,
+    color: '#144377',
+    fill: 'transparent',
+  });
+  expect(
+    read(heading.replace('<a:r>', '<a:pPr algn="r"/><a:r><a:rPr sz="2400" i="0"/>'), layout, master)
+      .items[0],
+  ).toMatchObject({ fontSize: 32, italic: false, align: 'right' });
+});
