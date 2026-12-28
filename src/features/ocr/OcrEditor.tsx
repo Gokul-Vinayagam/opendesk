@@ -52,7 +52,7 @@ export default function OcrEditor({
             />
           )}
           {item.lines?.length && !documentMode ? (
-            <TableReview page={item} disabled={disabled} />
+            <TableReview pages={project.pages} page={item} disabled={disabled} />
           ) : null}
           {item.detectedScript && (
             <p>

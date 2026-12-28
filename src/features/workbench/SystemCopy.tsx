@@ -6,6 +6,7 @@ const picker = (
   }
 ).showSaveFilePicker;
 export default function SystemCopy({ id }: { id: string }) {
+  const [revision, reload] = useState(0);
   const [file, set] = useState<File>(),
     [message, say] = useState(''),
     [busy, lock] = useState(false);
@@ -14,13 +15,13 @@ export default function SystemCopy({ id }: { id: string }) {
     if ('showSaveFilePicker' in window || 'canShare' in navigator)
       void getFile(id)
         .then((f) => {
-          if (active && f) set(new File([f.blob], f.name, { type: f.type }));
+          if (active) set(f ? new File([f.blob], f.name, { type: f.type }) : undefined);
         })
         .catch(() => say('Could not load file.'));
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, revision]);
   const share = file && navigator.canShare?.({ files: [file] });
   async function run(send: boolean) {
     if (!file) return;
@@ -36,17 +37,28 @@ export default function SystemCopy({ id }: { id: string }) {
       const handle = await picker.call(window, {
         suggestedName: file.name.replace(/[\\/:*?"<>|]/g, '_'),
       });
+      const latest = await getFile(id);
+      if (!latest) throw Error('Removed');
       const target = await handle.createWritable();
       try {
-        await target.write(file);
+        await target.write(latest.blob);
         await target.close();
       } catch (e) {
         await target.abort().catch(() => {});
         throw e;
       }
       const result = await handle.getFile();
-      if (result.size !== file.size) throw Error('Size mismatch. Check the saved file.');
-      say('Saved ' + result.name + ' on this device.');
+      if (result.size !== latest.blob.size) throw Error('Size mismatch.');
+      for (let i = 0; i < result.size; i += 1048576) {
+        const [a, b] = await Promise.all(
+          [result, latest.blob].map(
+            async (blob) => new Uint8Array(await blob.slice(i, i + 1048576).arrayBuffer()),
+          ),
+        );
+        if (a.some((v, j) => b[j] !== v)) throw Error('Verification failed.');
+      }
+
+      say('Saved and verified ' + result.name + ' on this device.');
     } catch (e) {
       say(
         e instanceof DOMException && e.name === 'AbortError'
@@ -70,7 +82,14 @@ export default function SystemCopy({ id }: { id: string }) {
           Share via device
         </button>
       )}
-      <small>Uses the version loaded when selected. Select again after editing.</small>
+      {share && (
+        <>
+          <button disabled={busy} onClick={() => reload((v) => v + 1)}>
+            Reload version for sharing
+          </button>
+          <small>Reload after editing before sharing.</small>
+        </>
+      )}
       <p role="status">{message}</p>
     </div>
   );

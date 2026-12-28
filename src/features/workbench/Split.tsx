@@ -1,15 +1,25 @@
+import { useWords } from '../../lib/locale';
 import { useState, useEffect } from 'react';
 import { useBlocker, useBeforeUnload } from 'react-router-dom';
 import { getSetting, putSetting, listCards, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 const message = 'Close the editors? Save changes in every tab first. Unsaved edits may be lost.';
 export default function Split() {
+  const t = useWords();
+  const [pin, hold] = useState(''),
+    [ratio, resize] = useState(50);
   const [list, set] = useState<FileInfo[]>([]),
     [open, tabs] = useState<FileInfo[]>([]),
     [active, focus] = useState(''),
     [dual, split] = useState(true),
     [error, say] = useState('');
-  const [layout, remember] = useState<{ ids: string[]; active: string; dual: boolean }>();
+  const [layout, remember] = useState<{
+    ids: string[];
+    active: string;
+    dual: boolean;
+    pin?: string;
+    ratio?: number;
+  }>();
   useEffect(() => {
     void getSetting('saved-split')
       .then((raw) => {
@@ -48,7 +58,7 @@ export default function Split() {
         {open.length > 0 ? (
           <button
             onClick={() => {
-              const saved = { ids: open.map((o) => o.id), active, dual };
+              const saved = { ids: open.map((o) => o.id), active, dual, pin, ratio };
               void putSetting('saved-split', JSON.stringify(saved))
                 .then(() => {
                   remember(saved);
@@ -57,7 +67,7 @@ export default function Split() {
                 .catch(() => say('Unable to save layout.'));
             }}
           >
-            Save tab layout
+            {t('Save tab layout')}
           </button>
         ) : (
           layout && (
@@ -74,6 +84,8 @@ export default function Split() {
                     : (restored[0]?.id ?? ''),
                 );
                 split(layout.dual);
+                hold(restored.some((f) => f.id === layout.pin) ? layout.pin! : '');
+                resize(Math.max(25, Math.min(75, Number(layout.ratio) || 50)));
                 say(
                   restored.length === layout.ids.length
                     ? ''
@@ -108,7 +120,7 @@ export default function Split() {
         </select>
         {open.length > 1 && (
           <button aria-pressed={dual} onClick={() => split(!dual)}>
-            {dual ? 'Single pane' : 'Split panes'}
+            {dual ? t('Single pane') : t('Split panes')}
           </button>
         )}
         {open.length > 0 && (
@@ -116,14 +128,40 @@ export default function Split() {
             onClick={() => {
               if (!confirm(message)) return;
               const left = open.filter((x) => x.id !== active);
+              if (pin === active) hold('');
               tabs(left);
               focus(left[0]?.id ?? '');
             }}
           >
-            Close selected tab
+            {t('Close selected tab')}
           </button>
         )}
       </div>
+      {dual && open.length > 1 && (
+        <div className="actions">
+          <label>
+            {t('Compare with')}
+            <select value={pin} onChange={(e) => hold(e.target.value)}>
+              <option value="">{t('Next tab')}</option>
+              {open.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="desk-ratio">
+            {t('First pane width')} {ratio}%
+            <input
+              type="range"
+              value={ratio}
+              min={25}
+              max={75}
+              onChange={(e) => resize(Number(e.target.value))}
+            />
+          </label>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         {open.map((f) => (
@@ -137,13 +175,20 @@ export default function Split() {
           </button>
         ))}
       </div>
-      <div className={dual && open.length > 1 ? 'pair' : ''}>
+      <div
+        className={dual && open.length > 1 ? 'pair desk-panes' : ''}
+        style={{ '--first': ratio + 'fr', '--second': 100 - ratio + 'fr' } as React.CSSProperties}
+      >
         {open.map((f, i) => (
           <iframe
             key={f.id}
             title={f.name}
             hidden={
-              active !== f.id && (!dual || open[(i + open.length - 1) % open.length].id !== active)
+              active !== f.id &&
+              (!dual ||
+                (pin && pin !== active
+                  ? f.id !== pin
+                  : open[(i + open.length - 1) % open.length].id !== active))
             }
             style={{
               width: '100%',

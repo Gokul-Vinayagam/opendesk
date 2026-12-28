@@ -1,3 +1,4 @@
+import { limit, digest, snapshot } from './snapshot';
 import SystemCopy from './SystemCopy';
 import Watch from './Watch';
 import { useCallback, useEffect, useState } from 'react';
@@ -12,40 +13,6 @@ const picker = (
 ).showDirectoryPicker;
 const supported =
   /\.(docx|pptx|xlsx|opensheet|openslides|opendoc|pdf|txt|md|csv|tsv|ods|odp|xls|ppt|png|jpe?g|webp)$/i;
-const limit = 60000000;
-async function digest(blob: Blob) {
-  if (blob.size > limit) throw Error('Choose a file under 60 MB.');
-  const bytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-  return [...new Uint8Array(bytes)].map((x) => x.toString(16).padStart(2, '0')).join('');
-}
-async function snapshot(dir: Folder, name: string, blob: Blob) {
-  const hash = await digest(blob);
-  const filename = hash + '--' + name.replace(/[\\/:*?"<>|]/g, '_').slice(-80);
-  let existing: FileSystemFileHandle | undefined;
-  try {
-    existing = await dir.getFileHandle(filename);
-  } catch (e) {
-    if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e;
-  }
-  if (existing) {
-    if ((await digest(await existing.getFile())) === hash)
-      return 'Already in sync. The folder has this exact version.';
-    throw Error('The matching snapshot was modified. Choose another folder to keep both versions.');
-  }
-  const handle = await dir.getFileHandle(filename, { create: true });
-  if ((await handle.getFile()).size) throw Error('Another file appeared. Refresh the folder.');
-  const writer = await handle.createWritable();
-  try {
-    await writer.write(blob);
-    await writer.close();
-  } catch (e) {
-    await writer.abort().catch(() => {});
-    throw e;
-  }
-  if (hash !== (await digest(await handle.getFile())))
-    throw Error('Unable to verify the saved file.');
-  return 'Saved and verified ' + name + '. Earlier versions stay in the folder.';
-}
 export default function Sync() {
   const [list, files] = useState<FileInfo[]>([]),
     [selected, select] = useState(''),
@@ -100,6 +67,8 @@ export default function Sync() {
     if (!supported.test(name))
       throw Error('Choose an Office file, OpenDesk project, PDF, image or text file.');
     const hash = await digest(file);
+    if (/^[a-f0-9]{64}--/.test(file.name) && !file.name.startsWith(hash + '--'))
+      throw Error('Snapshot changed since backup. Verify the source before importing.');
     for (const meta of await listCards()) {
       if (meta.name !== name || meta.size !== file.size) continue;
       const f = await getFile(meta.id);
@@ -114,8 +83,8 @@ export default function Sync() {
     select(copy.id);
     return 'Imported ' + name + ' as a separate copy.';
   }
-  const [connection, nextConnection] = useState(0);
-  const chosen = remote.find((f) => f.name === choice);
+  const [connection, nextConnection] = useState(0),
+    chosen = remote.find((f) => f.name === choice);
   return (
     <>
       <p>
@@ -233,7 +202,14 @@ export default function Sync() {
           )}
         </div>
       </div>
-      {dir && selected && <Watch key={selected + ':' + connection} id={selected} save={save} />}
+      {dir && selected && (
+        <Watch
+          key={selected + ':' + connection}
+          id={selected}
+          list={list.filter((f) => supported.test(f.name) && f.id !== selected && f.size <= limit)}
+          save={save}
+        />
+      )}
       <p role="status">{busy ? 'Checking files…' : message}</p>
       {route && <Link to={route}>Open local file</Link>}
     </>

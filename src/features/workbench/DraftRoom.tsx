@@ -1,3 +1,4 @@
+import DraftSource from './DraftSource';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSetting, updateSetting, importFiles } from '../../lib/storage';
@@ -161,6 +162,14 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
         </button>
         {saved && <Link to={'/writer/?source=' + saved}>Open in Writer</Link>}
       </div>
+      {ready && (
+        <DraftSource
+          append={(value) => {
+            const before = state.current;
+            receive([revise(before, [before.text, value].filter(Boolean).join('\n\n'), author)]);
+          }}
+        />
+      )}
       <Presence author={author} room={'pad:' + room} typing={dirty} />
       <label>
         Shared text

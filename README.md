@@ -1,5 +1,7 @@
 # OpenDesk
 
+The free suite includes an optional editable page view, selective Office replacements, protected backups, cross-file research, multi-page OCR tables and date pivots on both axes.
+
 See the [20-area release checklist](docs/suite-advances.md) for examples, recovery instructions and current limits.
 
 ### Collections

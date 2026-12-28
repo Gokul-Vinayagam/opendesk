@@ -1,3 +1,4 @@
+import { useToolCache } from '../../app/useToolCache';
 import { useState } from 'react';
 import CellChoices from './CellChoices';
 import { runPivot } from './runPivot';
@@ -24,6 +25,7 @@ import SheetViewControls from './SheetViewControls';
 import SheetTabs from './SheetTabs';
 import WriterGuard from '../writer/WriterGuard';
 export default function SheetEditor({ id }: { id: string }) {
+  useToolCache('sheets');
   const e = useSheetEditor(id);
   const [collapsed, setCollapsed] = useState(false);
   useSheetShortcuts(e);

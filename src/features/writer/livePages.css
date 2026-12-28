@@ -1,0 +1,62 @@
+.live-pages {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 8px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ink);
+}
+.live-pages :is(button, select) {
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  background: var(--panel, var(--desk));
+  padding: 6px 10px;
+  border-radius: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.live-pages button[aria-pressed='true'] {
+  color: var(--desk);
+  background: var(--ink);
+}
+.live-pages button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.writer-paper.live-sheet .writer-prose {
+  min-height: 0;
+  height: var(--page-area);
+  column-count: 1;
+  column-fill: auto;
+  column-gap: 32px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.writer-paper.live-sheet .writer-prose :is(p, li) {
+  orphans: 2;
+  widows: 2;
+}
+.writer-paper.live-sheet .writer-prose :is(h1, h2, h3, h4) {
+  break-after: avoid-column;
+}
+.writer-paper.live-sheet .writer-prose :is(tr, figure, img) {
+  break-inside: avoid-column;
+}
+.writer-paper.live-sheet .writer-prose :is([data-page-break], [data-section-break]) {
+  break-after: column;
+}
+.writer-paper.live-sheet .writer-prose img {
+  max-height: var(--page-area);
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .live-pages :is(button, select) {
+    min-height: 44px;
+  }
+}

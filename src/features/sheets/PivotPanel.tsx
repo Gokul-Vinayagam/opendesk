@@ -28,6 +28,9 @@ export default function PivotPanel({
     [split, setSplit] = useState(
       initial?.column === undefined ? '' : utils.encode_col(initial.column),
     );
+  const [period, choosePeriod] = useState<NonNullable<PivotSpec['groupBy']>>(
+    initial?.columnGroup ?? 'value',
+  );
   const [metric, setMetric] = useState<PivotSpec['metric']>(initial?.metric ?? 'sum');
   const [order, setOrder] = useState<PivotSpec['order']>(initial?.order ?? 'source'),
     [share, setShare] = useState<PivotSpec['share']>(initial?.share ?? 'value');
@@ -103,8 +106,25 @@ export default function PivotPanel({
             <option value="year">Year</option>
             <option value="quarter">Quarter</option>
             <option value="month">Month</option>
+            <option value="half-year">Half year</option>
+            <option value="week">Week starting Monday</option>
+            <option value="weekday">Day of week</option>
           </select>
         </label>
+        {split.trim() && (
+          <label>
+            Group columns by
+            <select value={period} onChange={(e) => choosePeriod(e.target.value as typeof period)}>
+              <option value="value">Original value</option>
+              <option value="year">Year</option>
+              <option value="quarter">Quarter</option>
+              <option value="month">Month</option>
+              <option value="half-year">Half year</option>
+              <option value="week">Week starting Monday</option>
+              <option value="weekday">Day of week</option>
+            </select>
+          </label>
+        )}
         <label>
           Top groups by value
           <input
@@ -165,6 +185,7 @@ export default function PivotPanel({
               metric,
               top: top ? Number(top) : undefined,
               groupBy,
+              columnGroup: split.trim() ? period : undefined,
               filtered,
               totals,
               order,

@@ -1,3 +1,4 @@
+import { sortBy, textSplit, unique, wrap } from './advancedArrays';
 import { address, rangeOf, type Sheet, type Value } from './model';
 import { arrayFormula, block, splitArgs, reshape, type ArrayContext } from './arrayInput';
 export { arrayNames, arrayFormula } from './arrayInput';
@@ -43,7 +44,10 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
       Array.from({ length: w }, (_, j) => start + (i * w + j) * step),
     );
   }
+  if (name === 'TEXTSPLIT') return textSplit(args, range, charge);
   const rows = range(source);
+  if (name === 'SORTBY') return sortBy(rows, args, range);
+  if (name === 'WRAPROWS' || name === 'WRAPCOLS') return wrap(name, rows, args, charge);
   if (!['FILTER', 'SORT', 'UNIQUE', 'TRANSPOSE'].includes(name))
     return reshape(name, rows, args, charge);
   if (name === 'FILTER') {
@@ -91,15 +95,9 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
       );
     });
   }
-  if (args.length !== 1) throw Error('#VALUE!');
+  if (name === 'TRANSPOSE' && args.length !== 1) throw Error('#VALUE!');
   if (name === 'TRANSPOSE') return rows[0].map((_, i) => rows.map((row) => row[i]));
-  const seen = new Set<string>();
-  return rows.filter((row) => {
-    const key = JSON.stringify(row).toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  return unique(rows, args);
 }
 export function spill(
   match: RegExpMatchArray,

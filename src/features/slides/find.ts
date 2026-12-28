@@ -1,3 +1,4 @@
+import { styledEdit } from './editRuns';
 import escapeStringRegexp from 'escape-string-regexp';
 import type { Deck } from './model';
 
@@ -114,7 +115,17 @@ export function replaceText(d: Deck, hits: Hit[], replacement: string) {
       if (cell && obj.rows) {
         if (obj.rows === original.items[item].rows) obj.rows = obj.rows.map((row) => row.slice());
         obj.rows[cell[0]][cell[1]] = next;
-      } else obj.text = next;
+      } else {
+        if (obj.runs) {
+          let previous = obj.text;
+          for (const { start, end } of matches.slice().reverse()) {
+            const text = previous.slice(0, start) + replacement + previous.slice(end);
+            obj.runs = styledEdit({ text: previous, runs: obj.runs }, text);
+            previous = text;
+          }
+        }
+        obj.text = next;
+      }
     }
   }
   return { ...d, slides };

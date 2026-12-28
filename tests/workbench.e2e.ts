@@ -155,6 +155,12 @@ test('folder copies verify content, keep earlier versions and deduplicate import
   await expect(page.getByText(/The folder has this exact version/)).toBeVisible();
   await click(page, 'Change folder');
   await expect(auto).not.toBeChecked();
+  await page.getByText(/Include additional files/).click();
+  await page.getByRole('checkbox', { name: 'scope.txt', exact: true }).check();
+  const pair = page.getByRole('checkbox', { name: /Automatically back up 2 files/ });
+  await pair.check();
+  await expect(page.getByText(/Checked 2 files/)).toBeVisible();
+  await pair.uncheck();
   await expect(page.getByRole('button', { name: 'Sync a copy' })).toBeEnabled();
   await page.getByLabel('Folder file').selectOption({ index: 1 });
   await click(page, 'Import a copy');

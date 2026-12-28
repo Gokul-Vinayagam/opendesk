@@ -1,3 +1,4 @@
+import { orderPages } from './printOrder';
 import { useEffect, useState } from 'react';
 import { pageSelection } from './pagination';
 import WriterDialog from './WriterDialog';
@@ -16,7 +17,9 @@ export default function PrintPreview({
   }, [urls]);
   const [range, select] = useState(''),
     [issue, warn] = useState('');
-  const chosen = pageSelection(range, urls.length);
+  const [side, choose] = useState('all'),
+    [reverse, flip] = useState(false);
+  const chosen = orderPages(pageSelection(range, urls.length), side, reverse);
   const print = () => {
     const popup = window.open('', '_blank');
     if (!popup) return warn('Allow pop-ups to open the print window.');
@@ -43,7 +46,7 @@ export default function PrintPreview({
   return (
     <WriterDialog title="Print preview" close={close}>
       <p>
-        {urls.length} page(s). Paper appearance is preserved; PDF exports also include searchable
+        {urls.length} page(s). Paper appearance is preserved. PDF exports also include searchable
         text.
       </p>
       <label>
@@ -53,6 +56,18 @@ export default function PrintPreview({
           placeholder="All pages or 1, 3-5"
           onChange={(e) => select(e.target.value)}
         />
+      </label>
+      <label>
+        Print sides
+        <select value={side} onChange={(e) => choose(e.target.value)}>
+          <option value="all">All selected pages</option>
+          <option value="odd">Odd pages only</option>
+          <option value="even">Even pages only</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" checked={reverse} onChange={(e) => flip(e.target.checked)} />
+        Reverse page order
       </label>
       {!chosen.length ? (
         <p role="alert">Choose pages between 1 and {urls.length}.</p>
@@ -65,18 +80,9 @@ export default function PrintPreview({
       </button>
       <button onClick={() => toggle(!spread)}>{spread ? 'Single page' : 'Multiple pages'}</button>
       <div className="writer-print-pages" data-spread={spread}>
-        {urls.map(
-          (src, i) =>
-            chosen.includes(i + 1) && (
-              <img
-                loading="lazy"
-                decoding="async"
-                key={src}
-                src={src}
-                alt={'Print page ' + (i + 1)}
-              />
-            ),
-        )}
+        {chosen.map((n) => (
+          <img loading="lazy" decoding="async" key={n} src={urls[n - 1]} alt={'Print page ' + n} />
+        ))}
       </div>
     </WriterDialog>
   );

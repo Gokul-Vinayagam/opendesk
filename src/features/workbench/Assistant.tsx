@@ -1,3 +1,4 @@
+import Research from './Research';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { listCards, importFiles, type FileInfo } from '../../lib/storage';
@@ -99,6 +100,7 @@ export default function Assistant({
         </button>
         {busy && <button onClick={() => controller.current?.abort()}>Cancel</button>}
       </div>
+      {!extensions && list.length > 0 && <Research list={list} />}
       <div className="pair">
         <div>
           <label>

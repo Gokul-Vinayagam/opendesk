@@ -14,6 +14,11 @@ export const metrics = [
   'distinct',
   'stdev',
   'variance',
+  'population variance',
+  'population stdev',
+  'numeric count',
+  'mode',
+  'mean absolute deviation',
 ] as const;
 export interface PivotSpec {
   source: string;
@@ -22,7 +27,8 @@ export interface PivotSpec {
   value: number;
   column?: number;
   top?: number;
-  groupBy?: 'value' | 'year' | 'quarter' | 'month';
+  groupBy?: 'value' | 'year' | 'quarter' | 'month' | 'week' | 'weekday' | 'half-year';
+  columnGroup?: PivotSpec['groupBy'];
   metric: (typeof metrics)[number];
   totals: boolean;
   filtered: boolean;
@@ -37,7 +43,11 @@ export function checkSpec(spec: PivotSpec) {
       throw new Error('Pivot columns must belong to the selected range.');
   if (
     (spec.top !== undefined && (!Number.isInteger(spec.top) || spec.top < 1 || spec.top > 50000)) ||
-    (spec.groupBy !== undefined && !['value', 'year', 'quarter', 'month'].includes(spec.groupBy)) ||
+    [spec.groupBy, spec.columnGroup].some(
+      (p) =>
+        p !== undefined &&
+        !['value', 'year', 'quarter', 'month', 'week', 'weekday', 'half-year'].includes(p),
+    ) ||
     !metrics.includes(spec.metric) ||
     typeof spec.source !== 'string' ||
     typeof spec.totals !== 'boolean' ||
@@ -54,10 +64,32 @@ export function aggregate(values: Bucket, metric: PivotSpec['metric']): number |
   if (metric === 'count') return values.length;
   if (metric === 'distinct') return new Set(values.filter((v) => v !== '')).size;
   const nums = values.filter((v): v is number => typeof v === 'number');
+  if (metric === 'numeric count') return nums.length;
   if (!nums.length) return;
   const sum = nums.reduce((a, b) => a + b, 0);
   const mean = sum / nums.length;
   switch (metric) {
+    case 'mode': {
+      const counts = new Map<number, number>();
+      let best: number | undefined;
+      let count = 1;
+      for (const value of nums) {
+        const n = (counts.get(value) ?? 0) + 1;
+        counts.set(value, n);
+        if (n > count || (n === count && best !== undefined && value < best)) {
+          count = n;
+          best = value;
+        }
+      }
+      return best;
+    }
+    case 'mean absolute deviation':
+      return nums.reduce((n, v) => n + Math.abs(v - mean), 0) / nums.length;
+    case 'population stdev':
+    case 'population variance': {
+      const v = nums.reduce((n, x) => n + (x - mean) ** 2, 0) / nums.length;
+      return metric === 'population stdev' ? Math.sqrt(v) : v;
+    }
     case 'sum':
       return sum;
     case 'average':
@@ -109,6 +141,16 @@ export function groupKey(value: Value, period: PivotSpec['groupBy']) {
     (typeof value === 'string' && date.toISOString().slice(0, 10) !== value)
   )
     throw Error('Use ISO dates (YYYY-MM-DD) or Excel date serials for period groups.');
+  if (period === 'weekday')
+    return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][
+      date.getUTCDay()
+    ];
+  if (period === 'half-year')
+    return date.getUTCFullYear() + ' H' + (date.getUTCMonth() < 6 ? 1 : 2);
+  if (period === 'week') {
+    date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+    return date.toISOString().slice(0, 10);
+  }
   return period === 'year'
     ? String(date.getUTCFullYear())
     : period === 'month'

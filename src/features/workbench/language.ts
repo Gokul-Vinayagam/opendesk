@@ -1,5 +1,15 @@
 export function proof(text: string) {
   const rules: [RegExp, string][] = [
+    [/\b([Tt]hey|[Ww]e|[Yy]ou) (?:was)\b/g, '$1 were'],
+    [/\b([Tt]hey|[Ww]e|[Yy]ou|I) has\b/g, '$1 have'],
+    [/\b([Hh]e|[Ss]he|[Ii]t) don't\b/g, "$1 doesn't"],
+    [/\b([Cc])an not\b/g, '$1annot'],
+    [/\b([Dd])efinately\b/g, '$1efinitely'],
+    [/\b([Rr])ecieve\b/g, '$1eceive'],
+    [/\b([Ss])eperate\b/g, '$1eparate'],
+    [/\b([Oo])ccured\b/g, '$1ccurred'],
+    [/\b([Uu])ntil such time as\b/g, '$1ntil'],
+
     [/\b([a-z]+)(?:[ \t]+\1)\b/gi, '$1'],
     [/\b([Tt]hey|[Ww]e|[Yy]ou) is\b/g, '$1 are'],
     [/\b([Hh]e|[Ss]he|[Ii]t) have\b/g, '$1 has'],
@@ -12,7 +22,7 @@ export function proof(text: string) {
     [/\b([Tt])eh\b/g, '$1he'],
     [/\bi\b/g, 'I'],
     [/[ \t]+([,.;!?])/g, '$1'],
-    [/([.!?])([A-Za-z])/g, '$1 $2'],
+    [/([!?])([A-Z])/g, '$1 $2'],
   ];
   for (const [pattern, to] of rules) text = text.replace(pattern, to);
   return text;

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import LivePages from './LivePages';
 import PageMap from './PageMap';
 import { paperDesign, surface } from './desk/layout';
 import { EditorContent, type Editor } from '@tiptap/react';
@@ -20,9 +22,24 @@ export default function WriterPaper({
 }) {
   const [width, height] = dimensions(doc.setup);
   const d = paperDesign(doc.setup);
+  const [enabled, toggle] = useState(false),
+    [number, setPage] = useState(0);
+  const supported = d.columns === 1 && d.direction === 'ltr';
+  const paged = enabled && supported;
   const footnotes = notes(editor);
   return (
     <div className="writer-paper-wrap">
+      {supported && (
+        <LivePages
+          editor={editor}
+          paper={paper}
+          paged={paged}
+          toggle={toggle}
+          start={d.start}
+          number={number}
+          setPage={setPage}
+        />
+      )}
       <div className="w-sheet" style={{ width: width + 'mm', zoom: zoom / 100 }}>
         {ruler && (
           <div className="w-ruler" aria-hidden style={{ paddingInline: doc.setup.margin + 'mm' }}>
@@ -37,6 +54,7 @@ export default function WriterPaper({
           ref={paper}
           className={
             'writer-paper' +
+            (paged ? ' live-sheet' : '') +
             (d.lines ? ' wd-lines' : '') +
             (d.grid ? ' wd-genko' : '') +
             (d.border ? ' wd-outline' : '') +
@@ -50,6 +68,7 @@ export default function WriterPaper({
             width: '100%',
             minHeight: height + 'mm',
             ...surface(doc.setup),
+            ...{ '--page-area': height - d.top - d.bottom + 'mm' },
             padding: [d.top, d.right, d.bottom, d.left].join('mm ') + 'mm',
             fontSize: '16px',
           }}
@@ -59,7 +78,7 @@ export default function WriterPaper({
               {d.watermark}
             </div>
           )}
-          {ruler && <PageMap paper={paper} setup={doc.setup} zoom={zoom} />}
+          {ruler && !paged && <PageMap paper={paper} setup={doc.setup} zoom={zoom} />}
           <div className="w-corners" aria-hidden />
           <div className="writer-page-header">{doc.setup.header}</div>
           <EditorContent editor={editor} />
@@ -74,7 +93,7 @@ export default function WriterPaper({
             </aside>
           )}
           <div className="writer-page-footer">
-            {doc.setup.footer} {doc.setup.numbers && d.start}
+            {doc.setup.footer} {doc.setup.numbers && d.start + (paged ? number : 0)}
           </div>
         </div>
       </div>

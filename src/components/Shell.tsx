@@ -64,10 +64,18 @@ export default function Shell({ children }: { children: ReactNode }) {
           <NavLink to="/" end onClick={() => setMenuOpen(false)}>
             <HardDrive size={18} /> {t('All files')}
           </NavLink>
-          <NavLink to="/collections/" onClick={() => setMenuOpen(false)}>
+          <NavLink
+            {...onIntent(() => import('../features/collections/Collections'))}
+            to="/collections/"
+            onClick={() => setMenuOpen(false)}
+          >
             <Folders size={18} /> {t('Collections')}
           </NavLink>
-          <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
+          <NavLink
+            {...onIntent(() => import('../features/files/Home'))}
+            to="/starred"
+            onClick={() => setMenuOpen(false)}
+          >
             <Star size={18} /> {t('Starred')}
           </NavLink>
           <div className="nav-caption">{t('APPS')}</div>
@@ -85,7 +93,11 @@ export default function Shell({ children }: { children: ReactNode }) {
               </NavLink>
             );
           })}
-          <NavLink to="/settings" onClick={() => setMenuOpen(false)}>
+          <NavLink
+            {...onIntent(() => import('../features/settings/Settings'))}
+            to="/settings"
+            onClick={() => setMenuOpen(false)}
+          >
             <Settings2 size={18} /> {t('Settings')}
           </NavLink>
         </nav>

@@ -1,5 +1,9 @@
 import { rangeOf, type Value } from './model';
 export const arrayNames = [
+  'SORTBY',
+  'TEXTSPLIT',
+  'WRAPROWS',
+  'WRAPCOLS',
   'SEQUENCE',
   'UNIQUE',
   'SORT',

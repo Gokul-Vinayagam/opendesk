@@ -26,6 +26,16 @@ export function docxSetup(source: string): PageSetup | undefined {
       const mm = Math.round((Number(attribute(margin, side)) * 25.4) / 144) / 10;
       if (mm >= 10 && mm <= 40) setup.design![side] = mm;
     }
+  const columns = children(section, 'cols')[0],
+    bidi = children(section, 'bidi')[0];
+  if (columns && !children(columns, 'col').length) {
+    const n = Number(attribute(columns, 'num'));
+    if (n === 2 || n === 3) setup.design!.columns = n;
+  }
+  if (bidi && !['0', 'false', 'off'].includes(attribute(bidi, 'val') ?? ''))
+    setup.design!.direction = 'rtl';
+  if (children(section, 'lnNumType').length) setup.design!.lines = true;
+  if (children(section, 'pgBorders').length) setup.design!.border = true;
   const start = children(section, 'pgNumType')[0];
   if (start) {
     const n = Number(attribute(start, 'start'));
@@ -51,4 +61,44 @@ export function runningText(xml?: string) {
     .join(' · ')
     .trim()
     .slice(0, 250);
+}
+export function footerInfo(xml?: string) {
+  const fallback = { text: runningText(xml), numbers: false };
+  if (!xml || xml.length > 100000) return fallback;
+  const doc = xmlDocument(xml);
+  const fields = descendants(doc, 'fldSimple'),
+    instructions = descendants(doc, 'instrText');
+  const isPage = (s: string) => /^\s*PAGE(?:\s+\\\*\s+(?:MERGEFORMAT|Arabic))?\s*$/i.test(s);
+  if (fields.length === 1 && !instructions.length && isPage(attribute(fields[0], 'instr') ?? '')) {
+    fields[0].remove();
+  } else if (
+    !fields.length &&
+    instructions.length === 1 &&
+    isPage(instructions[0].textContent ?? '')
+  ) {
+    const markers = descendants(doc, 'fldChar');
+    if (
+      ![2, 3].includes(markers.length) ||
+      attribute(markers[0], 'fldCharType') !== 'begin' ||
+      attribute(markers.at(-1)!, 'fldCharType') !== 'end'
+    )
+      return fallback;
+    const start = markers[0].parentElement,
+      end = markers.at(-1)!.parentElement;
+    if (
+      !start ||
+      !end ||
+      start.parentElement !== end.parentElement ||
+      start.localName !== 'r' ||
+      end.localName !== 'r'
+    )
+      return fallback;
+    const siblings = Array.from(start.parentElement!.children);
+    const a = siblings.indexOf(start),
+      b = siblings.indexOf(end);
+    if (a > b || !siblings.slice(a, b + 1).some((n) => n.contains(instructions[0])))
+      return fallback;
+    siblings.slice(a, b + 1).forEach((n) => n.remove());
+  } else return fallback;
+  return { text: runningText(new XMLSerializer().serializeToString(doc)), numbers: true };
 }
