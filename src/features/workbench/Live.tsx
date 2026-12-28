@@ -1,3 +1,4 @@
+import Presence from './Presence';
 import { useState, useRef, useEffect } from 'react';
 import { getSetting, updateSetting, importFiles } from '../../lib/storage';
 import { Link } from 'react-router-dom';
@@ -126,6 +127,7 @@ function Room({ room, author, leave }: { room: string; author: string; leave: ()
         </button>
         {id && <Link to={'/writer/?source=' + id}>Open snapshot in Writer</Link>}
       </div>
+      <Presence room={room} author={author} typing={!!draft} />
       <RoomFile data={data} merge={(changes) => void commit(changes)} />
       <Peer data={data} receive={(r) => void commit(r)} />
       <p>

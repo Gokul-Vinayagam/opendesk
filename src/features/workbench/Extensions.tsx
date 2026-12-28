@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { downloadFile, createTextFile, getSetting, updateSetting } from '../../lib/storage';
-import { sample, parseExtension, applyExtension, operations, type Extension } from './extensions';
+import { sample, parseExtension, operations, type Extension } from './extensions';
 const key = 'workbench-extensions';
 const read = (raw?: string) =>
   (JSON.parse(raw ?? '[]') as Extension[]).map((ext) => parseExtension(JSON.stringify(ext)));
@@ -19,6 +19,42 @@ export default function Extensions({
       .then((value) => set(read(value)))
       .catch(() => warn('Could not load local extensions.'));
   }, []);
+  const active = useRef<Worker>();
+  const timeout = useRef<number>();
+  function cancel() {
+    clearTimeout(timeout.current);
+    active.current?.terminate();
+    active.current = undefined;
+  }
+  useEffect(() => cancel, [text, draft]);
+  const [requested, request] = useState({ text: '', draft: '' });
+  function run(raw: string) {
+    cancel();
+    request({ text, draft });
+    warn('Running…');
+    try {
+      const w = new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' });
+      active.current = w;
+      w.onmessage = ({ data }) => {
+        if (active.current !== w) return;
+        cancel();
+        warn(data.error ?? '');
+        if (!data.error) output(data.result);
+      };
+      w.onerror = () => {
+        cancel();
+        warn('Could not run this extension.');
+      };
+      timeout.current = window.setTimeout(() => {
+        cancel();
+        warn('Time limit exceeded.');
+      }, 5000);
+      w.postMessage({ text, raw });
+    } catch {
+      cancel();
+      warn('Workers unavailable.');
+    }
+  }
   async function update(remove?: string) {
     try {
       const raw = await updateSetting(key, (value) => {
@@ -63,40 +99,23 @@ export default function Extensions({
         />
       </label>
       <div className="actions">
-        <button
-          onClick={() => {
-            try {
-              output(applyExtension(text, parseExtension(draft)));
-              warn('');
-            } catch (e) {
-              warn(e instanceof Error ? e.message : 'Invalid extension.');
-            }
-          }}
-          disabled={!text}
-        >
+        <button onClick={() => run(draft)} disabled={!text}>
           Test on text
         </button>
         <button className="main" onClick={() => void update()}>
           Install locally
         </button>
       </div>
-      {issue && <p role="alert">{issue}</p>}
+      {issue &&
+        (issue !== 'Running…' || (requested.text === text && requested.draft === draft)) && (
+          <p role="alert">{issue}</p>
+        )}
       {list.map((ext) => (
         <div className="item" key={ext.name}>
           <strong>{ext.name}</strong>
           <p>{ext.steps.join(' → ')}</p>
           <div className="actions">
-            <button
-              onClick={() => {
-                try {
-                  output(applyExtension(text, ext));
-                  warn('');
-                } catch {
-                  warn('Choose less text.');
-                }
-              }}
-              disabled={!text}
-            >
+            <button onClick={() => run(JSON.stringify(ext))} disabled={!text}>
               Run {ext.name}
             </button>
             <button onClick={() => write(JSON.stringify(ext, null, 2))}>View JSON</button>

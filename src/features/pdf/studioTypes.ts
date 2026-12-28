@@ -35,6 +35,10 @@ export interface FormValue {
   value: string | boolean | string[];
 }
 export interface FormField extends FormValue {
+  required?: boolean;
+  multi?: boolean;
+  maxLength?: number;
+  multiline?: boolean;
   kind: 'text' | 'checkbox' | 'radio' | 'dropdown' | 'unsupported';
   options: string[];
   readOnly: boolean;
@@ -54,7 +58,7 @@ export interface RasterPage {
 }
 export type Replacement =
   | { kind: 'text'; page: number; find: string; text: string; all?: boolean; partial?: boolean }
-  | { kind: 'image'; page: number; image: string };
+  | { kind: 'image'; page: number; image: string; ordinal?: number };
 export type StudioTask =
   | { kind: 'replace'; input: ArrayBuffer; change: Replacement }
   | { kind: 'fields'; input: ArrayBuffer }

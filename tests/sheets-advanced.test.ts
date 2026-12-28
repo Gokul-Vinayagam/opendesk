@@ -44,6 +44,9 @@ it('creates linked two-way summaries and recalculates totals from observations',
   expect(p.cells.D4.input).toBe('200');
   expect(get({ metric: 'average' }).cells.D4.input).toBe('50');
   expect(get({ metric: 'median' }).cells.D4.input).toBe('40');
+  expect(get({ metric: 'lower quartile' }).cells.D4.input).toBe('35');
+  expect(get({ metric: 'upper quartile' }).cells.D4.input).toBe('55');
+  expect(get({ metric: 'range' }).cells.D4.input).toBe('80');
   expect(get({ metric: 'distinct' }).cells.D4.input).toBe('3');
   expect(get({ metric: 'variance' }).cells.C2.input).toBe('200');
   expect(Number(get({ metric: 'stdev' }).cells.C2.input)).toBeCloseTo(Math.sqrt(200));

@@ -195,3 +195,53 @@
     transform: rotate(360deg);
   }
 }
+.app-shell .skip-content {
+  position: fixed;
+  top: -100px;
+  left: 10px;
+  z-index: 10000;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--ui-accent, var(--accent));
+  border-radius: 10px;
+  padding: 12px 18px;
+}
+.app-shell .skip-content:focus {
+  top: 8px;
+}
+.app-shell .settings-card select.workspace-language {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  padding: 10px;
+  border-radius: 9px;
+  min-height: 44px;
+  max-width: 100%;
+}
+.app-shell:not([data-language='en']) :is(.sidebar nav a, .suite-grid a, .home-actions button) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.app-shell:not([data-language='en']) .home-actions {
+  flex-wrap: wrap;
+}
+.app-shell .file-panel .file-row:nth-child(n + 40) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 66px;
+}
+.app-shell .content.desk-tools:has(iframe) {
+  max-width: none;
+  padding-inline: 12px;
+}
+.app-shell .desk-tools iframe[hidden] {
+  display: none;
+}
+.desk-tools input[type='checkbox'] {
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}

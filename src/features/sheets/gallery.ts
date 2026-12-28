@@ -1,5 +1,21 @@
 export const sheetsType = 'application/x-opendesk-sheets+json';
 export const templates: Record<string, (string | number)[][]> = {
+  'Stock reorder plan': [
+    [
+      'Part',
+      'On hand',
+      'Weekly use',
+      'Lead weeks',
+      'Safety stock',
+      'Order now',
+      'Unit cost',
+      'Spend',
+    ],
+    ['Chain', 16, 6, 3, 5, '=MAX(0,C2*D2+E2-B2)', 12, '=F2*G2'],
+    ['Cable', 48, 12, 2, 10, '=MAX(0,C3*D3+E3-B3)', 3, '=F3*G3'],
+    ['Brake pad', 8, 7, 2, 4, '=MAX(0,C4*D4+E4-B4)', 5, '=F4*G4'],
+    ['Total', '', '', '', '', '=SUM(F2:F4)', '', '=SUM(H2:H4)'],
+  ],
   'Cash runway': [
     ['Month', 'Opening', 'Receipts', 'Payments', 'Closing'],
     ['April', 50000, 7000, 11200, '=B2+C2-D2'],

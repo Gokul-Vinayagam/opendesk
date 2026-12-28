@@ -1,3 +1,4 @@
+import { useWords } from '../lib/locale';
 import { onIntent, studiosOnDemand } from '../app/intent';
 import { ArrowUpRight, FolderOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -12,14 +13,15 @@ export function StudioMark({ app }: { app: Studio }) {
   );
 }
 export function Launchers() {
+  const t = useWords();
   return (
     <nav className="suite-grid" aria-label="Open a workspace">
       {studioKeys.map((key) => (
         <Link key={key} {...onIntent(studiosOnDemand[key])} to={'/' + key + '/'}>
           <ArrowUpRight className="launch-arrow" aria-hidden size={16} />
           <StudioMark app={key} />
-          <strong>{studios[key][0]}</strong>
-          <small>{studios[key][1]}</small>
+          <strong>{t(studios[key][0])}</strong>
+          <small>{t(studios[key][1])}</small>
         </Link>
       ))}
     </nav>

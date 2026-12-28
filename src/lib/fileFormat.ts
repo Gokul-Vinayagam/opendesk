@@ -1,8 +1,10 @@
 import type { FileInfo } from './storage';
-export const dateLabel = (date: number) =>
-  new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(
-    date,
-  );
+const formatter = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+export const dateLabel = (date: number) => formatter.format(date);
 export const fileSize = (size: number) =>
   size < 1024
     ? `${size} B`

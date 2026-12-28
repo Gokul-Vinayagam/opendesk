@@ -1,3 +1,4 @@
+import { arrayFormula } from './arrays';
 import { safeLink } from './desk/properties';
 import { matchesCell, dateSerial, restoreDates } from './cellRules';
 import * as XLSX from 'xlsx';
@@ -109,6 +110,16 @@ export function workbook(book: Book, results: Results, excel = false): XLSX.Work
   for (const sheet of book.sheets) {
     const ws: XLSX.WorkSheet = {};
     const end = extent(sheet);
+    for (const [key, value] of Object.entries(results[sheet.id] ?? {})) {
+      if (sheet.cells[key]) continue;
+      const p = XLSX.utils.decode_cell(key);
+      end.r = Math.max(end.r, p.r);
+      end.c = Math.max(end.c, p.c);
+      ws[key] = {
+        t: typeof value === 'number' ? 'n' : typeof value === 'boolean' ? 'b' : 's',
+        v: value,
+      };
+    }
     ws['!ref'] = `A1:${XLSX.utils.encode_cell(end)}`;
     for (const [key, cell] of Object.entries(sheet.cells)) {
       const date =
@@ -185,6 +196,14 @@ export function exportBook(
         blob: new Blob([JSON.stringify(book)], { type: 'application/x-opendesk-sheets+json' }),
       },
     ];
+  if (
+    !valuesOnly &&
+    ['xlsx', 'xls', 'ods'].includes(format) &&
+    book.sheets.some((s) => Object.values(s.cells).some((c) => arrayFormula.test(c.input)))
+  )
+    throw Error(
+      'Dynamic array formulas require OpenDesk format. Select calculated values only to export a static spreadsheet copy.',
+    );
   const source = workbook(book, results, format === 'xlsx');
   if (
     format === 'xls' &&

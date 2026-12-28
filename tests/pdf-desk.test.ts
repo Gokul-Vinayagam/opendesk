@@ -79,6 +79,13 @@ it('signs an in-memory PDF using a temporary certificate and checks detached int
     keyFile: new File([await crypto.subtle.exportKey('pkcs8', keys.privateKey)], 'test.key'),
   });
   expect(await checkSignature(bytes)).toBe(true);
+  let fingerprint = '';
+  expect(
+    await checkSignature(bytes, (h) => {
+      fingerprint = h;
+    }),
+  ).toBe(true);
+  expect(fingerprint).toMatch(/^[a-f0-9]{64}$/);
   new Uint8Array(bytes)[7] = 54;
   expect(await checkSignature(bytes)).toBe(false);
 });

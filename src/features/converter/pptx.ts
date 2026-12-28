@@ -7,7 +7,7 @@ import { readShow } from '../slides/pptxShow';
 import { embeddedMedia } from './pptxMedia';
 import { editableFrame } from './pptxData';
 import { strFromU8 } from 'fflate';
-import { xmlDocument, descendants, attribute } from './xml';
+import { children, xmlDocument, descendants, attribute } from './xml';
 import { type Slide, type SlideItem, imageData, relativePath } from './slideModel';
 export function pptxSlides(entries: Record<string, Uint8Array>, editable = false): Slide[] {
   const read = (path: string) => {
@@ -205,13 +205,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
           if (!item.shape && (!editable || shape !== 'ellipse')) item.kind = 'text';
-          item.text = texts
-            .map((p) =>
-              descendants(p, 't')
-                .map((t) => t.textContent ?? '')
-                .join(''),
-            )
-            .join('\n');
+          item.text = texts.map(paragraphText).join('\n');
           Object.assign(item, pptxText(element, pres, layout, master, solid, theme));
         }
       }
@@ -230,4 +224,24 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     if (editable) pptxEntrances(doc, targets);
     return slide;
   });
+}
+
+export function paragraphText(p: Element) {
+  const props = children(p, 'pPr')[0];
+  const bullet = props && children(props, 'buChar')[0]?.getAttribute('char');
+  const indent = Math.min(8, Math.max(0, Number(props?.getAttribute('lvl')) || 0));
+  const value = Array.from(p.children)
+    .map((el) =>
+      el.localName === 'br'
+        ? '\n'
+        : el.localName === 'tab'
+          ? '\t'
+          : el.localName === 't'
+            ? el.textContent
+            : descendants(el, 't')
+                .map((t) => t.textContent ?? '')
+                .join(''),
+    )
+    .join('');
+  return (value && bullet ? '  '.repeat(indent) + bullet + ' ' : '') + value;
 }

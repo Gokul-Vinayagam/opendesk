@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getFile, listCards, getSetting, putSetting, type FileInfo } from '../../lib/storage';
-import { newWriter, writerType, type WriterNode } from './model';
+import { newWriter, writerType, type WriterNode, type PageSetup } from './model';
 import { FilePlus2, FolderOpen, FileText, Search } from 'lucide-react';
 import ImportReview from './ImportReview';
 import TemplatePreview from './TemplatePreview';
@@ -14,7 +14,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [pending, setPending] = useState<{ name: string; body: WriterNode }>();
+  const [pending, setPending] = useState<{ name: string; body: WriterNode; setup?: PageSetup }>();
   const [custom, setCustom] = useState<{ name: string; body: WriterNode }[]>([]);
   const [query, setQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -41,11 +41,11 @@ export default function WriterLanding({ source }: { source: string | null }) {
     });
     return () => controller.current?.abort();
   }, []);
-  const create = async (name?: string, body?: WriterNode) => {
+  const create = async (name?: string, body?: WriterNode, setup?: PageSetup) => {
     try {
       if (creating) return;
       setCreating(true);
-      const doc = await newWriter(name, body);
+      const doc = await newWriter(name, body, setup);
       navigate('/writer/?id=' + doc.id);
     } catch {
       setCreating(false);
@@ -65,7 +65,11 @@ export default function WriterLanding({ source }: { source: string | null }) {
       const result = await importWriter(file, job.signal);
       if (job.signal.aborted) return;
       setWarnings(result.warnings);
-      setPending({ name: file.name.replace(/\.[^.]+$/, '') + ' imported', body: result.body });
+      setPending({
+        name: file.name.replace(/\.[^.]+$/, '') + ' imported',
+        setup: result.setup,
+        body: result.body,
+      });
     } catch (e) {
       if (controller.current !== job) return;
       setError(
@@ -139,7 +143,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
           name={pending.name}
           warnings={warnings}
           creating={creating}
-          confirm={() => void create(pending.name, pending.body)}
+          confirm={() => void create(pending.name, pending.body, pending.setup)}
           dismiss={() => {
             setPending(undefined);
             importButton.current?.focus();

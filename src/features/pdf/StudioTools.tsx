@@ -6,81 +6,12 @@ import { Link } from 'react-router-dom';
 import { documentUrl } from '../../lib/documentUrl';
 import { downloadFile } from '../../lib/storage';
 import type { Studio } from './useStudio';
-import type { FormValue } from './studioTypes';
+import Fields from './Fields';
 import Markup from './Markup';
 import Replace from './Replace';
 import Signature from './Signature';
 import './studio.css';
 
-function Fields({ s }: { s: Studio }) {
-  function update(name: string, value: FormValue['value']) {
-    s.setValues((prev) => [...prev.filter((f) => f.name !== name), { name, value }]);
-  }
-  if (!s.fields) return null;
-  if (!s.fields.length) return <p>No supported AcroForm fields found.</p>;
-  return (
-    <>
-      <strong>
-        {
-          s.fields.filter(
-            (f) =>
-              f.kind !== 'unsupported' &&
-              String(s.values.find((v) => v.name === f.name)?.value ?? f.value).trim() &&
-              !['false'].includes(
-                String(s.values.find((v) => v.name === f.name)?.value ?? f.value),
-              ),
-          ).length
-        }{' '}
-        filled · {s.fields.length} fields
-      </strong>
-      {s.fields.map((f) => {
-        const value = s.values.find((v) => v.name === f.name)?.value ?? f.value;
-        return (
-          <label key={f.name}>
-            {f.name}
-            {f.kind === 'unsupported' ? (
-              ' (unsupported)'
-            ) : f.kind === 'checkbox' ? (
-              <input
-                type="checkbox"
-                disabled={f.readOnly}
-                checked={Boolean(value)}
-                onChange={(e) => update(f.name, e.target.checked)}
-              />
-            ) : f.kind === 'text' ? (
-              <textarea
-                disabled={f.readOnly}
-                value={String(value)}
-                onChange={(e) => update(f.name, e.target.value)}
-              />
-            ) : (
-              <select
-                disabled={f.readOnly}
-                value={Array.isArray(value) ? (value[0] ?? '') : String(value)}
-                onChange={(e) =>
-                  update(
-                    f.name,
-                    f.kind === 'dropdown'
-                      ? e.target.value
-                        ? [e.target.value]
-                        : []
-                      : e.target.value,
-                  )
-                }
-              >
-                <option value="">Clear selection</option>
-                {f.options.map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            )}
-          </label>
-        );
-      })}
-      <p>Save to update the PDF fields. Read-only and unsupported fields stay unchanged.</p>
-    </>
-  );
-}
 function Protect({ s }: { s: Studio }) {
   const [options, change] = useState({
     userPassword: '',

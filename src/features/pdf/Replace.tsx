@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ImageInput } from './Signature';
 import type { Studio } from './useStudio';
 export default function Replace({ s, page }: { s: Studio; page: number }) {
+  const [ordinal, choose] = useState('');
   const [all, setAll] = useState(false),
     [partial, setPartial] = useState(false);
   const [find, match] = useState(''),
@@ -18,10 +19,10 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         }}
       />
       <p>
-        Edits the selected page in a separate copy. Each edited ASCII text run must use a standard
+        Edits the selected page in a separate copy. Each edited Latin text run must use a standard
         WinAnsi font and fit its original width. By default, the entire run must match exactly once.
-        Image replacement requires a single direct image and fits its existing frame. Old objects
-        can remain in the file. Use Redact for sensitive content.
+        Image replacement supports a direct image drawn once and fits its existing frame. Old
+        objects can remain in the file. Use Redact for sensitive content.
       </p>
       <label>
         Exact text run
@@ -47,9 +48,30 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       >
         Save text replacement
       </button>
+      <label>
+        Image object number in page drawing order (optional)
+        <input
+          type="number"
+          min="1"
+          step="1"
+          value={ordinal}
+          onChange={(e) => choose(e.target.value)}
+        />
+      </label>
+      <p>
+        Leave blank for a single image. Count direct object draws from 1, including forms. Review
+        the saved copy.
+      </p>
       <ImageInput
-        label="Replace single image in copy"
-        onImage={(image) => s.copy('replace', undefined, { kind: 'image', page, image })}
+        label={ordinal ? 'Replace chosen image in copy' : 'Replace single image in copy'}
+        onImage={(image) =>
+          s.copy('replace', undefined, {
+            kind: 'image',
+            page,
+            image,
+            ordinal: ordinal ? Number(ordinal) : undefined,
+          })
+        }
         report={s.report}
       />
     </>

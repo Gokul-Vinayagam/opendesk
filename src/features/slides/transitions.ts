@@ -6,6 +6,14 @@ const tilt = (axis: string, angle: number) => ({
 });
 const presets = {
   none: {},
+  'soft landing': { opacity: 0, transform: 'translateY(-40%) scale(.92)' },
+  'page turn': {
+    transformOrigin: 'left center',
+    transform: 'perspective(1500px) rotateY(-88deg)',
+    opacity: 0,
+  },
+  'film reveal': { clipPath: 'inset(48% 30%)', filter: 'grayscale(100%)', opacity: 0.25 },
+  'arc in': { transform: 'translate(-52%,18%) rotate(-18deg)', opacity: 0 },
   spring: { transform: 'scale(.38)', opacity: 0 },
   float: { transform: 'translateY(15%) rotate(4deg)', opacity: 0 },
   'swing in': { transform: 'perspective(900px) rotateY(65deg) translateX(-65%)', opacity: 0 },
@@ -85,6 +93,19 @@ export function frames(name: Transition): Keyframe[] {
   if (first.filter) end.filter = 'none';
   if (first.opacity !== undefined) end.opacity = 1;
   if (name === 'appear') return [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 0.01 }, end];
+  if (name === 'soft landing')
+    return [
+      first,
+      { transform: 'translateY(3%)', opacity: 1, offset: 0.65 },
+      { transform: 'translateY(-1%)', offset: 0.83 },
+      end,
+    ];
+  if (name === 'arc in')
+    return [
+      first,
+      { transform: 'translate(-20%,-12%) rotate(-6deg)', opacity: 0.85, offset: 0.5 },
+      end,
+    ];
   if (name === 'spring')
     return [
       first,

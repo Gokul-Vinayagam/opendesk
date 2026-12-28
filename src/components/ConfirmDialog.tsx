@@ -43,7 +43,8 @@ export default function ConfirmDialog({
       >
         <h2 id="delete-title">Delete this file?</h2>
         <p id="delete-description">
-          “{name}” will be removed from this device. You can undo for five seconds.
+          “{name}” will move to Workbench → Recovery on this device. Delete it there to remove the
+          file and its saved versions permanently.
         </p>
         <div className="dialog-actions">
           <button ref={cancel} className="secondary-button" onClick={onCancel}>

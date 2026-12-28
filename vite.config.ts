@@ -59,6 +59,27 @@ export default defineConfig({
         background_color: '#0e0e0e',
         display: 'standalone',
         start_url: '.',
+        shortcuts: [
+          { name: 'Writer', url: './writer/' },
+          { name: 'Sheets', url: './sheets/' },
+          { name: 'Slides', url: './slides/' },
+          { name: 'PDF Studio', url: './pdf/' },
+        ],
+        file_handlers: [
+          {
+            action: './',
+            accept: {
+              'application/pdf': ['.pdf'],
+              'text/plain': ['.txt'],
+              'text/csv': ['.csv'],
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+              'application/vnd.openxmlformats-officedocument.presentationml.presentation': [
+                '.pptx',
+              ],
+            },
+          },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

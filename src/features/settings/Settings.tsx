@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import { useWords } from '../../lib/locale';
+import { usePreferences, type Locale } from '../../lib/store';
 import Appearance from './Appearance';
 export default function Settings() {
+  const t = useWords(),
+    { locale, setLocale } = usePreferences();
   const [storage, setStorage] = useState<{ usage: number; quota: number }>();
   useEffect(() => {
     if (!navigator.storage?.estimate) return;
@@ -21,7 +25,7 @@ export default function Settings() {
       <div className="welcome-eyebrow">
         <span className="eyebrow-line" /> MAKE IT YOURS
       </div>
-      <h1>Settings</h1>
+      <h1 lang={locale}>{t('Settings')}</h1>
       <p className="settings-intro">
         A workspace that feels like yours. These preferences stay on this device.
       </p>
@@ -31,6 +35,29 @@ export default function Settings() {
           <p>Choose the look that works for you.</p>
         </div>
         <Appearance />
+      </section>
+      <section className="settings-card">
+        <div>
+          <h2>Workspace language</h2>
+          <p>
+            Navigation, launchers and common file actions. Editors and detailed instructions remain
+            in English.
+          </p>
+        </div>
+        <select
+          aria-label="Workspace language"
+          className="workspace-language"
+          value={locale}
+          onChange={(e) => setLocale(e.target.value as Locale)}
+        >
+          <option value="en">English</option>
+          <option value="ta" lang="ta">
+            தமிழ்
+          </option>
+          <option value="hi" lang="hi">
+            हिन्दी
+          </option>
+        </select>
       </section>
       <section className="settings-card storage-card">
         <div>
