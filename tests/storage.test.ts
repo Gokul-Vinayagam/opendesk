@@ -73,3 +73,42 @@ it('preserves binary file bytes when storing buffers', async () => {
   expect(new Uint8Array(await saved!.blob.arrayBuffer())).toEqual(bytes);
   await removeFile(file.id);
 });
+
+import { loadHistory, recordConversion } from '../src/features/converter/history';
+it('retains earlier conversions when two tabs save before loading history', async () => {
+  const entry = (id: string) => ({
+    id,
+    name: id + '.txt',
+    source: 'txt',
+    target: 'docx',
+    time: Date.now(),
+    size: 13,
+    files: [id],
+  });
+  await putSetting('converter-history', JSON.stringify([entry('existing')]));
+  await Promise.all([recordConversion(entry('first')), recordConversion(entry('second'))]);
+  expect((await loadHistory()).map((row) => row.id).sort()).toEqual([
+    'existing',
+    'first',
+    'second',
+  ]);
+  const retry = await recordConversion(entry('second'));
+  expect(retry).toHaveLength(3);
+  expect(retry[0].id).toBe('second');
+});
+import { listCards, toggleStar } from '../src/lib/storage';
+it('indexes metadata across star, overwrite, undo, migration and removal without returning blobs', async () => {
+  const f = createTextFile('report.txt');
+  await putFile(f);
+  await putSetting('file-index-v1:' + f.id, 'invalid');
+  const card = async () => (await listCards()).find((c) => c.id === f.id);
+  expect(await card()).toEqual(expect.objectContaining({ name: f.name, starred: false }));
+  expect(await card()).not.toHaveProperty('blob');
+  await toggleStar(f.id);
+  await overwriteFile({ ...f, name: 'revision.txt' });
+  expect((await card())?.name).toBe('revision.txt');
+  await undoOverwrite(f.id);
+  expect((await card())?.starred).toBe(true);
+  await removeFile(f.id);
+  expect(await card()).toBeUndefined();
+});

@@ -1,9 +1,7 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument } from '../../lib/pdfRenderer';
 import { abortable } from '../ocr/cancel';
 import { type Format, type Options, type Result, textBlob } from './types';
 import { escapeXml } from './xml';
-GlobalWorkerOptions.workerSrc = workerUrl;
 export async function convertPdf(
   file: File,
   target: Format,

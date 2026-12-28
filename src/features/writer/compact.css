@@ -1,0 +1,434 @@
+@media (max-width: 767px), (pointer: coarse) {
+  .writer-workspace {
+    --control: 44px;
+  }
+  .w-titlebar .appearance-open,
+  .writer-workspace .w-export .w-trigger,
+  .w-popover :is(a, button) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .w-home .w-command,
+  .writer-context button,
+  .w-insert-tools > button {
+    min-width: 44px;
+  }
+  .w-clip {
+    grid-template-columns: repeat(2, 44px);
+  }
+  .w-type .w-row {
+    gap: 2px;
+  }
+  .w-color:after {
+    bottom: 8px;
+  }
+  .w-styles label {
+    width: 44px;
+  }
+  .writer-tools {
+    scrollbar-width: none;
+  }
+  .w-group {
+    padding-inline: 10px;
+  }
+  .w-quick {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .writer-workspace {
+    font-size: 13px;
+  }
+  .w-titlebar {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .w-brand {
+    margin: 0;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .w-brand b,
+  .w-titlebar .w-new,
+  .w-export .w-trigger span,
+  .w-export .w-trigger svg:last-child,
+  .w-document > svg,
+  .writer-save span,
+  .w-file .w-trigger span,
+  .w-strip-end .w-command:first-child {
+    display: none;
+  }
+  .w-document {
+    flex: 1;
+    max-width: 320px;
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+  }
+  .w-document input {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+    padding: 0 0 0 8px;
+    height: 44px;
+  }
+  .w-recents .w-trigger {
+    width: 44px;
+  }
+  .w-recents {
+    position: static;
+  }
+  .w-recents .w-popover {
+    top: 55px;
+    right: auto;
+    left: 12px;
+  }
+  .writer-save {
+    margin-left: auto;
+    min-width: 18px;
+    border: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .w-strip {
+    gap: 0;
+    padding: 0 2px 3px;
+  }
+  .w-strip-end {
+    margin-left: 0;
+  }
+  .w-file .w-trigger,
+  .w-strip-end button {
+    width: 44px;
+  }
+  .writer-tabs {
+    flex: 1;
+    gap: 0;
+    justify-content: space-evenly;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .writer-tabs button {
+    flex: 1;
+    min-width: 44px;
+    font-size: 13px;
+    padding: 0 4px;
+  }
+  .writer-tabs [aria-selected='true']:after {
+    inset: auto 6px 1px;
+  }
+  .w-deck {
+    margin: 0 5px 6px;
+    border-radius: 8px;
+  }
+  .writer-tools {
+    padding: 6px 8px;
+    min-height: 72px;
+    max-height: 32dvh;
+    gap: 8px;
+  }
+  .writer-tools :is(input, select):not([type='checkbox'], [type='file']) {
+    font-size: 16px;
+  }
+  .w-row {
+    justify-content: flex-start;
+  }
+  .w-type select[aria-label='Font'] {
+    max-width: 156px;
+  }
+  .w-row .w-command {
+    flex: none;
+  }
+  .w-home {
+    width: max-content;
+  }
+  .w-home-tools,
+  .writer-context,
+  .w-insert-tools {
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 8px;
+  }
+  .w-home .w-group,
+  .w-insert-tools > button,
+  .writer-context > button {
+    scroll-snap-align: start;
+  }
+  .w-type {
+    align-items: stretch;
+  }
+  .w-type .w-row:last-child {
+    justify-content: space-between;
+  }
+  .w-type select[aria-label='Size'] {
+    width: 68px;
+  }
+  .w-layout-tools,
+  .writer-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+  }
+  .w-layout-tools span,
+  .writer-controls,
+  .writer-form p {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  .writer-form {
+    width: 100%;
+    flex: none;
+  }
+  .writer-form label input:not([type='checkbox']),
+  .w-layout-tools label input:not([type='checkbox']) {
+    width: 100%;
+  }
+  .writer-controls {
+    gap: 5px;
+  }
+  .writer-controls button {
+    font-size: 12px;
+    padding: 4px 7px;
+    flex: 1;
+  }
+  .w-review-tools {
+    flex-wrap: wrap;
+  }
+  .w-review-tools .w-command.caption {
+    flex-direction: row;
+    height: 44px;
+  }
+  .writer-context {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+  .writer-context label {
+    flex: none;
+  }
+  .writer-counts {
+    font-size: 11px;
+    padding: 1px 4px;
+    gap: 4px;
+  }
+  .writer-counts .w-detail,
+  .w-views,
+  .w-zoom input {
+    display: none;
+  }
+  .w-zoom {
+    margin-left: auto;
+    gap: 0;
+  }
+  .writer-counts > span + span {
+    padding-left: 5px;
+  }
+  .w-zoom button:last-child {
+    width: 44px;
+    padding: 0;
+  }
+  .writer-paper-wrap {
+    padding: 9px 7px 40px;
+  }
+  .writer-paper {
+    padding: 32px 21px !important;
+    min-height: calc(100dvh - 222px) !important;
+  }
+  .writer-prose {
+    min-height: 44dvh;
+  }
+  .w-corners:before,
+  .w-corners:after {
+    width: 12px;
+    height: 12px;
+  }
+  .writer-outline h2 button {
+    width: 44px;
+  }
+  .writer-dialog {
+    padding: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .writer-tabs button {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+  .w-file .w-popover {
+    left: 5px;
+  }
+  .writer-counts {
+    gap: 1px;
+  }
+}
+@media (max-height: 560px) {
+  .writer-tools {
+    min-height: 0;
+    max-height: 26dvh;
+  }
+  .writer-context {
+    max-height: 15dvh;
+  }
+  .writer-counts {
+    display: none;
+  }
+  .writer-focus .writer-counts {
+    display: flex;
+  }
+}
+.w-mobile-history,
+.writer-workspace .w-command.w-more {
+  display: none;
+}
+@media (max-width: 935px) {
+  .w-styles button,
+  .w-styles label > svg {
+    display: none;
+  }
+  .w-styles label {
+    width: 100%;
+    min-width: 94px;
+  }
+  .w-styles label select {
+    position: static;
+    opacity: 1;
+  }
+  .w-group.w-styles {
+    min-width: 0;
+  }
+  .w-home .w-group {
+    padding-inline: 8px;
+  }
+  .w-home .w-type {
+    padding-left: 0;
+  }
+}
+@media (max-width: 767px) {
+  .writer-workspace .w-titlebar .w-new {
+    display: none;
+  }
+  .w-home-tools {
+    max-height: min(44dvh, 380px);
+    scroll-snap-type: none;
+    align-items: flex-start;
+  }
+  .w-home {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+  .w-home .w-group {
+    border: 0;
+  }
+  .w-home .w-type,
+  .w-home .w-row,
+  .w-mobile-history {
+    display: contents;
+  }
+  .w-home .w-type select[aria-label='Font'] {
+    flex: 1;
+    min-width: 70px;
+    max-width: none;
+  }
+  .w-home .w-type .w-row:first-child::after {
+    content: '';
+    width: 100%;
+    height: 0;
+  }
+  .w-home .w-type .w-row > .w-command,
+  .w-home .w-color {
+    flex: 1;
+    min-width: 44px;
+  }
+  .w-home .w-type .w-row:first-child > .w-command,
+  .w-home .w-type .w-row:last-child > .w-command:is(:nth-child(5), :nth-child(6)) {
+    order: 2;
+  }
+  .w-home .w-type .w-row:last-child::after {
+    content: '';
+    width: 100%;
+    height: 0;
+    order: 1;
+  }
+  .writer-workspace .w-command.w-more {
+    display: inline-flex;
+  }
+  .w-home .w-paragraph,
+  .w-home .w-clip,
+  .w-home .w-styles {
+    order: 3;
+    padding: 8px 2px;
+    border-top: 1px solid var(--line);
+  }
+  .w-home .w-clip {
+    order: 5;
+    display: flex;
+  }
+  .w-home .w-styles {
+    order: 4;
+    min-width: 118px;
+  }
+  .w-home .w-paragraph {
+    grid-template-columns: repeat(4, minmax(44px, 1fr)) auto;
+    width: 100%;
+    gap: 4px;
+  }
+  .w-paragraph .w-spacing {
+    grid-column: 5;
+  }
+  .w-home[data-more='false'] :is(.w-clip, .w-styles, .w-paragraph),
+  .w-home[data-more='false'] .w-type .w-row:first-child > .w-command,
+  .w-home[data-more='false']
+    .w-type
+    .w-row:last-child
+    > .w-command:is(:nth-child(5), :nth-child(6)),
+  .w-home[data-more='false'] .w-type .w-row:last-child::after {
+    display: none;
+  }
+  .w-home .w-proof {
+    display: none;
+  }
+  .w-home .w-type .w-row:first-child::after {
+    margin-block: -2px;
+  }
+  .w-insert-tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    scroll-snap-type: none;
+    max-height: 146px;
+  }
+  .w-insert-tools > button {
+    white-space: normal;
+    font-size: 11px;
+    padding: 2px;
+  }
+  .w-insert-tools > button:nth-child(6),
+  .w-insert-tools > button:nth-child(11) {
+    margin-left: 0;
+  }
+  .writer-counts > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .writer-counts .w-command {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 365px) {
+  .w-home {
+    column-gap: 0;
+  }
+  .w-home .w-type select[aria-label='Font'] {
+    margin-right: 4px;
+  }
+}
+@media (max-width: 339px) {
+  .w-home .w-type .w-row:last-child > .w-command:nth-child(4) {
+    order: 2;
+  }
+  .w-home[data-more='false'] .w-type .w-row:last-child > .w-command:nth-child(4) {
+    display: none;
+  }
+}

@@ -38,6 +38,7 @@ export default function FindReplace({ editor }: { editor: Editor }) {
       <label>
         Find text
         <input
+          id="writer-find"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

@@ -1,3 +1,5 @@
+import { StudioMark } from '../../components/Suite';
+import AppearanceButton from '../../components/AppearanceButton';
 import {
   ArrowDownToLine,
   ArrowLeft,
@@ -11,15 +13,12 @@ import {
   Search,
   Trash2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 interface Props {
   name: string;
   count: number;
   selected: number;
-  zoom: number;
   busy: boolean;
   disabled: boolean;
   error: string;
@@ -29,7 +28,6 @@ interface Props {
   total: number;
   matches: number;
   onBack: () => void;
-  onZoom: (direction: -1 | 1) => void;
   onSave: () => void;
   onMove: (direction: -1 | 1) => void;
   onRotate: () => void;
@@ -56,94 +54,88 @@ export default function PdfControls(props: Props) {
         <button className="icon-button" aria-label="All files" title="All files" onClick={p.onBack}>
           <ArrowLeft size={19} />
         </button>
-        <strong className="pdf-filename">{p.name}</strong>
-        <span className="pdf-count">{p.count} pages</span>
-        <div className="pdf-zoom">
-          <button
-            className="icon-button"
-            aria-label="Zoom out"
-            title="Zoom out"
-            onClick={() => p.onZoom(-1)}
-          >
-            <ZoomOut size={18} />
-          </button>
-          <span>{Math.round(p.zoom * 100)}%</span>
-          <button
-            className="icon-button"
-            aria-label="Zoom in"
-            title="Zoom in"
-            onClick={() => p.onZoom(1)}
-          >
-            <ZoomIn size={18} />
-          </button>
-        </div>
+        <StudioMark app="pdf" />
+        <strong className="pdf-filename" title={p.name}>
+          {p.name}
+        </strong>
+        <AppearanceButton />
         <button className="primary-button compact" onClick={p.onSave} disabled={p.busy}>
           Save copy
         </button>
       </header>
-      <div className="pdf-tools">
-        <button onClick={() => p.onMove(-1)} disabled={p.selected === 0 || p.busy}>
-          <ChevronLeft size={17} /> Move left
-        </button>
-        <button onClick={() => p.onMove(1)} disabled={p.selected >= p.count - 1 || p.busy}>
-          Move right <ChevronRight size={17} />
-        </button>
-        <button onClick={p.onRotate} disabled={p.busy}>
-          <RotateCw size={17} /> Rotate
-        </button>
-        <button onClick={p.onDelete} disabled={p.count <= 1 || p.busy}>
-          <Trash2 size={17} /> Delete page
-        </button>
-        <button onClick={() => mergeInput.current?.click()} disabled={p.busy}>
-          <FilePlus2 size={17} /> Merge PDF
-        </button>
-        <button onClick={p.onSplit} disabled={p.busy}>
-          <Scissors size={17} /> Split after page {p.selected + 1}
-        </button>
-        <button onClick={p.onDownload} disabled={p.busy}>
-          <ArrowDownToLine size={17} /> Download PDF
-        </button>
-        <input
-          ref={mergeInput}
-          type="file"
-          multiple
-          accept="application/pdf,.pdf"
-          aria-label="Choose PDF to merge"
-          className="sr-only"
-          onChange={p.onMerge}
-        />
-      </div>
-      <div className="pdf-search">
-        <Search size={17} />
-        <label className="sr-only" htmlFor="pdf-search">
-          Search PDF text
-        </label>
-        <input
-          id="pdf-search"
-          placeholder="Search this PDF"
-          value={p.query}
-          onChange={(event) => p.onQuery(event.target.value)}
-        />
-        {p.query && (
-          <span role="status">
-            {p.searching ? `Searching ${p.progress}/${p.total}` : `${p.matches} pages found`}
-          </span>
-        )}
-        {p.searching && (
+      <div className="pdf-ribbon">
+        <div className="pdf-tools">
           <button
-            className="icon-button"
-            title="Cancel search"
-            aria-label="Cancel search"
-            onClick={p.onCancelSearch}
+            title="Move left"
+            onClick={() => p.onMove(-1)}
+            disabled={p.selected === 0 || p.busy}
           >
-            <X size={16} />
+            <ChevronLeft size={17} /> Move left
           </button>
-        )}
-        {p.matches > 0 && (
-          <button className="pdf-result" onClick={p.onFirstResult}>
-            First result
+          <button
+            title="Move right"
+            onClick={() => p.onMove(1)}
+            disabled={p.selected >= p.count - 1 || p.busy}
+          >
+            Move right <ChevronRight size={17} />
           </button>
-        )}
+          <button title="Rotate" onClick={p.onRotate} disabled={p.busy}>
+            <RotateCw size={17} /> Rotate
+          </button>
+          <button title="Delete page" onClick={p.onDelete} disabled={p.count <= 1 || p.busy}>
+            <Trash2 size={17} /> Delete page
+          </button>
+          <button title="Merge PDF" onClick={() => mergeInput.current?.click()} disabled={p.busy}>
+            <FilePlus2 size={17} /> Merge PDF
+          </button>
+          <button title="Split after page" onClick={p.onSplit} disabled={p.busy}>
+            <Scissors size={17} /> Split after page {p.selected + 1}
+          </button>
+          <button title="Download PDF" onClick={p.onDownload} disabled={p.busy}>
+            <ArrowDownToLine size={17} /> Download PDF
+          </button>
+          <input
+            ref={mergeInput}
+            type="file"
+            multiple
+            accept="application/pdf,.pdf"
+            aria-label="Choose PDF to merge"
+            className="sr-only"
+            onChange={p.onMerge}
+          />
+        </div>
+        <div className="pdf-search">
+          <Search size={17} />
+          <label className="sr-only" htmlFor="pdf-search">
+            Search PDF text
+          </label>
+          <input
+            id="pdf-search"
+            placeholder="Search this PDF"
+            value={p.query}
+            onChange={(event) => p.onQuery(event.target.value)}
+          />
+          {p.query && (
+            <span role="status">
+              {p.searching ? `Searching ${p.progress}/${p.total}` : `${p.matches} pages found`}
+            </span>
+          )}
+          {p.searching && (
+            <button
+              className="icon-button"
+              title="Cancel search"
+              aria-label="Cancel search"
+              onClick={p.onCancelSearch}
+            >
+              <X size={16} />
+            </button>
+          )}
+          {p.matches > 0 && (
+            <button className="pdf-result" onClick={p.onFirstResult}>
+              First result
+            </button>
+          )}
+        </div>
       </div>
       {props.busy && (
         <div className="pdf-progress" role="status">
@@ -157,14 +149,6 @@ export default function PdfControls(props: Props) {
         </div>
       )}
       <nav className="pdf-mobile-actions" aria-label="PDF actions">
-        <button onClick={() => p.onZoom(-1)} aria-label="Mobile zoom out" title="Zoom out">
-          <ZoomOut size={19} />
-          <span>Smaller</span>
-        </button>
-        <button onClick={() => p.onZoom(1)} aria-label="Mobile zoom in" title="Zoom in">
-          <ZoomIn size={19} />
-          <span>Larger</span>
-        </button>
         <button onClick={p.onRotate} disabled={p.busy} aria-label="Mobile rotate" title="Rotate">
           <RotateCw size={19} />
           <span>Rotate</span>

@@ -1,0 +1,72 @@
+.app-shell .import-review {
+  margin: 20px 0;
+  padding: clamp(16px, 2vw, 28px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font:
+    400 15px/1.55 'DM Sans',
+    sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.app-shell .import-review :is(h2, h3) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  margin: 0 0 8px;
+}
+.app-shell .import-review h2 svg {
+  color: var(--ui-accent);
+}
+.app-shell .import-review p {
+  color: var(--quiet-text);
+  margin: 6px 0;
+  max-width: 82ch;
+}
+.app-shell .import-review .review-name {
+  font-weight: 700;
+  color: var(--ink);
+}
+.review-notes {
+  margin-top: 16px;
+  background: var(--canvas);
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+.review-notes ul {
+  padding-left: 20px;
+  list-style: disc;
+  margin: 6px 0 0;
+}
+.review-notes li + li {
+  margin-top: 6px;
+}
+.review-notes li::marker {
+  color: var(--ui-accent);
+}
+.review-actions {
+  margin-top: 20px;
+}
+.app-shell .slides-home :is(.slide-tools, section):has(.import-review) {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 540px) {
+  .app-shell .import-review .review-actions button {
+    width: 100%;
+  }
+  .app-shell .import-review .review-actions {
+    gap: 10px;
+  }
+  .app-shell .review-notes {
+    padding: 12px;
+    font-size: 14px;
+  }
+}

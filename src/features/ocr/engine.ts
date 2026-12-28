@@ -93,7 +93,13 @@ export async function recognizePage(
   }
   const raster = await preprocess(source, settings, signal);
   source = raster.blob;
-  await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO, user_defined_dpi: '144' });
+  await worker.setParameters({
+    tessedit_pageseg_mode:
+      { auto: PSM.AUTO, block: PSM.SINGLE_BLOCK, sparse: PSM.SPARSE_TEXT, line: PSM.SINGLE_LINE }[
+        settings.segmentation ?? 'auto'
+      ] ?? PSM.AUTO,
+    user_defined_dpi: '144',
+  });
   const { data } = await abortable(
     worker.recognize(
       source,

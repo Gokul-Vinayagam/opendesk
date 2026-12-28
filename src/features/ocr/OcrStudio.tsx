@@ -1,3 +1,5 @@
+import { StudioTitle, DropTarget } from '../../components/Suite';
+import { Camera, FolderOpen, ScanText, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { getFile } from '../../lib/storage';
@@ -41,19 +43,15 @@ export default function OcrStudio() {
   const ready = selected.length > 0 && selected.every((p) => p.lines && p.image);
   return (
     <div
-      className="content ocr-studio"
+      className="content suite-page ocr-studio"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         if (!jobs.busy) void jobs.add(Array.from(e.dataTransfer.files));
       }}
     >
-      <div className="ocr-title">
-        <div>
-          <div className="welcome-eyebrow">LOCAL · PRIVATE · MULTILINGUAL</div>
-          <h1>OCR Studio</h1>
-          <p>Turn scans into searchable, editable text.</p>
-        </div>
+      <div className="suite-head">
+        <StudioTitle app="ocr">Turn scans into searchable, editable text.</StudioTitle>{' '}
         <span role="status" aria-label="Project save status">
           {status}
         </span>
@@ -66,43 +64,45 @@ export default function OcrStudio() {
       )}
       {project && (
         <>
-          <label className="ocr-project-name">
-            Project name{' '}
-            <input
-              value={project.name}
-              disabled={jobs.busy}
-              onChange={(e) => edit((p) => ({ ...p, name: e.target.value }))}
-            />
-          </label>
-          <div className="ocr-toolbar">
-            <button
-              className="primary-button"
-              disabled={jobs.busy}
-              onClick={() => input.current?.click()}
-            >
-              Import scans
-            </button>
-            <button
-              className="secondary-button"
-              disabled={jobs.busy}
-              onClick={() => camera.current?.click()}
-            >
-              Camera / photo
-            </button>
-            <button
-              className="primary-button"
-              disabled={jobs.busy || !selected.length || !project.languages.length}
-              onClick={() => void jobs.recognize()}
-            >
-              Recognize selected ({selected.length})
-            </button>
-            <button
-              className="secondary-button"
-              disabled={jobs.busy || !project.languages.length}
-              onClick={() => void jobs.prepareOffline()}
-            >
-              Prepare offline languages
-            </button>
+          <div className="ocr-command">
+            <label className="ocr-project-name">
+              Project name{' '}
+              <input
+                value={project.name}
+                disabled={jobs.busy}
+                onChange={(e) => edit((p) => ({ ...p, name: e.target.value }))}
+              />
+            </label>
+            <div className="ocr-toolbar">
+              <button
+                className="primary-button"
+                disabled={jobs.busy}
+                onClick={() => input.current?.click()}
+              >
+                <FolderOpen size={17} /> Import scans
+              </button>
+              <button
+                className="secondary-button"
+                disabled={jobs.busy}
+                onClick={() => camera.current?.click()}
+              >
+                <Camera size={17} /> Camera / photo
+              </button>
+              <button
+                className="primary-button"
+                disabled={jobs.busy || !selected.length || !project.languages.length}
+                onClick={() => void jobs.recognize()}
+              >
+                <ScanText size={17} /> Recognize selected ({selected.length})
+              </button>
+              <button
+                className="secondary-button"
+                disabled={jobs.busy || !project.languages.length}
+                onClick={() => void jobs.prepareOffline()}
+              >
+                <Download size={17} /> Prepare offline languages
+              </button>
+            </div>
           </div>
           <input
             ref={input}
@@ -144,14 +144,13 @@ export default function OcrStudio() {
           )}
           <OcrSettings project={project} page={page} disabled={jobs.busy} update={edit} />
           {!project.pages.length ? (
-            <div className="ocr-empty">
-              <h2>Your scans, made useful.</h2>
-              <p>
-                Drop PDF, PNG, JPEG, WebP or BMP files here, or choose Import scans. Select
-                languages before recognition. Originals stay unchanged.
-              </p>
-              <p>22 languages, including English, Tamil and Hindi. No uploads or accounts.</p>
-            </div>
+            <DropTarget
+              title="Drop scans here"
+              disabled={jobs.busy}
+              onClick={() => input.current?.click()}
+            >
+              PDF, PNG, JPEG, WebP or BMP · Originals stay unchanged
+            </DropTarget>
           ) : (
             <>
               <OcrPages

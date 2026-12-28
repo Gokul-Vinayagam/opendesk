@@ -63,6 +63,17 @@ test('real OCR, corrections, multilingual searchable PDF and all exports persist
   await recognize(page);
   const text = page.getByLabel('Recognized text page 1');
   await expect(text).toHaveValue(/Invoice number 12345/i);
+  await page.getByText('Handwriting review · experimental', { exact: true }).click();
+  await page.getByLabel('Handwriting line').selectOption('0');
+  await page.getByRole('button', { name: 'Teach sample' }).click();
+  await expect(page.getByText('1 of 100 examples saved in this project.')).toBeVisible();
+  await page.getByText('Handwriting review · experimental', { exact: true }).click();
+  await page.getByText('Extract table to Sheets', { exact: true }).click();
+  await page.getByRole('button', { name: 'Detect columns' }).click();
+  await expect(page.getByLabel('Review table · use tabs between cells')).toHaveValue(/12345/);
+  await page.getByRole('button', { name: 'Save as workbook' }).click();
+  await expect(page.getByRole('link', { name: 'Open in Sheets', exact: true })).toBeVisible();
+  await page.getByText('Extract table to Sheets', { exact: true }).click();
   await text.fill('Corrected invoice 54321\nதமிழ் हिंदी Ω 🧾');
   await expect(page.getByLabel('Project save status')).toHaveText('Saved');
   const url = page.url();

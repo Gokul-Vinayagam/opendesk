@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { getSetting, putSetting, putFile, downloadFile, type StoredFile } from '../../lib/storage';
-import { convert } from './engine';
+import { putFile, downloadFile, type StoredFile } from '../../lib/storage';
+
 import { detect, targets } from './matrix';
 import { defaults, type Options, type Job, type History, type Format } from './types';
+import { loadHistory, recordConversion } from './history';
 import { workerRequest } from './worker';
 export function useConverter() {
   const [jobs, setJobs] = useState<Job[]>([]),
@@ -13,14 +14,11 @@ export function useConverter() {
   const controller = useRef<AbortController>();
   const active = useRef(false);
   useEffect(() => {
-    void getSetting('converter-history').then((raw) => {
-      if (raw)
-        try {
-          setHistory(JSON.parse(raw) as History[]);
-        } catch {
-          /* Ignore damaged history. */
-        }
-    });
+    void loadHistory()
+      .then((initial) => {
+        setHistory((current) => (current.length ? current : initial));
+      })
+      .catch(() => setError('Could not load local conversion history.'));
     return () => controller.current?.abort();
   }, []);
   const add = (files: File[]) => {
@@ -51,13 +49,13 @@ export function useConverter() {
     setError('');
     const abort = new AbortController();
     controller.current = abort;
-    let records = history;
     try {
       for (const [index, job] of jobs.entries()) {
         if (job.status === 'done' || (onlyId && job.id !== onlyId)) continue;
         if (abort.signal.aborted) break;
         update(job.id, { status: 'working', progress: 'Starting…', error: undefined });
         try {
+          const { convert } = await import('./engine');
           const result = await convert(
             job.file,
             job.source,
@@ -92,9 +90,7 @@ export function useConverter() {
             size: result.outputs.reduce((n, o) => n + o.blob.size, 0),
             files: ids,
           };
-          records = [item, ...records].slice(0, 50);
-          await putSetting('converter-history', JSON.stringify(records));
-          setHistory(records);
+          setHistory(await recordConversion(item));
           update(job.id, { status: 'done', progress: 'Validated and saved', result });
         } catch (e) {
           update(job.id, {

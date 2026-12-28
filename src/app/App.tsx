@@ -1,18 +1,25 @@
+import { editors, studiosOnDemand } from './intent';
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useSearchParams, useLocation } from 'react-router-dom';
 import Shell from '../components/Shell';
 import ErrorBoundary from '../components/ErrorBoundary';
 import StoredFileRoute from '../components/StoredFileRoute';
 import LegacyDocumentRoute from '../components/LegacyDocumentRoute';
 import { usePreferences } from '../lib/store';
-const ConverterStudio = lazy(() => import('../features/converter/ConverterStudio'));
-const WriterStudio = lazy(() => import('../features/writer/WriterStudio'));
-const OcrStudio = lazy(() => import('../features/ocr/OcrStudio'));
+const SlidesStudio = lazy(studiosOnDemand.slides);
+const SheetsStudio = lazy(studiosOnDemand.sheets);
+const ConverterStudio = lazy(studiosOnDemand.convert);
+const WriterStudio = lazy(studiosOnDemand.writer);
+const OcrStudio = lazy(studiosOnDemand.ocr);
+const Workbench = lazy(() => import('../features/workbench/Workbench'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
 const Settings = lazy(() => import('../features/settings/Settings'));
-const PdfStudio = lazy(() => import('../features/pdf/PdfStudio'));
+const PdfLibrary = lazy(studiosOnDemand.pdf);
+const PdfStudio = lazy(editors.pdf);
 export default function App() {
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
   const { theme, accent, hydrate } = usePreferences();
   useEffect(() => {
     void hydrate();
@@ -20,20 +27,32 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.accent = accent;
+    const chrome = document.querySelector('meta[name="theme-color"]');
+    chrome?.setAttribute(
+      'content',
+      { light: '#f5f5f3', dark: '#0e0e0e', amoled: '#000000', contrast: '#ffffff' }[theme],
+    );
   }, [theme, accent]);
   return (
     <ErrorBoundary>
       <Shell>
         <Suspense
+          key={
+            pathname +
+            String(params.has('tools')) +
+            String(!pathname.startsWith('/ocr') && params.has('id'))
+          }
           fallback={
-            <div className="content" role="status">
+            <div className="content opening-workspace" role="status">
               Opening workspace…
             </div>
           }
         >
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={params.has('tools') ? <Workbench /> : <Home />} />
             <Route path="/starred" element={<Home starredOnly />} />
+            <Route path="/slides" element={<SlidesStudio />} />
+            <Route path="/sheets" element={<SheetsStudio />} />
             <Route path="/convert" element={<ConverterStudio />} />
             <Route path="/writer" element={<WriterStudio />} />
             <Route path="/ocr" element={<OcrStudio />} />
@@ -50,9 +69,13 @@ export default function App() {
             <Route
               path="/pdf"
               element={
-                <StoredFileRoute>
-                  {(file) => <PdfStudio key={file.id} initialFile={file} />}
-                </StoredFileRoute>
+                !params.has('id') ? (
+                  <PdfLibrary />
+                ) : (
+                  <StoredFileRoute>
+                    {(file) => <PdfStudio key={file.id} initialFile={file} />}
+                  </StoredFileRoute>
+                )
               }
             />
             <Route path="/pdf/:id" element={<LegacyDocumentRoute kind="pdf" />} />

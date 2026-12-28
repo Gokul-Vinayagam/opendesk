@@ -19,7 +19,17 @@ export default defineConfig({
           );
         }
         copyFileSync('dist/index.html', 'dist/404.html');
-        for (const route of ['settings', 'starred', 'file', 'pdf', 'ocr', 'writer', 'convert']) {
+        for (const route of [
+          'settings',
+          'starred',
+          'file',
+          'pdf',
+          'ocr',
+          'writer',
+          'convert',
+          'sheets',
+          'slides',
+        ]) {
           mkdirSync(`dist/${route}`, { recursive: true });
           copyFileSync('dist/index.html', `dist/${route}/index.html`);
         }
@@ -44,8 +54,8 @@ export default defineConfig({
         name: 'OpenDesk',
         short_name: 'OpenDesk',
         description: 'Your local, private office workspace',
-        theme_color: '#f7f7f5',
-        background_color: '#f7f7f5',
+        theme_color: '#0e0e0e',
+        background_color: '#0e0e0e',
         display: 'standalone',
         start_url: '.',
         icons: [

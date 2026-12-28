@@ -233,3 +233,9 @@
   max-width: 100%;
   min-width: 0;
 }
+.language-summary {
+  display: inline-block;
+  margin-left: 10px;
+  color: var(--ui-accent);
+  font-weight: 500;
+}

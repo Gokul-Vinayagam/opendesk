@@ -1,3 +1,7 @@
+import { fileIntent } from '../app/intent';
+import { StudioMark } from './Suite';
+import { studios, studioKeys } from './studios';
+import { fileRoute } from '../lib/fileRoute';
 import { Link } from 'react-router-dom';
 import {
   Repeat2,
@@ -8,7 +12,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { downloadFile, type StoredFile } from '../lib/storage';
+import { getFile, downloadFile, type FileInfo } from '../lib/storage';
 import { dateLabel, editable, fileSize } from '../lib/fileFormat';
 
 export default function FileCard({
@@ -17,26 +21,38 @@ export default function FileCard({
   onStar,
   onDelete,
 }: {
-  file: StoredFile;
+  file: FileInfo;
   onOpen: () => void;
   onStar: () => void;
   onDelete: () => void;
 }) {
+  const route = fileRoute(file);
+  const app = studioKeys.find((key) => route.startsWith('/' + key + '/'));
+  const description =
+    app === 'ocr'
+      ? 'OCR project'
+      : app === 'pdf'
+        ? 'PDF document'
+        : app
+          ? studios[app][0]
+          : editable(file)
+            ? 'Text document'
+            : file.type.startsWith('image/')
+              ? 'Image'
+              : file.type || 'File';
   return (
     <div className="file-row">
-      <button className="file-name" onClick={onOpen}>
-        <span className="file-icon">
-          <FileText size={21} />
-        </span>
+      <button className="file-name" {...fileIntent(route)} onClick={onOpen}>
+        {app ? (
+          <StudioMark app={app} />
+        ) : (
+          <span className="file-icon">
+            <FileText size={21} />
+          </span>
+        )}
         <span className="file-title">
-          <strong>{file.name}</strong>
-          <small>
-            {editable(file)
-              ? 'Text document'
-              : file.type === 'application/x-opendesk-ocr+json'
-                ? 'OCR project'
-                : file.type || 'File'}
-          </small>
+          <strong title={file.name}>{file.name}</strong>
+          <small title={file.type}>{description}</small>
         </span>
       </button>
       <span className="file-date">{dateLabel(file.updatedAt)}</span>
@@ -82,7 +98,10 @@ export default function FileCard({
         </button>
         <button
           className="icon-button"
-          onClick={() => downloadFile(file)}
+          onClick={async () => {
+            const stored = await getFile(file.id);
+            if (stored) downloadFile(stored);
+          }}
           aria-label={`Download ${file.name}`}
           title="Download"
         >

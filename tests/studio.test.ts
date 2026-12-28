@@ -146,3 +146,31 @@ it('replaces a single page image without touching a shared original', async () =
     }),
   ).toEqual([512, 192]);
 });
+it('updates every matching substring in a shared content stream on just the selected page', async () => {
+  const doc = await PDFDocument.create(),
+    page = doc.addPage();
+  page.drawText('BEFORE BEFORE');
+  page.drawText('BEFORE');
+  const task = {
+    kind: 'text' as const,
+    page: 0,
+    find: 'FORE',
+    text: 'AT',
+    partial: true,
+    all: true,
+  };
+  const output = await PDFDocument.load(
+    await replaceContent((await doc.save()).slice().buffer as ArrayBuffer, task),
+  );
+  const refs = output.getPage(0).node.lookup(PDFName.of('Contents'));
+  if (!refs || !('asArray' in refs) || typeof refs.asArray !== 'function')
+    throw Error('No streams');
+  const data = (refs.asArray() as PDFName[])
+    .map((ref) =>
+      new TextDecoder().decode(
+        decodePDFRawStream(output.context.lookup(ref) as PDFRawStream).decode(),
+      ),
+    )
+    .join();
+  expect(data.match(/42454154/g)).toHaveLength(3);
+});

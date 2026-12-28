@@ -21,7 +21,18 @@ export default function OcrSettings({
     }));
   return (
     <details className="ocr-settings">
-      <summary>Languages and processing</summary>
+      <summary>
+        <span>Languages and processing</span>
+        <small className="language-summary">
+          {project.languages.length
+            ? project.languages
+                .slice(0, 2)
+                .map((code) => languages[code])
+                .join(' + ') +
+              (project.languages.length > 2 ? ' + ' + (project.languages.length - 2) : '')
+            : 'Choose a language'}
+        </small>
+      </summary>
       <fieldset disabled={disabled}>
         <legend>Recognition languages</legend>
         <p>
@@ -51,6 +62,29 @@ export default function OcrSettings({
       {page && (
         <fieldset disabled={disabled}>
           <legend>Selected page preprocessing</legend>
+          <label>
+            Text layout{' '}
+            <select
+              value={page.settings.segmentation ?? 'auto'}
+              onChange={(e) =>
+                apply({
+                  ...page.settings,
+                  segmentation: e.target.value as Processing['segmentation'],
+                })
+              }
+            >
+              <option value="auto">Automatic</option>
+              <option value="sparse">Scattered labels or block handwriting</option>
+              <option value="block">One block of text</option>
+              <option value="line">Single line</option>
+            </select>
+          </label>
+          {page.settings.segmentation === 'sparse' && (
+            <p>
+              Experimental for separated, hand-printed letters. Review every line. Cursive
+              recognition is unreliable.
+            </p>
+          )}
           <label>
             Rotation{' '}
             <select

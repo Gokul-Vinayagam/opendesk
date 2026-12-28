@@ -1,9 +1,6 @@
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { saveAsset, getAsset, deleteAsset } from './assets';
 import { defaults, type OcrPage } from './types';
 import { abortable } from './cancel';
-GlobalWorkerOptions.workerSrc = workerUrl;
 export const inputTypes = '.pdf,.png,.jpg,.jpeg,.webp,.bmp';
 export async function importSource(
   file: Blob,
@@ -16,6 +13,8 @@ export async function importSource(
     );
   let count = 1;
   if (/\.pdf$/i.test(name) || file.type === 'application/pdf') {
+    const { getDocument } = await import('../../lib/pdfRenderer');
+    signal.throwIfAborted();
     const task = getDocument({ data: await file.arrayBuffer() });
     const cancel = () => {
       void task.destroy();
@@ -56,6 +55,8 @@ async function renderPage(page: OcrPage, signal: AbortSignal, maxPixels: number)
   const source = await getAsset(page.source);
   signal.throwIfAborted();
   if (!/\.pdf$/i.test(page.name) && source.type !== 'application/pdf') return source;
+  const { getDocument } = await import('../../lib/pdfRenderer');
+  signal.throwIfAborted();
   const task = getDocument({ data: await source.arrayBuffer() });
   const cancel = () => {
     void task.destroy();

@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getFile, type StoredFile } from '../../lib/storage';
+import { saveDeck, readDeck, type Deck } from './model';
+export function useDeck(id: string) {
+  const [value, setValue] = useState<Deck>();
+  const [status, setStatus] = useState('Opening…');
+  const [error, setError] = useState('');
+  const latest = useRef<Deck>();
+  const original = useRef<StoredFile>();
+  const revision = useRef(0);
+  const saved = useRef(0);
+  const queue = useRef(Promise.resolve());
+  const alive = useRef(true);
+  const flush = useCallback(() => {
+    queue.current = queue.current
+      .catch(() => {})
+      .then(async () => {
+        const doc = latest.current;
+        const version = revision.current;
+        if (!doc || saved.current >= version) return;
+        const file = await saveDeck(doc, original.current);
+        original.current = file;
+        saved.current = version;
+        if (revision.current === version) {
+          try {
+            localStorage.removeItem('slides-draft-' + id);
+          } catch {
+            /* IndexedDB is authoritative. */
+          }
+          if (alive.current) {
+            setStatus('Saved');
+            setError('');
+          }
+        }
+      });
+    void queue.current.catch(() => {
+      if (alive.current) {
+        setStatus('Save failed');
+        setError(
+          'Could not save locally. Keep this tab open, download a backup, and free storage before retrying.',
+        );
+      }
+    });
+    return queue.current;
+  }, [id]);
+  useEffect(() => {
+    alive.current = true;
+    let active = true;
+    void getFile(id)
+      .then(async (file) => {
+        if (!file) throw new Error('Presentation not found on this device.');
+        let doc = { ...readDeck(await file.blob.text()), id: file.id };
+        try {
+          const raw = localStorage.getItem('slides-draft-' + id);
+          if (raw) {
+            const draft = JSON.parse(raw) as { doc: Deck; time: number };
+            if (draft.doc.id === id && draft.time >= file.updatedAt) {
+              doc = { ...readDeck(JSON.stringify(draft.doc)), id: file.id };
+              revision.current = 1;
+            }
+          }
+        } catch {
+          /* Ignore invalid recovery records. */
+        }
+        if (!active) return;
+        original.current = file;
+        latest.current = doc;
+        setValue(doc);
+        setStatus(revision.current ? 'Recovered — Saving…' : 'Saved');
+        if (revision.current) void flush();
+      })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : 'Could not open this document.');
+      });
+    const hide = () => {
+      void flush();
+    };
+    window.addEventListener('pagehide', hide);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      active = false;
+      alive.current = false;
+      void flush();
+      window.removeEventListener('pagehide', hide);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, [id, flush]);
+  const change = (update: (doc: Deck) => Deck) => {
+    if (!latest.current) return;
+    const doc = update(latest.current);
+    if (doc === latest.current) return;
+    latest.current = doc;
+    revision.current++;
+    setValue(doc);
+    setStatus('Saving…');
+    try {
+      localStorage.setItem('slides-draft-' + id, JSON.stringify({ doc, time: Date.now() }));
+    } catch {
+      /* Large drafts still save immediately to IndexedDB; the unload guard stays active. */
+    }
+    void flush();
+  };
+  return { value, latest, status, error, change, flush };
+}

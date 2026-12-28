@@ -1,40 +1,42 @@
+import { WorkspaceHeading } from '../../components/WorkspaceHeading';
+import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
-import {
-  ArrowUpRight,
-  File,
-  FilePlus2,
-  FolderOpen,
-  Plus,
-  Search,
-  ShieldCheck,
-  Star,
-  UploadCloud,
-} from 'lucide-react';
+import { Blocks, File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
   createTextFile,
   importFiles,
-  listFiles,
+  listCards,
   putFile,
   removeFile,
+  getFile,
+  toggleStar as star,
   type StoredFile,
+  type FileInfo,
 } from '../../lib/storage';
+import { Launchers } from '../../components/Suite';
 import FileCard from '../../components/FileCard';
 import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
 export default function Home({ starredOnly = false }: { starredOnly?: boolean }) {
-  const [files, setFiles] = useState<StoredFile[]>([]);
+  const [files, setFiles] = useState<FileInfo[]>([]);
+  const [order, sort] = useState('Recent');
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<StoredFile>();
+  const [pending, setPending] = useState<FileInfo>();
   const [deleted, setDeleted] = useState<StoredFile>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const refresh = async () => setFiles(await listFiles());
+  const location = useLocation();
+  const searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    void listFiles().then(setFiles);
+    if (new URLSearchParams(location.search).has('search')) searchInput.current?.focus();
+  }, [location]);
+  const refresh = async () => setFiles(await listCards());
+  useEffect(() => {
+    void listCards().then(setFiles);
   }, []);
   const add = async (selected: FileList | File[]) => {
     if (!selected.length) return;
@@ -64,8 +66,12 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     (file) =>
       (!starredOnly || file.starred) && file.name.toLowerCase().includes(query.toLowerCase()),
   );
-  const toggleStar = async (file: StoredFile) => {
-    await putFile({ ...file, starred: !file.starred });
+  if (order === 'Name')
+    filtered.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (order === 'Largest') filtered.sort((a, b) => b.size - a.size);
+  if (order === 'Oldest') filtered.reverse();
+  const toggleStar = async (file: FileInfo) => {
+    await star(file.id);
     await refresh();
   };
   useEffect(() => {
@@ -73,10 +79,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     const timer = window.setTimeout(() => setDeleted(undefined), 5000);
     return () => window.clearTimeout(timer);
   }, [deleted]);
-  const remove = async (file: StoredFile) => {
+  const remove = async (file: FileInfo) => {
     setPending(undefined);
+    const original = await getFile(file.id);
     await removeFile(file.id);
-    setDeleted(file);
+    setDeleted(original);
     await refresh();
   };
   const undo = async () => {
@@ -97,71 +104,68 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
       }}
       onDrop={onDrop}
     >
-      <div className="welcome-eyebrow">
-        <span className="eyebrow-line" /> YOUR WORKSPACE
-      </div>
       <div className="welcome-head">
-        <div>
-          <h1>{starredOnly ? 'Starred files' : 'Make room for ideas.'}</h1>
-          <p>
-            {starredOnly
-              ? 'The files you want to keep close.'
-              : 'A calm place for everything you create. Your files live right here, on your device.'}
-          </p>
+        <WorkspaceHeading starred={starredOnly} />
+        <div className="home-actions">
+          {!starredOnly && (
+            <button className="secondary-button" onClick={() => void create()}>
+              <FilePlus2 size={17} /> New text document
+            </button>
+          )}
+          <button className="secondary-button" onClick={() => input.current?.click()}>
+            <FolderOpen size={18} /> Open files
+          </button>
+          {!starredOnly && <OpenEditor refresh={refresh} />}
         </div>
-        <button className="primary-button" onClick={() => input.current?.click()}>
-          <UploadCloud size={18} /> Open files
-        </button>
       </div>
-      {!starredOnly && (
-        <div className="action-grid">
-          <button className="action-card" onClick={() => void create()}>
-            <span className="action-icon cream">
-              <FilePlus2 size={25} />
-            </span>
-            <span className="action-copy">
-              <strong>New text document</strong>
-              <small>Start with a blank page</small>
-            </span>
-            <ArrowUpRight className="action-arrow" size={18} aria-hidden="true" />
-          </button>
-          <button className="action-card" onClick={() => input.current?.click()}>
-            <span className="action-icon mint">
-              <FolderOpen size={25} />
-            </span>
-            <span className="action-copy">
-              <strong>Open from device</strong>
-              <small>Keep a copy in your workspace</small>
-            </span>
-            <ArrowUpRight className="action-arrow" size={18} aria-hidden="true" />
-          </button>
+      {!starredOnly && <Launchers />}
+      <div className="library-controls">
+        <div className="desk-utilities">
+          <Link
+            className="secondary-button"
+            to="/?tools=assist"
+            title="Offline assistant, live notes, folder sync and extensions"
+          >
+            <Blocks size={16} aria-hidden /> Workbench
+          </Link>
+          <span>Offline assistant · Live notes · Folder sync · Extensions</span>
         </div>
-      )}
-      <div className="section-heading">
-        <div>
-          <span className="section-kicker">YOUR LIBRARY</span>
-          <h2>
-            {starredOnly ? 'Starred' : 'Recent files'}{' '}
-            <span className="count">{filtered.length}</span>
-          </h2>
+        <div className="section-heading">
+          <div>
+            <h2>
+              {starredOnly ? 'Starred' : 'Recent files'}{' '}
+              <span className="count">{filtered.length}</span>
+            </h2>
+          </div>
+          <label className="search-box">
+            <Search size={17} />
+            <span className="sr-only">Search files</span>
+            <input
+              ref={searchInput}
+              id="file-search"
+              placeholder="Search files..."
+              type="search"
+              aria-keyshortcuts="Control+k Meta+k"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            {!query && (
+              <kbd aria-hidden>{navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
+            )}
+          </label>
+          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
+            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
         </div>
-        <label className="search-box">
-          <Search size={17} />
-          <span className="sr-only">Search files</span>
-          <input
-            id="file-search"
-            placeholder="Search files..."
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
       </div>
       <div className="file-panel">
         {filtered.length ? (
           <>
             <div className="table-header">
               <span>NAME</span>
-              <span>LAST OPENED</span>
+              <span>UPDATED</span>
               <span>SIZE</span>
               <span>ACTIONS</span>
             </div>
@@ -192,7 +196,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
                 ? 'Try another search term.'
                 : starredOnly
                   ? 'Star a file from All files to see it here.'
-                  : 'Open a file or start a text document to see it here.'}
+                  : 'Drop files here or choose an app above to get started.'}
             </p>
             {!starredOnly && !query && (
               <button className="text-button" onClick={() => input.current?.click()}>

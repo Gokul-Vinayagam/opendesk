@@ -11,6 +11,17 @@ const blocks = (title: string, sections: string[]): WriterNode => ({
     ...sections.flatMap((text) => [heading(text, 2), paragraph('Add your details here.')]),
   ],
 });
+const brief = (name: string, title: string, sections: string[][]) => ({
+  name,
+  category: 'Business',
+  body: {
+    type: 'doc',
+    content: [
+      heading(title),
+      ...sections.flatMap(([topic, detail]) => [heading(topic, 2), paragraph(detail)]),
+    ],
+  },
+});
 export const templates = [
   {
     name: 'Resume',
@@ -155,4 +166,38 @@ export const templates = [
       'Review and signatures',
     ]),
   },
+  brief('Decision memo', 'Approve a second evening shift', [
+    [
+      'Decision requested',
+      'Approve a six-week trial by 8 April. Operations will assign a shift lead.',
+    ],
+    [
+      'Evidence',
+      'Thirty-two orders missed the dispatch window last month. Twenty-six arrived after 4 pm.',
+    ],
+    [
+      'Cost and review',
+      'Cap overtime at 24 hours weekly. Continue only if late dispatches fall below ten per month.',
+    ],
+  ]),
+  brief('Incident review', 'Dispatch delay • 12 May', [
+    ['Impact', 'Fourteen parcels left a day late. Support contacted all affected customers.'],
+    ['Timeline', '09:10  Queue stopped.  09:45  Backup labels issued.  11:20  Queue restored.'],
+    [
+      'Prevention',
+      'Warehouse lead to test a spare printer each Friday and record results in the shift log.',
+    ],
+  ]),
+  brief('Project charter', 'Community reading room', [
+    [
+      'Outcome',
+      'Open a 24-seat study space by September with accessible seating and evening hours.',
+    ],
+    ['Scope', 'Refit the existing room. Keep the lending counter and catalogue unchanged.'],
+    [
+      'Milestones',
+      'Facilities confirms the plan in June. Volunteers run a two-week pilot in August.',
+    ],
+    ['Acceptance', 'The library manager signs off after a walkthrough and a full-capacity trial.'],
+  ]),
 ];

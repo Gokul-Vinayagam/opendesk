@@ -71,6 +71,7 @@ export const Note = Node.create({
   atom: true,
   addAttributes() {
     return {
+      end: { default: false, parseHTML: (el) => el.hasAttribute('data-endnote') },
       text: { default: '', parseHTML: (el) => el.getAttribute('data-note') },
       number: { default: 1, parseHTML: (el) => Number(el.textContent) || 1 },
     };
@@ -81,7 +82,12 @@ export const Note = Node.create({
   renderHTML({ node }) {
     return [
       'sup',
-      { 'data-note': node.attrs.text, class: 'writer-note', title: node.attrs.text },
+      {
+        'data-endnote': node.attrs.end ? 'true' : null,
+        'data-note': node.attrs.text,
+        class: 'writer-note',
+        title: node.attrs.text,
+      },
       String(node.attrs.number),
     ];
   },
@@ -144,7 +150,7 @@ export const Contents = Node.create({
   group: 'block',
   atom: true,
   addAttributes() {
-    return { entries: { default: [] } };
+    return { entries: { default: [] }, kind: { default: 'Contents' }, depth: { default: 3 } };
   },
   parseHTML() {
     return [
@@ -161,7 +167,7 @@ export const Contents = Node.create({
     return [
       'nav',
       { 'data-contents': 'true', class: 'writer-toc' },
-      ['strong', {}, 'Contents'],
+      ['strong', {}, String(node.attrs.kind)],
       ['ol', {}, ...entries.map((text) => ['li', {}, text])],
     ];
   },

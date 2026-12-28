@@ -322,3 +322,126 @@
   border-radius: 8px;
   padding: 0 18px;
 }
+.app-shell .topbar {
+  justify-content: flex-start;
+  gap: 14px;
+  padding-inline: clamp(12px, 3vw, 42px);
+}
+.topbar .breadcrumbs {
+  margin-right: auto;
+  color: color-mix(in srgb, var(--ink) 76%, var(--surface));
+}
+.app-shell[data-compact='true'] > .sidebar:not(.open) {
+  display: none;
+}
+.app-shell .appearance-open,
+.appearance-popup .icon-button,
+.topbar .navigation-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 8px;
+}
+.appearance-popup {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 0;
+  width: min(518px, calc(100vw - 28px));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 100px #0f152730;
+  text-align: left;
+}
+.appearance-popup::backdrop {
+  background: #10192a66;
+  backdrop-filter: blur(2px);
+}
+.appearance-popup > div {
+  padding: 22px;
+}
+.appearance-popup header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.appearance-popup h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.appearance-popup p {
+  font-size: 14px;
+  margin: 0;
+}
+.appearance-popup h3 {
+  font-size: 14px;
+  margin: 24px 0 12px;
+}
+.appearance-popup .theme-option.selected {
+  box-shadow: 0 0 0 2px var(--ui-accent);
+}
+.appearance-popup .theme-option > svg {
+  color: var(--ui-accent);
+  width: 15px;
+}
+.appearance-popup .accent-choice.selected {
+  outline-color: var(--ui-accent);
+}
+.appearance-popup .theme-preview {
+  position: relative;
+}
+.appearance-popup .theme-preview:after {
+  content: '';
+  position: absolute;
+  inset: 12px 9px 9px 48%;
+  background: repeating-linear-gradient(to bottom, #778790 0 2px, transparent 2px 8px);
+  opacity: 0.65;
+}
+.app-shell .appearance-open:hover,
+.topbar .navigation-toggle:hover,
+.appearance-popup .icon-button:hover {
+  background: var(--accent-soft);
+}
+.app-shell {
+  --ui-accent: var(--accent);
+}
+[data-theme='dark'] .app-shell,
+[data-theme='amoled'] .app-shell {
+  --ui-accent: color-mix(in srgb, var(--accent) 38%, white);
+  --accent-soft: color-mix(in srgb, var(--accent) 28%, var(--surface));
+  color-scheme: dark;
+}
+.sidebar nav a:not(.active) {
+  color: color-mix(in srgb, var(--ink) 75%, var(--surface));
+}
+.sidebar nav a.active,
+.topbar-badge {
+  color: var(--ui-accent);
+}
+@media (max-width: 767px) {
+  .app-shell .topbar {
+    gap: 6px;
+  }
+  .topbar .navigation-toggle {
+    display: none;
+  }
+  .topbar .topbar-badge {
+    margin: 0;
+  }
+  .topbar .breadcrumbs {
+    font-size: 11px;
+  }
+  .topbar .breadcrumbs span {
+    margin: 0 4px;
+  }
+  .appearance-popup > div {
+    padding: 16px;
+  }
+  .appearance-popup .accent-options {
+    gap: 8px;
+  }
+}

@@ -1,0 +1,197 @@
+/* Actions are scoped to UI surfaces. Never override artwork, cells or swatches. */
+.app-shell {
+  --button-face: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --button-edge: color-mix(in srgb, var(--ink) 35%, var(--surface));
+  --button-over: color-mix(in srgb, var(--ink) 16%, var(--surface));
+}
+[data-theme='contrast'] .app-shell {
+  --button-face: white;
+  --button-edge: black;
+  --button-over: #e8f0ff;
+}
+.app-shell :is(.dialog-actions, .review-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.app-shell
+  :is(
+    .import-review,
+    .confirm-dialog,
+    .writer-start,
+    .suite-head,
+    .document-actions,
+    .home-actions,
+    .desk-utilities,
+    .converter-queue-actions,
+    .ocr-command
+  )
+  :is(button:not(.primary-button, .icon-button), .suite-upload, a.secondary-button),
+.app-shell
+  :is(
+    .desk-tools .actions,
+    .converter-job-controls,
+    .ocr-preview-controls,
+    .wd-panel,
+    .sd-panel,
+    .sh-pane,
+    .studio-panel,
+    .writer-dialog
+  )
+  button:not(
+    .primary-button,
+    .icon-button,
+    .studio-primary,
+    [style],
+    [aria-pressed='true'],
+    .sd-gallery *,
+    .wd-commands *
+  ) {
+  background: var(--button-face);
+  color: var(--ink);
+  border-color: var(--button-edge);
+  box-shadow: inset 0 0 0 1px var(--button-edge);
+}
+.app-shell .import-review .review-actions button,
+.app-shell .confirm-dialog .dialog-actions button {
+  min-height: 46px;
+  max-width: 100%;
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    700 14px/1.35 'DM Sans',
+    sans-serif;
+  white-space: normal;
+  gap: 8px;
+}
+.app-shell .import-review .review-actions button svg {
+  flex: none;
+}
+:root
+  .app-shell
+  :is(
+    button.primary-button,
+    button.studio-primary,
+    .sheets-heading .sh-share,
+    .review-actions button.primary-button
+  ) {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+  font-weight: 700;
+  filter: none;
+}
+:root
+  .app-shell
+  :is(button.primary-button, button.studio-primary, .sheets-heading .sh-share):enabled:hover {
+  background: color-mix(in srgb, var(--accent) 86%, black);
+}
+:root
+  .app-shell
+  :is(
+    .dialog-actions,
+    .review-actions,
+    .suite-head,
+    .document-actions,
+    .home-actions,
+    .converter-queue-actions,
+    .desk-tools .actions,
+    .writer-actions
+  )
+  button:enabled:not(.primary-button, .studio-primary):hover {
+  background: var(--button-over);
+  color: var(--ink);
+  border-color: var(--quiet-text);
+}
+.app-shell
+  :is(.writer-tools, .wd-commands, .sh-ribbon, .sd-row, .deck-tool-row, .desk-commands)
+  button:not([style], .sd-gallery *, [aria-pressed='true'], [aria-expanded='true']) {
+  background-color: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--ink);
+}
+:root
+  .app-shell
+  :is(.writer-tools, .wd-commands, .sh-ribbon, .sd-row, .deck-tool-row, .desk-commands)
+  button:enabled:is(:hover, [aria-pressed='true'], [aria-expanded='true']):not(
+    [style],
+    .sd-gallery *
+  ) {
+  background-color: var(--button-over);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ui-accent);
+}
+:root
+  .app-shell
+  :is(
+    .writer-tools,
+    .wd-commands,
+    .sh-ribbon,
+    .sd-row,
+    .deck-tool-row,
+    .desk-commands,
+    .wd-panel,
+    .sd-panel,
+    .sh-pane,
+    .studio-panel
+  )
+  button[aria-pressed='true']:not([style], .sd-gallery *) {
+  color: var(--ui-accent);
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--ui-accent);
+}
+:root .app-shell :is(button, a):focus-visible {
+  outline: 3px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+:root .app-shell button:disabled {
+  cursor: not-allowed;
+}
+.app-shell
+  :is(
+    .dialog-actions,
+    .review-actions,
+    .writer-tools,
+    .wd-commands,
+    .sh-ribbon,
+    .sd-row,
+    .desk-commands,
+    .suite-head
+  )
+  button:disabled {
+  opacity: 0.65;
+}
+.app-shell :is(button, .suite-grid a, .sidebar a, .suite-upload) {
+  touch-action: manipulation;
+}
+.app-shell :is(button:enabled, .suite-grid a, .sidebar a, .suite-upload):active {
+  filter: brightness(0.86);
+}
+.opening-workspace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.opening-workspace:before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--border);
+  border-top-color: var(--signal);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-workspace:before {
+    animation: opening 650ms linear infinite;
+  }
+}
+@keyframes opening {
+  to {
+    transform: rotate(360deg);
+  }
+}

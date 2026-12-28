@@ -10,6 +10,11 @@ export interface StoredFile {
   blob: Blob;
 }
 
+export type FileInfo = Omit<StoredFile, 'blob'>;
+const metaKey = (id: string) => 'file-index-v1:' + id;
+function info({ id, name, type, size, updatedAt, starred }: FileInfo): FileInfo {
+  return { id, name, type, size, updatedAt, starred };
+}
 type StoredRecord = Omit<StoredFile, 'blob'> & { blob?: Blob; data?: ArrayBuffer };
 const encode = async ({ blob, ...file }: StoredFile): Promise<StoredRecord> => ({
   ...file,
@@ -26,8 +31,17 @@ interface DeskDB extends DBSchema {
   versions: { key: string; value: StoredRecord };
 }
 
-const database = () =>
-  openDB<DeskDB>('opendesk', 2, {
+let connection: ReturnType<typeof openDB<DeskDB>> | undefined;
+function database() {
+  if (connection) return connection;
+  const pending = openDB<DeskDB>('opendesk', 2, {
+    blocking(_old, _next, event) {
+      (event.target as IDBDatabase).close();
+      if (connection === pending) connection = undefined;
+    },
+    terminated() {
+      if (connection === pending) connection = undefined;
+    },
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         db.createObjectStore('files', { keyPath: 'id' }).createIndex('by-updated', 'updatedAt');
@@ -37,6 +51,64 @@ const database = () =>
     },
   });
 
+  connection = pending;
+  void pending.catch(() => {
+    if (connection === pending) connection = undefined;
+  });
+  return pending;
+}
+
+// Backfill pre-index workspaces lazily, one missing file at a time. Keep the
+// existing database version so older installations can still open their data.
+export async function listCards(): Promise<FileInfo[]> {
+  const db = await database();
+  const tx = db.transaction(['files', 'settings'], 'readwrite');
+  const settings = tx.objectStore('settings');
+  const cards: FileInfo[] = [];
+  const [ids, metadata] = await Promise.all([
+    tx.objectStore('files').getAllKeys(),
+    settings.getAll(IDBKeyRange.bound(metaKey(''), metaKey('') + '\uffff')),
+  ]);
+  const cached = new Map<string, FileInfo>();
+  for (const raw of metadata) {
+    try {
+      const item = JSON.parse(raw) as FileInfo;
+      if (
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.type === 'string'
+      )
+        cached.set(item.id, item);
+    } catch {
+      /* rebuild below */
+    }
+  }
+  for (const id of ids) {
+    const item = cached.get(id);
+    if (item) {
+      cards.push(item);
+      continue;
+    }
+    const file = await tx.objectStore('files').get(id);
+    if (file) {
+      const card = info(file);
+      cards.push(card);
+      await settings.put(JSON.stringify(card), metaKey(id));
+    }
+  }
+  await tx.done;
+  return cards.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+export async function toggleStar(id: string) {
+  const tx = (await database()).transaction(['files', 'settings'], 'readwrite');
+  const current = await tx.objectStore('files').get(id);
+  if (current) {
+    current.starred = !current.starred;
+    await tx.objectStore('files').put(current);
+    await tx.objectStore('settings').put(JSON.stringify(info(current)), metaKey(id));
+  }
+  await tx.done;
+}
 export async function listFiles(): Promise<StoredFile[]> {
   return (await (await database()).getAll('files'))
     .map(decode)
@@ -50,7 +122,10 @@ export async function getFile(id: string): Promise<StoredFile | undefined> {
 
 export async function putFile(file: StoredFile): Promise<void> {
   const record = await encode(file);
-  await (await database()).put('files', record);
+  const tx = (await database()).transaction(['files', 'settings'], 'readwrite');
+  await tx.objectStore('files').put(record);
+  await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
+  await tx.done;
   void requestPersistence().catch(() => {
     /* Persistence is optional and must never block a completed save. */
   });
@@ -71,8 +146,12 @@ async function requestPersistence(): Promise<void> {
 }
 
 export async function removeFile(id: string): Promise<void> {
-  const transaction = (await database()).transaction(['files', 'versions'], 'readwrite');
+  const transaction = (await database()).transaction(
+    ['files', 'versions', 'settings'],
+    'readwrite',
+  );
   await Promise.all([
+    transaction.objectStore('settings').delete(metaKey(id)),
     transaction.objectStore('files').delete(id),
     transaction.objectStore('versions').delete(id),
   ]);
@@ -81,19 +160,27 @@ export async function removeFile(id: string): Promise<void> {
 
 export async function overwriteFile(file: StoredFile): Promise<void> {
   const record = await encode(file);
-  const transaction = (await database()).transaction(['files', 'versions'], 'readwrite');
+  const transaction = (await database()).transaction(
+    ['files', 'versions', 'settings'],
+    'readwrite',
+  );
   const old = await transaction.objectStore('files').get(file.id);
   if (!old) throw new Error('The original file is no longer in this workspace.');
   await transaction.objectStore('versions').put(old);
+  await transaction.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
   await transaction.objectStore('files').put(record);
   await transaction.done;
 }
 
 export async function undoOverwrite(id: string): Promise<StoredFile | undefined> {
-  const transaction = (await database()).transaction(['files', 'versions'], 'readwrite');
+  const transaction = (await database()).transaction(
+    ['files', 'versions', 'settings'],
+    'readwrite',
+  );
   const prior = await transaction.objectStore('versions').get(id);
   if (prior) {
     await transaction.objectStore('versions').delete(id);
+    await transaction.objectStore('settings').put(JSON.stringify(info(prior)), metaKey(id));
     await transaction.objectStore('files').put(prior);
   }
   await transaction.done;
@@ -110,6 +197,17 @@ export async function getSetting(key: string): Promise<string | undefined> {
 
 export async function putSetting(key: string, value: string): Promise<void> {
   await (await database()).put('settings', value, key);
+}
+
+// A single readwrite transaction serializes competing updates across tabs.
+export async function updateSetting(
+  key: string,
+  revise: (current: string | undefined) => string,
+): Promise<string> {
+  const tx = (await database()).transaction('settings', 'readwrite');
+  const next = revise(await tx.store.get(key));
+  await Promise.all([tx.store.put(next, key), tx.done]);
+  return next;
 }
 
 export function createTextFile(name = 'Untitled document.txt'): StoredFile {
@@ -135,7 +233,7 @@ export async function importFiles(files: FileList | File[]): Promise<StoredFile[
     starred: false,
     blob: file as Blob,
   }));
-  await Promise.all(stored.map(putFile));
+  for (const file of stored) await putFile(file);
   return stored;
 }
 
