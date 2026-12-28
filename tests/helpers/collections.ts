@@ -43,3 +43,37 @@ export function collectionsSmoke() {
     );
   });
 }
+
+export function nativeDraftSmoke() {
+  test('Generated trackers and decks open in their native editors after a reload', async ({
+    page,
+  }) => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await page.goto('./');
+    await page.getByLabel('Choose files to open').setInputFiles({
+      name: 'Milestones.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Action by Monday. Confirm the handover.'),
+    });
+    await expect(page.locator('.file-name')).toHaveCount(1);
+    for (const name of ['Sheets tracker', 'Slides deck']) {
+      await page.goto('./collections/');
+      await page.getByLabel('Select Milestones.txt', { exact: true }).check();
+      await button('Create draft').click();
+      await button(name).click();
+      await button('Create ' + name).click();
+      const saved =
+        name === 'Sheets tracker'
+          ? page.getByLabel('Calculation status')
+          : page.getByLabel('Presentation save status');
+      const status = name === 'Sheets tracker' ? 'Calculated' : 'Saved';
+      await expect(saved).toHaveText(status);
+      await page.reload();
+      await expect(saved).toHaveText(status);
+      if (name === 'Sheets tracker')
+        await expect(
+          page.getByRole('gridcell', { name: 'A2: Milestones.txt', exact: true }),
+        ).toBeVisible();
+    }
+  });
+}

@@ -1,2 +1,3 @@
-import { collectionsSmoke } from '../helpers/collections';
+import { collectionsSmoke, nativeDraftSmoke } from '../helpers/collections';
 collectionsSmoke();
+nativeDraftSmoke();
