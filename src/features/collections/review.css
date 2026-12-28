@@ -1,0 +1,97 @@
+.collections .collection-modal {
+  width: min(680px, calc(100vw - 20px));
+  max-width: none;
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--button-edge);
+  border-radius: 22px;
+  padding: 0 clamp(16px, 3vw, 28px) 20px;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+.collection-modal::backdrop {
+  background: #000a;
+}
+.collections .collection-modal :is(header, footer) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 0;
+  background: var(--surface);
+}
+.collections .collection-modal header {
+  flex-wrap: nowrap;
+}
+.app-shell .collections .collection-modal h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.collections .collection-modal header button {
+  flex: none;
+}
+.collections .collection-modal footer {
+  bottom: -20px;
+  top: auto;
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+.collection-modal :is(h3, p) {
+  margin: 8px 0 15px;
+}
+.collection-modal p {
+  font-size: 14px;
+  color: var(--quiet-text);
+}
+.collection-modal label {
+  font-weight: 700;
+  display: block;
+}
+.collection-modal :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
+  padding: 10px 12px;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--button-edge);
+  border-radius: 10px;
+  font:
+    400 16px/1.4 'DM Sans',
+    sans-serif;
+  display: block;
+  margin: 6px 0 12px;
+  resize: vertical;
+}
+.collections .group-tools {
+  gap: 8px;
+}
+.collection-modal details {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.collection-modal summary {
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.collections .collection-modal :is(pre, .compare-lines) {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 14px/1.6 var(--mono);
+  padding: 12px;
+  background: var(--canvas);
+  border-radius: 12px;
+}
+.compare-lines > div {
+  padding: 4px 10px;
+}
+.compare-lines [data-change='add'] {
+  border-left: 3px solid #28a06c;
+  background: color-mix(in srgb, #28a06c 13%, var(--canvas));
+}
+.compare-lines [data-change='remove'] {
+  border-left: 3px solid var(--signal);
+  background: color-mix(in srgb, var(--signal) 10%, var(--canvas));
+}

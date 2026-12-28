@@ -1,7 +1,7 @@
 import { onIntent, studiosOnDemand } from '../app/intent';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
+import { Folders, HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
 import { studios, studioKeys } from './studios';
 import Logo from './Logo';
 import AppearanceButton from './AppearanceButton';
@@ -52,6 +52,9 @@ export default function Shell({ children }: { children: ReactNode }) {
         <nav aria-label="Primary navigation">
           <NavLink to="/" end onClick={() => setMenuOpen(false)}>
             <HardDrive size={18} /> All files
+          </NavLink>
+          <NavLink to="/collections/" onClick={() => setMenuOpen(false)}>
+            <Folders size={18} /> Collections
           </NavLink>
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
             <Star size={18} /> Starred
@@ -112,15 +115,17 @@ export default function Shell({ children }: { children: ReactNode }) {
             <strong>
               {tools
                 ? 'Workbench'
-                : studio
-                  ? studios[studio][0]
-                  : pathname === '/settings'
-                    ? 'Settings'
-                    : pathname === '/starred'
-                      ? 'Starred'
-                      : pathname.startsWith('/file/')
-                        ? 'Document'
-                        : 'All files'}
+                : pathname.startsWith('/collections')
+                  ? 'Collections'
+                  : studio
+                    ? studios[studio][0]
+                    : pathname === '/settings'
+                      ? 'Settings'
+                      : pathname === '/starred'
+                        ? 'Starred'
+                        : pathname.startsWith('/file/')
+                          ? 'Document'
+                          : 'All files'}
             </strong>
           </div>
           <AppearanceButton />

@@ -6,6 +6,7 @@ const prefix = '/opendesk/';
 const html = await readFile('dist/index.html', 'utf8');
 assert.equal(await readFile('dist/404.html', 'utf8'), html, 'SPA fallback must match index.html');
 for (const route of [
+  'collections',
   'settings',
   'starred',
   'file',
