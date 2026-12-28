@@ -1,3 +1,4 @@
+import FormExchange from './FormExchange';
 import type { Studio } from './useStudio';
 import type { FormValue } from './studioTypes';
 export default function Fields({ s }: { s: Studio }) {
@@ -21,6 +22,7 @@ export default function Fields({ s }: { s: Studio }) {
         }{' '}
         filled · {s.fields.length} fields
       </strong>
+      <FormExchange s={s} />
       {s.fields.map((f) => {
         const value = s.values.find((v) => v.name === f.name)?.value ?? f.value;
         return (

@@ -1,8 +1,9 @@
+import { restoreArrays, writeArrays } from './excelArrays';
 import { arrayFormula } from './arrays';
 import { safeLink } from './desk/properties';
 import { matchesCell, dateSerial, restoreDates } from './cellRules';
 import * as XLSX from 'xlsx';
-import { readBook, inspectBook, compareBooks, toJson } from '../converter/sheetData';
+import { readBook, compareBooks, toJson } from '../converter/sheetData';
 import { convertSheet } from '../converter/spreadsheets';
 import { defaults, mime, type Format, type Output } from '../converter/types';
 import {
@@ -30,8 +31,7 @@ export function importBook(data: ArrayBuffer, name: string): Book {
   }
   if (!['xlsx', 'xls', 'ods', 'csv', 'tsv', 'json'].includes(ext ?? ''))
     throw new Error('Open XLSX, XLS, ODS, CSV, TSV, JSON or OpenDesk workbook files.');
-  const source = readBook(data, ext as Format, true);
-  inspectBook(source);
+  const source = readBook(data, ext as Format, true, ext === 'xlsx' ? restoreArrays : undefined);
   const book = blankBook(name.replace(/\.[^.]+$/, ''));
   book.sheets = [];
   for (const name of source.SheetNames) {
@@ -198,11 +198,11 @@ export function exportBook(
     ];
   if (
     !valuesOnly &&
-    ['xlsx', 'xls', 'ods'].includes(format) &&
+    ['xls', 'ods'].includes(format) &&
     book.sheets.some((s) => Object.values(s.cells).some((c) => arrayFormula.test(c.input)))
   )
     throw Error(
-      'Dynamic array formulas require OpenDesk format. Select calculated values only to export a static spreadsheet copy.',
+      'Dynamic array formulas require XLSX or OpenDesk format. Select calculated values only to export a static spreadsheet copy.',
     );
   const source = workbook(book, results, format === 'xlsx');
   if (
@@ -226,6 +226,7 @@ export function exportBook(
         }),
       },
     ];
+  if (format === 'xlsx' && !valuesOnly) writeArrays(book, source);
   const bytes = XLSX.write(source, {
     type: 'array',
     bookType: 'xlsx',
@@ -233,7 +234,7 @@ export function exportBook(
   }) as ArrayBuffer;
   if (format === 'xlsx') {
     const data = styledXlsx(bytes, book);
-    compareBooks(source, XLSX.read(data, { type: 'array', cellNF: true }));
+    compareBooks(source, XLSX.read(data, { type: 'array', cellNF: true, xlfn: true }));
     return [
       {
         name: book.name + '.xlsx',

@@ -1,3 +1,4 @@
+import SystemCopy from './SystemCopy';
 import Watch from './Watch';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -187,6 +188,7 @@ export default function Sync() {
               {dir ? 'Sync a copy' : 'Download copy'}
             </button>
           </div>
+          {selected && <SystemCopy key={selected} id={selected} />}
         </div>
         <div>
           <h3>To OpenDesk</h3>

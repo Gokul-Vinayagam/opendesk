@@ -1,3 +1,4 @@
+import { useWords } from '../lib/locale';
 import { useEffect, useRef } from 'react';
 export default function ConfirmDialog({
   name,
@@ -8,6 +9,7 @@ export default function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useWords();
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     cancel.current?.focus();
@@ -41,17 +43,19 @@ export default function ConfirmDialog({
           }
         }}
       >
-        <h2 id="delete-title">Delete this file?</h2>
+        <h2 id="delete-title">{t('Delete this file?')}</h2>
         <p id="delete-description">
-          “{name}” will move to Workbench → Recovery on this device. Delete it there to remove the
-          file and its saved versions permanently.
+          “{name}”{' '}
+          {t(
+            'will move to Workbench → Recovery on this device. Delete it there to remove the file and its saved versions permanently.',
+          )}
         </p>
         <div className="dialog-actions">
           <button ref={cancel} className="secondary-button" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button id="confirm-delete" className="primary-button" onClick={onConfirm}>
-            Delete file
+            {t('Delete file')}
           </button>
         </div>
       </div>

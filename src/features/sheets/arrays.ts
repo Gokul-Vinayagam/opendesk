@@ -1,17 +1,32 @@
 import { address, rangeOf, type Sheet, type Value } from './model';
-export const arrayNames = ['SEQUENCE', 'UNIQUE', 'SORT', 'TRANSPOSE', 'FILTER'];
-export const arrayFormula =
-  /^=\s*(?:_xlfn\.)?(?:_xlws\.)?(SEQUENCE|UNIQUE|SORT|TRANSPOSE|FILTER)\s*\((.*)\)\s*$/i;
-type Read = (row: number, col: number) => Value;
-function matrix(name: string, args: string[], get: Read, charge: (n: number) => void): Value[][] {
+import { arrayFormula, block, splitArgs, reshape, type ArrayContext } from './arrayInput';
+export { arrayNames, arrayFormula } from './arrayInput';
+function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Value[][] {
+  if (depth > 24) throw Error('#DEPTH!');
+  const { charge } = ctx;
   const [source, option, order] = args;
   function range(ref: string) {
-    const { s, e } = rangeOf(ref.replaceAll('$', ''));
-    const h = e.r - s.r + 1,
-      w = e.c - s.c + 1;
-    charge(h * w);
-    return Array.from({ length: h }, (_, i) =>
-      Array.from({ length: w }, (_, j) => get(s.r + i + 1, s.c + j + 1)),
+    const expr = ('=' + ref).match(arrayFormula);
+    return expr
+      ? matrix(expr[1].toUpperCase(), splitArgs(expr[2]), ctx, depth + 1)
+      : block(ref, ctx);
+  }
+  if (name === 'VSTACK' || name === 'HSTACK') {
+    const list = args.map(range),
+      vertical = name === 'VSTACK';
+    const height = vertical
+      ? list.reduce((n, x) => n + x.length, 0)
+      : Math.max(...list.map((x) => x.length));
+    const width = vertical
+      ? Math.max(...list.map((x) => x[0].length))
+      : list.reduce((n, x) => n + x[0].length, 0);
+    charge(height * width);
+    if (vertical)
+      return list.flatMap((x) =>
+        x.map((row) => row.concat(Array<string>(width - row.length).fill('#N/A'))),
+      );
+    return Array.from({ length: height }, (_, i) =>
+      list.flatMap((x) => x[i] ?? Array<string>(x[0].length).fill('#N/A')),
     );
   }
   if (name === 'SEQUENCE') {
@@ -29,8 +44,10 @@ function matrix(name: string, args: string[], get: Read, charge: (n: number) => 
     );
   }
   const rows = range(source);
+  if (!['FILTER', 'SORT', 'UNIQUE', 'TRANSPOSE'].includes(name))
+    return reshape(name, rows, args, charge);
   if (name === 'FILTER') {
-    const rule = option?.match(/^([A-Z$0-9:]+)\s*(>=|<=|<>|=|>|<)\s*(-?\d+(?:\.\d+)?|"[^"]*")$/i);
+    const rule = option?.match(/^(.+?)\s*(>=|<=|<>|=|>|<)\s*(-?\d+(?:\.\d+)?|"[^"]*")$/i);
     if (!rule || args.length > 3 || (order !== undefined && !/^"[^"]*"$/.test(order)))
       throw Error('#VALUE!');
     const values = range(rule[1]);
@@ -86,19 +103,14 @@ function matrix(name: string, args: string[], get: Read, charge: (n: number) => 
 }
 export function spill(
   match: RegExpMatchArray,
-  get: Read,
-  charge: (n: number) => void,
+  ctx: ArrayContext,
+  register: (rows: Value[][]) => void,
   sheet: Sheet,
   r: number,
   c: number,
   out: Record<string, Value>,
 ) {
-  const rows = matrix(
-    match[1].toUpperCase(),
-    match[2].split(',').map((v) => v.trim()),
-    get,
-    charge,
-  );
+  const rows = matrix(match[1].toUpperCase(), splitArgs(match[2]), ctx);
   const bottom = r + rows.length - 1,
     right = c + rows[0].length - 1;
   if (
@@ -118,6 +130,7 @@ export function spill(
       if (sheet.cells[key]?.input || Object.hasOwn(out, key)) return '#SPILL!';
       pending[key] = v;
     }
+  register(rows);
   Object.assign(out, pending);
   return rows[0][0];
 }

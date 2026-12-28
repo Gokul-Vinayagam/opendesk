@@ -2,8 +2,10 @@ import { useWords } from '../../lib/locale';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Recovery from './Recovery';
+import DraftRoom from './DraftRoom';
 import Split from './Split';
 import {
+  FilePenLine,
   History,
   Columns2,
   ArrowLeft,
@@ -19,6 +21,7 @@ import './workbench.css';
 const tabs = [
   ['assist', 'Offline assistant', NotebookText],
   ['notes', 'Live notes', MessagesSquare],
+  ['draft', 'Shared draft', FilePenLine],
   ['sync', 'Folder sync', FolderSync],
   ['extensions', 'Extensions', Blocks],
   ['recovery', 'Recovery', History],
@@ -49,7 +52,9 @@ export default function Workbench() {
       </nav>
       <section>
         <h2>{t(active[1])}</h2>
-        {active[0] === 'recovery' ? (
+        {active[0] === 'draft' ? (
+          <DraftRoom />
+        ) : active[0] === 'recovery' ? (
           <Recovery />
         ) : active[0] === 'split' ? (
           <Split />

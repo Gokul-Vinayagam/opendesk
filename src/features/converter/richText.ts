@@ -1,0 +1,81 @@
+import { children, descendants } from './xml';
+export interface Run {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  color?: string;
+  size?: number;
+}
+function parts(p: Element) {
+  const props = children(p, 'pPr')[0];
+  const bullet = props && children(props, 'buChar')[0]?.getAttribute('char');
+  const indent = Math.min(8, Math.max(0, Number(props?.getAttribute('lvl')) || 0));
+  const values = Array.from(p.children)
+    .map((el) => ({
+      text:
+        el.localName === 'br'
+          ? '\n'
+          : el.localName === 'tab'
+            ? '\t'
+            : el.localName === 't'
+              ? (el.textContent ?? '')
+              : descendants(el, 't')
+                  .map((t) => t.textContent ?? '')
+                  .join(''),
+      style: children(el, 'rPr')[0],
+    }))
+    .filter((v) => v.text);
+  if (values.length && bullet) values[0].text = '  '.repeat(indent) + bullet + ' ' + values[0].text;
+  return values;
+}
+export function paragraphText(p: Element) {
+  return parts(p)
+    .map((v) => v.text)
+    .join('');
+}
+export function textRuns(paragraphs: Element[], color: (el: Element) => string | undefined) {
+  const runs: Run[] = [];
+  for (const [index, p] of paragraphs.entries()) {
+    if (index) runs.push({ text: '\n' });
+    for (const { text, style } of parts(p)) {
+      const run: Run = { text };
+      if (style) {
+        for (const [prop, key] of [
+          ['bold', 'b'],
+          ['italic', 'i'],
+        ] as const)
+          if (style.hasAttribute(key)) run[prop] = ['true', '1'].includes(style.getAttribute(key)!);
+        const fill = color(style);
+        if (fill) run.color = fill;
+        const sz = Number(style.getAttribute('sz')) / 75;
+        if (sz > 0) run.size = Math.max(8, Math.min(144, sz));
+      }
+      runs.push(run);
+    }
+  }
+  const styles = new Set(
+    runs.filter((r) => r.text.trim()).map((r) => [r.bold, r.italic, r.color, r.size].join('|')),
+  );
+  return styles.size > 1 && runs.length <= 2048 ? runs : undefined;
+}
+export function validateRuns(runs?: Run[]) {
+  if (runs === undefined) return;
+  if (
+    !Array.isArray(runs) ||
+    runs.length > 2048 ||
+    runs.some(
+      (r) =>
+        !r ||
+        typeof r.text !== 'string' ||
+        r.text.length > 32767 ||
+        [r.bold, r.italic].some((v) => v !== undefined && typeof v !== 'boolean') ||
+        (r.color !== undefined &&
+          (typeof r.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(r.color))) ||
+        (r.size !== undefined && (!Number.isFinite(r.size) || r.size < 8 || r.size > 144)),
+    )
+  )
+    throw Error('Invalid presentation text styles.');
+}
+export function currentRuns(o: { runs?: Run[]; text: string }) {
+  return o.runs?.map((r) => r.text).join('') === o.text ? o.runs : undefined;
+}

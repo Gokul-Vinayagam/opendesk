@@ -1,3 +1,4 @@
+import { validateRuns, type Run } from '../converter/richText';
 import {
   validateExtras,
   validateLook,
@@ -13,6 +14,7 @@ import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
 export interface Item extends Appearance {
+  runs?: Run[];
   animation?: {
     order?: number;
     easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
@@ -145,6 +147,7 @@ export function readDeck(text: string): Deck {
       throw new Error('Invalid slide.');
     validateSlide(s);
     for (const o of s.items) {
+      validateRuns(o?.runs);
       if (
         !o ||
         typeof o.id !== 'string' ||

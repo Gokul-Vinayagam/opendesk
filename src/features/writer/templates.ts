@@ -227,4 +227,20 @@ export const templates = [
     ],
     ['Follow-up', 'Operations will test an alert for the oldest pending message by Friday.'],
   ]),
+  brief('Weekly update', 'Reading room · Week 4', [
+    ['Progress', 'Opened two evening sessions and welcomed 46 new members.'],
+    ['Attention needed', 'The waiting list for the Saturday group now exceeds available seats.'],
+    [
+      'Next week',
+      'Anita will confirm a second room on Tuesday. Ravi will contact families by Thursday.',
+    ],
+  ]),
+  brief('Creative brief', 'A neighbourhood walking map', [
+    ['Audience', 'First-time visitors arriving by bus who have one hour to explore.'],
+    ['Deliverables', 'An accessible A4 map with six stops and a mobile edition with large labels.'],
+    [
+      'Acceptance test',
+      'Ask five visitors to find the library unaided. Revise any confusing turn before printing.',
+    ],
+  ]),
 ];

@@ -1,3 +1,4 @@
+import { currentRuns } from '../converter/richText';
 import { writeShow } from './pptxShow';
 import { isMedia, mediaExtension } from './media';
 import { series } from './dataObjects';
@@ -105,31 +106,42 @@ export async function pptxExport(input: Deck) {
         );
       else if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
       else if (o.kind === 'text' || o.text)
-        out.addText(o.text, {
-          ...box,
-          shape: o.shape
-            ? p.ShapeType[o.shape]
-            : o.kind === 'ellipse'
-              ? p.ShapeType.ellipse
-              : p.ShapeType.rect,
-          fontSize: o.fontSize * ratio * 0.75,
-          color: o.color.slice(1),
-          fill: o.transparent ? undefined : { color: o.fill.slice(1) },
-          bold: o.bold,
-          italic: o.italic,
-          shadow: o.shadow
-            ? { type: 'outer', opacity: 0.38, blur: 2, angle: 45, offset: 2, color: '172335' }
-            : undefined,
-          underline: o.underline ? { style: 'sng' } : undefined,
-          strike: o.strike ? 'sngStrike' : undefined,
-          charSpacing: o.tracking ? o.tracking * ratio * 0.75 : undefined,
-          lineSpacingMultiple: o.leading ? o.leading : undefined,
-          align: o.align,
-          margin: 0,
-          breakLine: false,
-          fontFace: o.face ?? 'Arial',
-          valign: o.vertical ?? 'top',
-        });
+        out.addText(
+          currentRuns(o)?.map((run) => ({
+            text: run.text,
+            options: {
+              color: (run.color ?? o.color).slice(1),
+              bold: run.bold ?? o.bold,
+              italic: run.italic ?? o.italic,
+              fontSize: (run.size ?? o.fontSize) * ratio * 0.75,
+            },
+          })) ?? o.text,
+          {
+            ...box,
+            shape: o.shape
+              ? p.ShapeType[o.shape]
+              : o.kind === 'ellipse'
+                ? p.ShapeType.ellipse
+                : p.ShapeType.rect,
+            fontSize: o.fontSize * ratio * 0.75,
+            color: o.color.slice(1),
+            fill: o.transparent ? undefined : { color: o.fill.slice(1) },
+            bold: o.bold,
+            italic: o.italic,
+            shadow: o.shadow
+              ? { type: 'outer', opacity: 0.38, blur: 2, angle: 45, offset: 2, color: '172335' }
+              : undefined,
+            underline: o.underline ? { style: 'sng' } : undefined,
+            strike: o.strike ? 'sngStrike' : undefined,
+            charSpacing: o.tracking ? o.tracking * ratio * 0.75 : undefined,
+            lineSpacingMultiple: o.leading ? o.leading : undefined,
+            align: o.align,
+            margin: 0,
+            breakLine: false,
+            fontFace: o.face ?? 'Arial',
+            valign: o.vertical ?? 'top',
+          },
+        );
       else
         out.addShape(
           o.shape

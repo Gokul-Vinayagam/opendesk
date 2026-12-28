@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { listCards, importFiles, type FileInfo } from '../../lib/storage';
 import { extract, readable } from './source';
-import { analyze, model, generate } from './analysis';
+import Glossary from './Glossary';
+import { rankText } from './rank';
+import { model, generate } from './analysis';
 import { languages, proof, translator, translate } from './language';
 import Extensions from './Extensions';
 export default function Assistant({
@@ -117,21 +119,20 @@ export default function Assistant({
                 <input maxLength={500} value={query} onChange={(e) => q(e.target.value)} />
               </label>
               <div className="actions">
-                {['Summarize', 'Find passages', 'Topics', 'Action items'].map((label, i) => (
-                  <button
-                    key={label}
-                    className={i === 0 ? 'main' : ''}
-                    disabled={busy || !text.trim() || (i === 1 && !query.trim())}
-                    onClick={() =>
-                      void run(async () => {
-                        const a = analyze(text, i === 1 ? query : '');
-                        output(i === 2 ? a.topics.join(' · ') : i === 3 ? a.actions : a.results);
-                      })
-                    }
-                  >
-                    {label}
-                  </button>
-                ))}
+                {['Summarize', 'Find passages', 'Topics', 'Action items', 'Prepare brief'].map(
+                  (label, i) => (
+                    <button
+                      key={label}
+                      className={i === 0 ? 'main' : ''}
+                      disabled={busy || !text.trim() || (i === 1 && !query.trim())}
+                      onClick={() =>
+                        void run(async (signal) => output(await rankText(text, query, i, signal)))
+                      }
+                    >
+                      {label}
+                    </button>
+                  ),
+                )}
                 <button disabled={busy || !text.trim()} onClick={() => output(proof(text))}>
                   Suggest English corrections
                 </button>
@@ -166,6 +167,7 @@ export default function Assistant({
                   </button>
                 )}
               </div>
+              <Glossary text={text} busy={busy} output={output} />
               {translator && (
                 <details>
                   <summary>Translate on device</summary>

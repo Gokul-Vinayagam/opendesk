@@ -1,3 +1,4 @@
+import Repair from './Repair';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { detectRows, literal } from './table';
@@ -86,6 +87,15 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
         <button onClick={detect}>Detect columns</button>
         {value !== '' && (
           <>
+            {!excessive && (
+              <Repair
+                rows={rows}
+                apply={(v) => {
+                  set(v);
+                  saved('');
+                }}
+              />
+            )}
             <label>
               Review table · use tabs between cells
               <textarea

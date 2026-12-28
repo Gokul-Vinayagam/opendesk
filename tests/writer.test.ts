@@ -68,7 +68,7 @@ describe('Writer native documents and exports', () => {
       { start: 700, end: 1000 },
       { start: 1000, end: 1800 },
     ]);
-    expect(() => pageSlices(60000, 800, [], [])).toThrow('50 pages');
+    expect(() => pageSlices(121000, 800, [], [])).toThrow('150 pages');
   });
   it('exports valid DOCX sections, formatting, tables, headers and footnotes', async () => {
     const doc: WriterDocument = {

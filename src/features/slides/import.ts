@@ -51,6 +51,10 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
           width: w + x > 1280 && w + x < 1280.01 ? 1280 - x : w,
           height: h + y > 720 && h + y < 720.01 ? 720 - y : h,
           text: o.text ?? '',
+          runs: o.runs?.map((run) => ({
+            ...run,
+            size: run.size ? Math.max(8, Math.min(144, run.size * scale)) : undefined,
+          })),
           src: o.src ?? '',
           ...(o.poster ? { poster: o.poster } : {}),
           fill: o.fill && o.fill !== 'transparent' ? o.fill : (p.background ?? '#ffffff'),

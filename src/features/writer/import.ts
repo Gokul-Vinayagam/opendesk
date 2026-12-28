@@ -1,7 +1,7 @@
 import { generateJSON } from '@tiptap/core';
 import { writerExtensions } from './extensions';
 import { safeHtml } from './sanitize';
-import { docxSetup } from './docxSetup';
+import { docxSetup, runningText } from './docxSetup';
 import { type PageSetup, paragraph, type WriterNode } from './model';
 export async function importWriter(
   file: File,
@@ -15,42 +15,50 @@ export async function importWriter(
   if (/\.docx$/i.test(file.name)) {
     const data = await file.arrayBuffer();
     signal.throwIfAborted();
-    const result = await new Promise<{ source?: string; html: string; warnings: string[] }>(
-      (resolve, reject) => {
-        const worker = new Worker(new URL('./import.worker.ts', import.meta.url), {
-          type: 'module',
-        });
-        const cleanup = () => {
-          worker.terminate();
-          signal.removeEventListener('abort', cancel);
-        };
-        const cancel = () => {
-          cleanup();
-          reject(new DOMException('Cancelled', 'AbortError'));
-        };
-        signal.addEventListener('abort', cancel, { once: true });
-        worker.onmessage = ({
-          data,
-        }: MessageEvent<{ html: string; warnings: string[]; error?: string }>) => {
-          cleanup();
-          if (data.error) reject(new Error(data.error));
-          else resolve(data);
-        };
-        worker.onerror = () => {
-          cleanup();
-          reject(
-            new Error('This DOCX could not be opened. It may be damaged, encrypted or too large.'),
-          );
-        };
-        signal.throwIfAborted();
-        worker.postMessage(data, [data]);
-      },
-    );
+    const result = await new Promise<{
+      source?: string;
+      header?: string;
+      footer?: string;
+      html: string;
+      warnings: string[];
+    }>((resolve, reject) => {
+      const worker = new Worker(new URL('./import.worker.ts', import.meta.url), {
+        type: 'module',
+      });
+      const cleanup = () => {
+        worker.terminate();
+        signal.removeEventListener('abort', cancel);
+      };
+      const cancel = () => {
+        cleanup();
+        reject(new DOMException('Cancelled', 'AbortError'));
+      };
+      signal.addEventListener('abort', cancel, { once: true });
+      worker.onmessage = ({
+        data,
+      }: MessageEvent<{ html: string; warnings: string[]; error?: string }>) => {
+        cleanup();
+        if (data.error) reject(new Error(data.error));
+        else resolve(data);
+      };
+      worker.onerror = () => {
+        cleanup();
+        reject(
+          new Error('This DOCX could not be opened. It may be damaged, encrypted or too large.'),
+        );
+      };
+      signal.throwIfAborted();
+      worker.postMessage(data, [data]);
+    });
     html = result.html;
     warnings = result.warnings;
     if (result.source)
       try {
         setup = docxSetup(result.source);
+        if (setup) {
+          setup.header = runningText(result.header);
+          setup.footer = runningText(result.footer);
+        }
         if (setup)
           warnings.push(
             'Review paper size, margins and page numbering. Supported single-section settings were applied.',

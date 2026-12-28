@@ -113,7 +113,12 @@ export function fromJson(value: unknown): XLSX.WorkBook {
     'Nested JSON values cannot be represented as spreadsheet cells. Use JSON → XML instead.',
   );
 }
-export function readBook(data: ArrayBuffer, format: Format, cellStyles = false) {
+export function readBook(
+  data: ArrayBuffer,
+  format: Format,
+  cellStyles = false,
+  prepare?: (book: XLSX.WorkBook) => void,
+) {
   if (format === 'json')
     return fromJson(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data)) as unknown);
   if (format === 'xlsx' || format === 'ods') {
@@ -141,6 +146,7 @@ export function readBook(data: ArrayBuffer, format: Format, cellStyles = false) 
     raw: typeof input === 'string',
     FS: format === 'tsv' ? '\t' : undefined,
   });
+  prepare?.(book);
   inspectBook(book);
   return book;
 }

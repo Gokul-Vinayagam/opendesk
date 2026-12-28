@@ -67,7 +67,15 @@ export default function PrintPreview({
       <div className="writer-print-pages" data-spread={spread}>
         {urls.map(
           (src, i) =>
-            chosen.includes(i + 1) && <img key={src} src={src} alt={'Print page ' + (i + 1)} />,
+            chosen.includes(i + 1) && (
+              <img
+                loading="lazy"
+                decoding="async"
+                key={src}
+                src={src}
+                alt={'Print page ' + (i + 1)}
+              />
+            ),
         )}
       </div>
     </WriterDialog>

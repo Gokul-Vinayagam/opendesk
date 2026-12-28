@@ -1,9 +1,10 @@
 import { useRef, useEffect, useState } from 'react';
-import type { Revision } from './notes';
-export default function Peer({
+export default function Peer<Revision extends { id: string }>({
+  kind = 'notes',
   data,
   receive,
 }: {
+  kind?: 'draft' | 'notes';
   data: Revision[];
   receive: (r: Revision) => void;
 }) {
@@ -49,7 +50,16 @@ export default function Peer({
       for (const r of data) {
         if (dc.bufferedAmount > 100000) return;
         if (!sent.current.has(r.id)) {
-          dc.send(JSON.stringify(r));
+          const payload = JSON.stringify(r);
+          if (kind === 'draft') {
+            for (let i = 0; i < payload.length; i += 12000)
+              dc.send(
+                JSON.stringify({
+                  chunk: payload.slice(i, i + 12000),
+                  end: i + 12000 >= payload.length,
+                }),
+              );
+          } else dc.send(payload);
           sent.current.add(r.id);
         }
       }
@@ -59,7 +69,7 @@ export default function Peer({
     return () => {
       dc.onbufferedamountlow = null;
     };
-  }, [data, open]);
+  }, [data, open, kind]);
   async function pair(offer: boolean) {
     say('Preparing connection…');
     try {
@@ -84,7 +94,7 @@ export default function Peer({
       pc.current = peer;
       expire(peer, 120000);
       const attach = (dc: RTCDataChannel) => {
-        if (dc.label !== 'notes' || channel.current) {
+        if (dc.label !== kind || channel.current) {
           dc.close();
           return;
         }
@@ -103,12 +113,27 @@ export default function Peer({
         dc.onclose = () => {
           if (pc.current === peer) reset();
         };
+        let buffer = '';
         dc.onmessage = (e) => {
           if (pc.current !== peer) return;
           try {
             if (typeof e.data !== 'string' || e.data.length > 30000) throw Error();
-            const r = JSON.parse(e.data) as Revision;
-            receive(r);
+            if (kind === 'draft') {
+              const { chunk, end } = JSON.parse(e.data) as { chunk: string; end: boolean };
+              if (
+                typeof chunk !== 'string' ||
+                typeof end !== 'boolean' ||
+                chunk.length > 12000 ||
+                buffer.length + chunk.length > 1000000
+              )
+                throw Error();
+              buffer += chunk;
+              if (end) {
+                const value = JSON.parse(buffer) as Revision;
+                buffer = '';
+                receive(value);
+              }
+            } else receive(JSON.parse(e.data) as Revision);
           } catch {
             reset();
             say('Invalid message. Disconnected.');
@@ -121,7 +146,7 @@ export default function Peer({
           say('Connection failed. Try the same local network.');
         }
       };
-      if (offer) attach(peer.createDataChannel('notes'));
+      if (offer) attach(peer.createDataChannel(kind));
       else {
         peer.ondatachannel = (e) => attach(e.channel);
         await peer.setRemoteDescription(remote!);

@@ -1,0 +1,117 @@
+import { rangeOf, type Value } from './model';
+export const metrics = [
+  'sum',
+  'count',
+  'average',
+  'min',
+  'max',
+  'median',
+  'lower quartile',
+  'upper quartile',
+  '90th percentile',
+  'range',
+  'product',
+  'distinct',
+  'stdev',
+  'variance',
+] as const;
+export interface PivotSpec {
+  source: string;
+  range: string;
+  row: number;
+  value: number;
+  column?: number;
+  top?: number;
+  groupBy?: 'value' | 'year' | 'quarter' | 'month';
+  metric: (typeof metrics)[number];
+  totals: boolean;
+  filtered: boolean;
+  order: 'source' | 'label' | 'descending';
+  share: 'value' | 'row' | 'column' | 'total';
+}
+export function checkSpec(spec: PivotSpec) {
+  const { s, e } = rangeOf(spec.range);
+  if (s.r === e.r) throw new Error('Select a header row and at least one data row.');
+  for (const k of [spec.row, spec.value, ...(spec.column === undefined ? [] : [spec.column])])
+    if (!Number.isInteger(k) || k < s.c || k > e.c)
+      throw new Error('Pivot columns must belong to the selected range.');
+  if (
+    (spec.top !== undefined && (!Number.isInteger(spec.top) || spec.top < 1 || spec.top > 50000)) ||
+    (spec.groupBy !== undefined && !['value', 'year', 'quarter', 'month'].includes(spec.groupBy)) ||
+    !metrics.includes(spec.metric) ||
+    typeof spec.source !== 'string' ||
+    typeof spec.totals !== 'boolean' ||
+    typeof spec.filtered !== 'boolean' ||
+    !['source', 'label', 'descending'].includes(spec.order) ||
+    !['value', 'row', 'column', 'total'].includes(spec.share)
+  )
+    throw new Error('Invalid pivot settings.');
+  if (spec.share !== 'value' && !['sum', 'count'].includes(spec.metric))
+    throw new Error('Percentage views require sum or count.');
+}
+export type Bucket = Value[];
+export function aggregate(values: Bucket, metric: PivotSpec['metric']): number | undefined {
+  if (metric === 'count') return values.length;
+  if (metric === 'distinct') return new Set(values.filter((v) => v !== '')).size;
+  const nums = values.filter((v): v is number => typeof v === 'number');
+  if (!nums.length) return;
+  const sum = nums.reduce((a, b) => a + b, 0);
+  const mean = sum / nums.length;
+  switch (metric) {
+    case 'sum':
+      return sum;
+    case 'average':
+      return mean;
+    case 'min':
+      return Math.min(...nums);
+    case 'max':
+      return Math.max(...nums);
+    case 'product': {
+      const p = nums.reduce((a, b) => a * b, 1);
+      return Number.isFinite(p) ? p : undefined;
+    }
+    case 'range':
+      return Math.max(...nums) - Math.min(...nums);
+    case 'lower quartile':
+    case 'upper quartile':
+    case '90th percentile': {
+      nums.sort((a, b) => a - b);
+      const p =
+        (nums.length - 1) *
+        (metric === 'lower quartile' ? 0.25 : metric === 'upper quartile' ? 0.75 : 0.9);
+      const i = Math.floor(p);
+      return nums[i] + (nums[Math.ceil(p)] - nums[i]) * (p - i);
+    }
+    case 'median': {
+      nums.sort((a, b) => a - b);
+      const n = Math.floor(nums.length / 2);
+      return nums.length % 2 ? nums[n] : nums[n - 1] / 2 + nums[n] / 2;
+    }
+    case 'variance':
+    case 'stdev': {
+      if (nums.length < 2) return;
+      const variance = nums.reduce((v, x) => v + (x - mean) ** 2, 0) / (nums.length - 1);
+      return metric === 'variance' ? variance : Math.sqrt(variance);
+    }
+  }
+}
+
+export function groupKey(value: Value, period: PivotSpec['groupBy']) {
+  if (!period || period === 'value' || value === '') return value;
+  const date =
+    typeof value === 'number'
+      ? new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000)
+      : new Date(String(value) + 'T00:00:00Z');
+  if (
+    !Number.isFinite(date.getTime()) ||
+    date.getUTCFullYear() < 1900 ||
+    date.getUTCFullYear() > 9999 ||
+    (typeof value === 'string' && date.toISOString().slice(0, 10) !== value)
+  )
+    throw Error('Use ISO dates (YYYY-MM-DD) or Excel date serials for period groups.');
+  return period === 'year'
+    ? String(date.getUTCFullYear())
+    : period === 'month'
+      ? date.toISOString().slice(0, 7)
+      : date.getUTCFullYear() + ' Q' + (1 + Math.floor(date.getUTCMonth() / 3));
+}

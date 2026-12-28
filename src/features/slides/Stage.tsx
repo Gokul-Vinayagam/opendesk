@@ -1,3 +1,4 @@
+import { currentRuns } from '../converter/richText';
 import { Artwork, TextBuild } from './desk/Artwork';
 import { useRef, useState } from 'react';
 import Entrance from './Entrance';
@@ -82,7 +83,7 @@ export default function Stage({
               maxLength={32767}
               style={{ ...style, background: o.transparent ? 'transparent' : o.fill }}
               value={o.text}
-              onChange={(e) => update(o.id, { text: e.target.value })}
+              onChange={(e) => update(o.id, { text: e.target.value, runs: undefined })}
               onBlur={() => type('')}
               onKeyDown={(e) => {
                 if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
@@ -189,7 +190,20 @@ export default function Stage({
               ) : o.kind === 'image' ? (
                 <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
               ) : (
-                o.text
+                (currentRuns(o)?.map((run, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      color: run.color,
+                      fontWeight: run.bold === undefined ? undefined : run.bold ? 700 : 400,
+                      fontStyle:
+                        run.italic === undefined ? undefined : run.italic ? 'italic' : 'normal',
+                      fontSize: run.size ? run.size / 12.8 + 'cqw' : undefined,
+                    }}
+                  >
+                    {run.text}
+                  </span>
+                )) ?? o.text)
               )}
             </Entrance>
           </Frame>

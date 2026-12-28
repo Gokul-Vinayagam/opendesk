@@ -9,98 +9,8 @@ import {
   type Value,
 } from './model';
 
-export const metrics = [
-  'sum',
-  'count',
-  'average',
-  'min',
-  'max',
-  'median',
-  'lower quartile',
-  'upper quartile',
-  '90th percentile',
-  'range',
-  'product',
-  'distinct',
-  'stdev',
-  'variance',
-] as const;
-export interface PivotSpec {
-  source: string;
-  range: string;
-  row: number;
-  value: number;
-  column?: number;
-  metric: (typeof metrics)[number];
-  totals: boolean;
-  filtered: boolean;
-  order: 'source' | 'label' | 'descending';
-  share: 'value' | 'row' | 'column' | 'total';
-}
-export function checkSpec(spec: PivotSpec) {
-  const { s, e } = rangeOf(spec.range);
-  if (s.r === e.r) throw new Error('Select a header row and at least one data row.');
-  for (const k of [spec.row, spec.value, ...(spec.column === undefined ? [] : [spec.column])])
-    if (!Number.isInteger(k) || k < s.c || k > e.c)
-      throw new Error('Pivot columns must belong to the selected range.');
-  if (
-    !metrics.includes(spec.metric) ||
-    typeof spec.source !== 'string' ||
-    typeof spec.totals !== 'boolean' ||
-    typeof spec.filtered !== 'boolean' ||
-    !['source', 'label', 'descending'].includes(spec.order) ||
-    !['value', 'row', 'column', 'total'].includes(spec.share)
-  )
-    throw new Error('Invalid pivot settings.');
-  if (spec.share !== 'value' && !['sum', 'count'].includes(spec.metric))
-    throw new Error('Percentage views require sum or count.');
-}
-type Bucket = Value[];
-function aggregate(values: Bucket, metric: PivotSpec['metric']): number | undefined {
-  if (metric === 'count') return values.length;
-  if (metric === 'distinct') return new Set(values.filter((v) => v !== '')).size;
-  const nums = values.filter((v): v is number => typeof v === 'number');
-  if (!nums.length) return;
-  const sum = nums.reduce((a, b) => a + b, 0);
-  const mean = sum / nums.length;
-  switch (metric) {
-    case 'sum':
-      return sum;
-    case 'average':
-      return mean;
-    case 'min':
-      return Math.min(...nums);
-    case 'max':
-      return Math.max(...nums);
-    case 'product': {
-      const p = nums.reduce((a, b) => a * b, 1);
-      return Number.isFinite(p) ? p : undefined;
-    }
-    case 'range':
-      return Math.max(...nums) - Math.min(...nums);
-    case 'lower quartile':
-    case 'upper quartile':
-    case '90th percentile': {
-      nums.sort((a, b) => a - b);
-      const p =
-        (nums.length - 1) *
-        (metric === 'lower quartile' ? 0.25 : metric === 'upper quartile' ? 0.75 : 0.9);
-      const i = Math.floor(p);
-      return nums[i] + (nums[Math.ceil(p)] - nums[i]) * (p - i);
-    }
-    case 'median': {
-      nums.sort((a, b) => a - b);
-      const n = Math.floor(nums.length / 2);
-      return nums.length % 2 ? nums[n] : nums[n - 1] / 2 + nums[n] / 2;
-    }
-    case 'variance':
-    case 'stdev': {
-      if (nums.length < 2) return;
-      const variance = nums.reduce((v, x) => v + (x - mean) ** 2, 0) / (nums.length - 1);
-      return metric === 'variance' ? variance : Math.sqrt(variance);
-    }
-  }
-}
+export { metrics, checkSpec, type PivotSpec } from './pivotMetrics';
+import { checkSpec, aggregate, groupKey, type PivotSpec, type Bucket } from './pivotMetrics';
 // Literal labels stay text, including source values that look like formulas or numbers.
 function literal(value: Value) {
   const text = String(value);
@@ -129,7 +39,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   const totalColumn = spec.totals && split;
   for (let r = s.r + 1; r <= e.r; r++) {
     const read = (c: number) => data[address(r, c)] ?? '';
-    const key = read(spec.row),
+    const key = groupKey(read(spec.row), spec.groupBy),
       column = split ? read(spec.column!) : spec.metric,
       v = read(spec.value);
     if (key === '' && v === '' && (!split || column === '')) continue;
@@ -184,7 +94,20 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     grouped.sort((a, b) =>
       String(a.label).localeCompare(String(b.label), undefined, { numeric: true }),
     );
-  if (spec.order === 'descending') grouped.sort((a, b) => (b.n ?? -Infinity) - (a.n ?? -Infinity));
+  if (spec.order === 'descending' || spec.top)
+    grouped.sort((a, b) => (b.n ?? -Infinity) - (a.n ?? -Infinity));
+  if (spec.top && spec.top < grouped.length) {
+    const other: Group = { all: [], by: new Map() };
+    for (const { row } of grouped.splice(spec.top)) {
+      for (const n of row.all) other.all.push(n);
+      for (const [label, bucket] of row.by) for (const n of bucket) add(other.by, label, n);
+    }
+    grouped.push({
+      label: 'Other groups (' + (rows.size - spec.top) + ')',
+      row: other,
+      n: value(other.all),
+    });
+  }
   write(0, 0, literal(data[address(s.r, spec.row)] || 'Group'));
   columns.forEach(({ label }, i) => write(0, i + 1, literal(label)));
   if (totalColumn) write(0, columns.length + 1, 'Grand total');

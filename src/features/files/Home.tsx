@@ -152,9 +152,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
               <kbd aria-hidden>{navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
             )}
           </label>
-          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
-            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
-              <option key={k}>{k}</option>
+          <select aria-label={t('Sort files')} value={order} onChange={(e) => sort(e.target.value)}>
+            {(['Recent', 'Oldest', 'Name', 'Largest'] as const).map((k) => (
+              <option key={k} value={k}>
+                {t(k)}
+              </option>
             ))}
           </select>
         </div>
@@ -164,10 +166,10 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
         {filtered.length ? (
           <>
             <div className="table-header">
-              <span>NAME</span>
-              <span>UPDATED</span>
-              <span>SIZE</span>
-              <span>ACTIONS</span>
+              <span>{t('NAME')}</span>
+              <span>{t('UPDATED')}</span>
+              <span>{t('SIZE')}</span>
+              <span>{t('ACTIONS')}</span>
             </div>
             {filtered.map((file) => (
               <FileCard
@@ -186,16 +188,16 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
             </div>
             <h3>
               {query
-                ? 'No matching files'
+                ? t('No matching files')
                 : starredOnly
-                  ? 'Nothing starred yet'
-                  : 'Your workspace is ready'}
+                  ? t('Nothing starred yet')
+                  : t('Your workspace is ready')}
             </h3>
             <p>
               {query
-                ? 'Try another search term.'
+                ? t('Try another search term.')
                 : starredOnly
-                  ? 'Star a file from All files to see it here.'
+                  ? t('Star a file from All files to see it here.')
                   : 'Drop files here or choose an app above to get started.'}
             </p>
             {!starredOnly && !query && (
@@ -220,7 +222,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
       />
       {busy && (
         <div className="processing" role="status">
-          Saving files locally…
+          {t('Saving files locally…')}
         </div>
       )}
       {dragging && <DropZone />}
@@ -233,7 +235,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
       )}
       {deleted && (
         <div className="undo-toast" role="status">
-          Deleted “{deleted.name}” <button onClick={() => void undo()}>Undo</button>
+          {t('Deleted')} “{deleted.name}” <button onClick={() => void undo()}>{t('Undo')}</button>
         </div>
       )}
     </div>

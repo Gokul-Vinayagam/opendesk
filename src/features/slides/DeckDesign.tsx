@@ -1,3 +1,4 @@
+import BuildSequence from './BuildSequence';
 import { useState } from 'react';
 import { arrangeSlide } from './AutoGrid';
 import { themes, applyTheme } from './templates';
@@ -59,6 +60,7 @@ export default function DeckDesign({
             </select>
           </label>
         )}
+        <BuildSequence slide={s} change={change} />
         <button className="deck-master-btn" onClick={() => setOpen(true)}>
           Edit presentation master
         </button>
