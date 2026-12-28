@@ -1,10 +1,14 @@
+import PartSelector from './PartSelector';
+import PictureSwap from './PictureSwap';
+import type { Parts } from './preserve';
+import CopyHelp from './CopyHelp';
+import BatchEdit from './BatchEdit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Undo2, X } from 'lucide-react';
+import { Download, Undo2, X } from 'lucide-react';
 import { downloadFile, importFiles, type StoredFile } from '../../lib/storage';
 import { textRuns, writeCopy, type Changes, type Source } from './preserve';
 import WriterGuard from '../writer/WriterGuard';
 import './preserve.css';
-
 export default function PowerPointText({
   source,
   close,
@@ -26,20 +30,20 @@ export default function PowerPointText({
     [changes, setChanges] = useState<Changes>(new Map()),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [saved, setSaved] = useState<StoredFile>();
-  const [dirty, setDirty] = useState(false);
+    [saved, setSaved] = useState<StoredFile>(),
+    [dirty, setDirty] = useState(false);
   const { runs, warning } = useMemo(() => {
     try {
       return { runs: textRuns(source, slide), warning: '' };
     } catch (e) {
       return {
         runs: [],
-        warning:
-          e instanceof Error ? e.message : 'Unreadable section. It will be copied unchanged.',
+        warning: e instanceof Error ? e.message : 'Unreadable section.',
       };
     }
   }, [source, slide]);
   const [batch, setBatch] = useState(0);
+  const [images, setImages] = useState<Parts>({});
   const current = changes.get(slide);
   useEffect(() => {
     const modal = dialog.current!;
@@ -61,7 +65,7 @@ export default function PowerPointText({
     if (edits.size) next.set(slide, edits);
     else next.delete(slide);
     setChanges(next);
-    setDirty(next.size > 0);
+    setDirty(next.size > 0 || !!Object.keys(images).length);
     setSaved(undefined);
     setError('');
   }
@@ -72,7 +76,11 @@ export default function PowerPointText({
     setBusy(true);
     setError('');
     try {
-      const file = await writeCopy(source, changes, c.signal);
+      const file = await writeCopy(
+        { ...source, entries: { ...source.entries, ...images } },
+        changes,
+        c.signal,
+      );
       c.signal.throwIfAborted();
       const [copy] = await importFiles([file]);
       setSaved(copy);
@@ -126,45 +134,34 @@ export default function PowerPointText({
           <X size={18} />
         </button>
       </header>
-      <nav aria-label={unit + ' navigation'}>
-        <button
-          title={'Previous ' + unit}
-          aria-label={'Previous ' + unit}
-          disabled={!slide}
-          onClick={() => select(slide - 1)}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <select
-          aria-label={'Choose ' + unit}
-          value={slide}
-          onChange={(e) => select(Number(e.target.value))}
-        >
-          {source.paths.map((path, i) => (
-            <option key={path} value={i}>
-              {source.labels?.[i] ?? 'Slide ' + (i + 1) + ' of ' + source.paths.length}
-              {changes.has(i) ? ' •' : ''}
-            </option>
-          ))}
-        </select>
-        <button
-          title={'Next ' + unit}
-          aria-label={'Next ' + unit}
-          disabled={slide + 1 === source.paths.length}
-          onClick={() => select(slide + 1)}
-        >
-          <ChevronRight size={18} />
-        </button>
-        {fullEditor && (
-          <button className="secondary-button" disabled={busy || dirty} onClick={fullEditor}>
-            Open original in {excel ? 'Sheets' : 'Writer'}
-          </button>
-        )}
-        <span>
-          {changes.size} {unit}
-          {changes.size === 1 ? '' : 's'} edited
-        </span>
-      </nav>
+      <PartSelector {...{ source, slide, select, unit, changes, busy, dirty, fullEditor, excel }} />
+      <PictureSwap
+        source={source}
+        images={images}
+        busy={busy}
+        onChange={(next) => {
+          setImages(next);
+          setDirty(!!changes.size || !!Object.keys(next).length);
+          setSaved(undefined);
+          setError('');
+        }}
+      />
+      <BatchEdit
+        source={source}
+        changes={changes}
+        busy={busy}
+        slide={slide}
+        jump={(i, offset) => {
+          select(i);
+          setBatch(offset);
+        }}
+        apply={(next) => {
+          setChanges(next);
+          setDirty(next.size > 0 || !!Object.keys(images).length);
+          setSaved(undefined);
+          setError('');
+        }}
+      />
       {busy && (
         <div role="status">
           Checking copy… <progress aria-label="Checking copy" />{' '}
@@ -182,24 +179,7 @@ export default function PowerPointText({
         </div>
       )}
       <section key={slide + '-' + batch}>
-        <p>
-          {excel ? (
-            'Edit ordinary text or raw numbers, including date serials. Formulas, rich text and charts are kept. Recalculate formulas in Excel before using results.'
-          ) : word ? (
-            'Edit one text style at a time. Tables, pictures and layout stay in the copy. Longer text may change pagination. Fields and protected controls are excluded.'
-          ) : (
-            <>
-              Edit text in its original formatting runs. Each box keeps its own style. Longer text
-              may wrap or overflow in PowerPoint. Graphics, effects and other objects stay in the
-              file and are not previewed here.
-            </>
-          )}
-        </p>
-        {runs.length === 0 && (
-          <p>
-            {warning || 'No editable entries in this ' + unit + '. It will be copied unchanged.'}
-          </p>
-        )}
+        <CopyHelp {...{ excel, word, warning, unit, empty: !runs.length }} />
         {runs.slice(batch, batch + 80).map((run, i) => (
           <div key={run.index}>
             <label>

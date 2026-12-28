@@ -56,7 +56,13 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
     const { find, text } = change;
     if (!find || !text || ![find, text].every((v) => /^[ -~]+$/.test(v))) refuse();
     const fonts = res.lookup(name('Font'), PDFDict);
-    const candidates: { index: number; line: number; font: StandardFonts }[] = [];
+    const candidates: {
+      index: number;
+      line: number;
+      font: StandardFonts;
+      before: string;
+      after: string;
+    }[] = [];
     source.forEach((stream, index) => {
       let inside = false,
         fontKey = '';
@@ -83,7 +89,20 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
         if (inside && match) {
           const string =
             match[2] ?? match[1].replace(/../g, (hex) => String.fromCharCode(parseInt(hex, 16)));
-          if (string !== find) continue;
+          if (change.partial ? !string.includes(find) : string !== find) continue;
+          if (
+            !/^[ -~]+$/.test(string) ||
+            string.length > 32767 ||
+            text.length > 32767 ||
+            candidates.length >= 1000
+          )
+            refuse();
+          const count = string.split(find).length - 1;
+          if (
+            (!change.all && count !== 1) ||
+            string.length + count * (text.length - find.length) > 32767
+          )
+            refuse();
           const dict = fonts.lookup(name(fontKey), PDFDict);
           const base = dict.lookup(name('BaseFont'), PDFName).decodeText() as StandardFonts;
           if (
@@ -93,20 +112,33 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
             !Object.values(StandardFonts).includes(base)
           )
             refuse();
-          candidates.push({ index, line, font: base });
+          candidates.push({
+            index,
+            line,
+            font: base,
+            before: string,
+            after: string.split(find).join(text),
+          });
           continue;
         }
         if (/[()<>]|\b(?:BT|ET|Tf|Tj|TJ)\b/.test(op)) refuse();
       }
       if (inside) refuse();
     });
-    if (candidates.length !== 1) refuse();
-    const { index, line, font } = candidates[0];
-    const face = await doc.embedFont(font);
-    if (face.widthOfTextAtSize(text, 12) > face.widthOfTextAtSize(find, 12)) refuse();
-    const lines = source[index].split(/\r?\n/);
-    lines[line] = face.encodeText(text).toString() + ' Tj';
-    refs[index] = doc.context.register(doc.context.flateStream(lines.join('\n')));
+
+    if (!candidates.length || (!change.all && candidates.length !== 1)) refuse();
+    const edits = new Map<number, string[]>();
+    const faces = new Map<StandardFonts, Awaited<ReturnType<typeof doc.embedFont>>>();
+    for (const { index, line, font, before, after } of candidates) {
+      const face = faces.get(font) ?? (await doc.embedFont(font));
+      faces.set(font, face);
+      if (face.widthOfTextAtSize(after, 12) > face.widthOfTextAtSize(before, 12)) refuse();
+      const lines = edits.get(index) ?? source[index].split(/\r?\n/);
+      lines[line] = face.encodeText(after).toString() + ' Tj';
+      edits.set(index, lines);
+    }
+    for (const [index, lines] of edits)
+      refs[index] = doc.context.register(doc.context.flateStream(lines.join('\n')));
     page.node.set(name('Contents'), doc.context.obj(refs));
   }
   return (await doc.save({ updateFieldAppearances: false })).slice().buffer as ArrayBuffer;

@@ -19,6 +19,8 @@ export async function loadOffice(file: File, signal: AbortSignal) {
     () => {},
   );
   signal.throwIfAborted();
+  if (/\.pptx$/i.test(file.name))
+    return (await import('../slides/preserve')).powerpointSource(entries, file.name);
   return officeSource(entries, file.name);
 }
 

@@ -11,7 +11,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { downloadFile, type StoredFile } from '../lib/storage';
+import { getFile, downloadFile, type FileInfo } from '../lib/storage';
 import { dateLabel, editable, fileSize } from '../lib/fileFormat';
 
 export default function FileCard({
@@ -20,7 +20,7 @@ export default function FileCard({
   onStar,
   onDelete,
 }: {
-  file: StoredFile;
+  file: FileInfo;
   onOpen: () => void;
   onStar: () => void;
   onDelete: () => void;
@@ -97,7 +97,10 @@ export default function FileCard({
         </button>
         <button
           className="icon-button"
-          onClick={() => downloadFile(file)}
+          onClick={async () => {
+            const stored = await getFile(file.id);
+            if (stored) downloadFile(stored);
+          }}
           aria-label={`Download ${file.name}`}
           title="Download"
         >

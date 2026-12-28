@@ -15,6 +15,7 @@ export const mime = 'application/x-opendesk-slides+json';
 export interface Item extends Appearance {
   animation?: {
     order?: number;
+    easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
     effect: Exclude<Transition, 'none'> | 'slide';
     trigger: 'click' | 'auto' | 'with' | 'after';
     delay: number;
@@ -184,6 +185,10 @@ export function readDeck(text: string): Deck {
           transitions.some((t) => t !== 'none' && t === o.animation?.effect)
         ) ||
           !['click', 'auto', 'with', 'after'].includes(o.animation.trigger) ||
+          (o.animation.easing !== undefined &&
+            !['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'].includes(
+              o.animation.easing,
+            )) ||
           !Number.isFinite(o.animation.delay) ||
           !Number.isFinite(o.animation.duration) ||
           o.animation.delay < 0 ||

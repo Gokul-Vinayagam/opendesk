@@ -10,6 +10,7 @@ const SheetsStudio = lazy(() => import('../features/sheets/SheetsStudio'));
 const ConverterStudio = lazy(() => import('../features/converter/ConverterStudio'));
 const WriterStudio = lazy(() => import('../features/writer/WriterStudio'));
 const OcrStudio = lazy(() => import('../features/ocr/OcrStudio'));
+const Workbench = lazy(() => import('../features/workbench/Workbench'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
 const Settings = lazy(() => import('../features/settings/Settings'));
@@ -36,7 +37,7 @@ export default function App() {
           }
         >
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={params.has('tools') ? <Workbench /> : <Home />} />
             <Route path="/starred" element={<Home starredOnly />} />
             <Route path="/slides" element={<SlidesStudio />} />
             <Route path="/sheets" element={<SheetsStudio />} />

@@ -379,3 +379,69 @@
     justify-content: center;
   }
 }
+.desk-utilities {
+  --muted: var(--quiet-text);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-utilities select {
+  margin-left: auto;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  color: var(--ink);
+}
+
+@media (max-width: 767px) {
+  .home .library-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .app-shell .home .library-controls :is(.desk-utilities, .section-heading) {
+    display: contents;
+  }
+  .home .library-controls .desk-utilities span {
+    display: none;
+  }
+  .home .library-controls .section-heading > div {
+    grid-area: 1/1;
+  }
+  .home .library-controls .desk-utilities a {
+    grid-area: 1/2;
+    display: inline-flex;
+    align-items: center;
+  }
+  .home .library-controls .search-box {
+    grid-area: 2/1;
+    min-width: 0;
+  }
+  .home .library-controls .search-box input {
+    min-width: 0;
+    width: 100%;
+  }
+  .home .library-controls .desk-utilities select {
+    grid-area: 2/2;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+  }
+  .app-shell .home .suite-grid {
+    margin: 14px 0;
+  }
+  .app-shell .home .suite-grid a {
+    padding: 10px 2px;
+  }
+  .app-shell .home .welcome-head {
+    gap: 12px;
+  }
+}

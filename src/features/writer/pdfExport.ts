@@ -1,7 +1,7 @@
 import html2canvas from 'html2canvas';
 import { dimensions, type WriterDocument } from './model';
 import { paperDesign, surface } from './desk/layout';
-import { pageSlices, positionedText } from './pagination';
+import { pageSlices, positionedText, printGroups } from './pagination';
 import type { OcrLine } from '../ocr/types';
 import { abortable } from '../ocr/cancel';
 export interface PrintPages {
@@ -66,6 +66,7 @@ export async function renderDocument(
       height - top - bottom,
       [...ends, ...lines.map((l) => l.box.y1)],
       forced,
+      printGroups(host, lines),
     );
     let bytes = 0;
     for (const [index, slice] of slices.entries()) {

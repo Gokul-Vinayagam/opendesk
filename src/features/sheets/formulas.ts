@@ -1,3 +1,4 @@
+import { modern } from './modern';
 import Parser from 'fast-formula-parser';
 import * as formulas from '@formulajs/formulajs';
 import {
@@ -30,6 +31,11 @@ function collect(value: unknown, prefix = '') {
       if (/^[A-Z][A-Z0-9_]*$/.test(key)) collect(item, prefix ? prefix + '.' + key : key);
 }
 collect(formulas);
+for (const [key, execute] of Object.entries(modern))
+  added[key] = (...args) =>
+    execute(
+      ...args.map((arg) => (arg && typeof arg === 'object' && 'value' in arg ? arg.value : arg)),
+    );
 const blocked = ['WEBSERVICE', 'HYPERLINK', 'RTD', 'FILTERXML', 'IMAGE', 'IMPORTXML', 'IMPORTDATA'];
 for (const name of blocked)
   added[name] = () => {
@@ -39,6 +45,7 @@ export const functionNames = [...new Set([...[...supported], ...Object.keys(adde
   .filter((n) => !blocked.includes(n))
   .sort();
 export function calculate(book: Book): Results {
+  const bounds = new Map(book.sheets.map((s) => [s, extent(s)]));
   const results: Results = Object.fromEntries(book.sheets.map((s) => [s.id, {}]));
   const visiting = new Set<string>(),
     parsers: Parser[] = [];
@@ -79,7 +86,7 @@ export function calculate(book: Book): Results {
           onRange: (ref) => {
             const s = find(ref.sheet);
             if (!s) throw Parser.FormulaError.REF;
-            const end = extent(s);
+            const end = bounds.get(s)!;
             const bottom = ref.to.row > 50000 ? end.r + 1 : ref.to.row,
               right = ref.to.col > 1000 ? end.c + 1 : ref.to.col;
             if ((bottom - ref.from.row + 1) * (right - ref.from.col + 1) > 200000)

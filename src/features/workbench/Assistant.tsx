@@ -1,0 +1,188 @@
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { listCards, importFiles, type FileInfo } from '../../lib/storage';
+import { extract, readable } from './source';
+import { analyze, model, generate } from './analysis';
+import Extensions from './Extensions';
+export default function Assistant({
+  text,
+  set,
+  extensions,
+}: {
+  text: string;
+  set: (s: string) => void;
+  extensions: boolean;
+}) {
+  const [list, files] = useState<FileInfo[]>([]),
+    [selected, select] = useState(''),
+    [ready, enable] = useState(false),
+    [busy, working] = useState(false);
+  const [value, result] = useState(''),
+    [query, q] = useState(''),
+    [id, saved] = useState(''),
+    [message, say] = useState('');
+  const controller = useRef<AbortController>();
+  useEffect(() => {
+    void listCards()
+      .then((items) => files(items.filter(readable)))
+      .catch(() => say('File list unavailable. Paste a selection below.'));
+    void model
+      ?.availability()
+      .then((s) => enable(s === 'available'))
+      .catch(() => enable(false));
+    return () => controller.current?.abort();
+  }, []);
+  const output = (s: string) => {
+    saved('');
+    say(s ? '' : 'No matching passages. Try another term.');
+    result(s);
+  };
+  const input = (s: string) => {
+    set(s);
+    result('');
+    saved('');
+    say('');
+  };
+  async function run(task: (signal: AbortSignal) => Promise<void>) {
+    const c = new AbortController();
+    controller.current = c;
+    working(true);
+    say('');
+    try {
+      await task(c.signal);
+    } catch (e) {
+      say(
+        c.signal.aborted
+          ? 'Cancelled.'
+          : e instanceof Error
+            ? e.message
+            : 'Unable to complete the operation.',
+      );
+    } finally {
+      working(false);
+    }
+  }
+  return (
+    <>
+      <p>
+        Paste text or load readable passages from a local file. The source stays unchanged. Text in
+        this panel is temporary.
+      </p>
+      <div className="actions">
+        <select
+          aria-label="Source file"
+          disabled={busy}
+          value={selected}
+          onChange={(e) => select(e.target.value)}
+        >
+          <option value="">Choose a file</option>
+          {list.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+        <button
+          disabled={!selected || busy}
+          onClick={() => void run(async (signal) => input(await extract(selected, signal)))}
+        >
+          {text ? 'Replace input from file' : 'Load text'}
+        </button>
+        {busy && <button onClick={() => controller.current?.abort()}>Cancel</button>}
+      </div>
+      <div className="pair">
+        <div>
+          <label>
+            Source text
+            <textarea
+              rows={9}
+              disabled={busy}
+              maxLength={200000}
+              placeholder="Paste a report, notes or a list…"
+              value={text}
+              onChange={(e) => input(e.target.value)}
+            />
+          </label>
+          {!extensions && (
+            <>
+              <label>
+                Question or keywords
+                <input maxLength={500} value={query} onChange={(e) => q(e.target.value)} />
+              </label>
+              <div className="actions">
+                {['Summarize', 'Find passages', 'Topics', 'Action items'].map((label, i) => (
+                  <button
+                    key={label}
+                    className={i === 0 ? 'main' : ''}
+                    disabled={busy || !text.trim() || (i === 1 && !query.trim())}
+                    onClick={() =>
+                      void run(async () => {
+                        const a = analyze(text, i === 1 ? query : '');
+                        output(i === 2 ? a.topics.join(' · ') : i === 3 ? a.actions : a.results);
+                      })
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+                {ready && (
+                  <button
+                    disabled={busy || !text.trim()}
+                    onClick={() =>
+                      void run(async (signal) =>
+                        output(await generate(text, query || 'Summarize the main points.', signal)),
+                      )
+                    }
+                  >
+                    Ask device AI
+                  </button>
+                )}
+              </div>
+              <p>
+                Offline ranking selects sentences. Brackets give their position in the source.
+                Action items use English cues.{' '}
+                {ready
+                  ? 'Device AI runs locally. Check its answers.'
+                  : 'Generative answers require an installed browser model.'}
+              </p>
+            </>
+          )}
+          {extensions && <Extensions text={text} output={output} />}
+        </div>
+        <div>
+          <label htmlFor="workbench-result">Result</label>
+          <textarea
+            id="workbench-result"
+            rows={13}
+            value={value}
+            maxLength={200000}
+            onChange={(e) => {
+              result(e.target.value);
+              saved('');
+            }}
+          />
+          <div className="actions">
+            <button
+              disabled={!value || busy || !!id}
+              className="main"
+              onClick={() =>
+                void run(async () => {
+                  const [f] = await importFiles([
+                    new File([value], extensions ? 'Extension result.txt' : 'Research notes.txt', {
+                      type: 'text/plain',
+                    }),
+                  ]);
+                  saved(f.id);
+                })
+              }
+            >
+              Save a text copy
+            </button>
+            {id && <Link to={'/writer/?source=' + id}>Open in Writer</Link>}
+          </div>
+          {message && <p role="status">{message}</p>}
+        </div>
+      </div>
+    </>
+  );
+}

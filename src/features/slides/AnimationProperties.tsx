@@ -24,6 +24,7 @@ export default function AnimationProperties({
                 e.target.value === 'none'
                   ? undefined
                   : {
+                      ...(a?.easing ? { easing: a.easing } : {}),
                       ...(a?.order !== undefined ? { order: a.order } : {}),
                       effect: e.target.value as NonNullable<Item['animation']>['effect'],
                       trigger: a?.trigger ?? 'click',
@@ -53,6 +54,20 @@ export default function AnimationProperties({
               <option value="auto">When slide opens</option>
               <option value="with">With previous</option>
               <option value="after">After previous</option>
+            </select>
+          </label>
+          <label>
+            Timing curve
+            <select
+              aria-label={labelPrefix + 'Timing curve'}
+              value={a.easing ?? 'ease'}
+              onChange={(e) =>
+                update({ animation: { ...a, easing: e.target.value as typeof a.easing } })
+              }
+            >
+              {['ease', 'linear', 'ease-in', 'ease-out', 'ease-in-out'].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
             </select>
           </label>
           {(['delay', 'duration'] as const).map((k) => (

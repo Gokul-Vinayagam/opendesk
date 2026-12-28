@@ -6,6 +6,14 @@ const tilt = (axis: string, angle: number) => ({
 });
 const presets = {
   none: {},
+  spring: { transform: 'scale(.38)', opacity: 0 },
+  float: { transform: 'translateY(15%) rotate(4deg)', opacity: 0 },
+  'swing in': { transform: 'perspective(900px) rotateY(65deg) translateX(-65%)', opacity: 0 },
+  'camera pull': { transform: 'scale(1.75)', filter: 'blur(14px)', opacity: 0 },
+  'rise and focus': { transform: 'translateY(24%)', filter: 'blur(8px)', opacity: 0.12 },
+  curtain: wipe('12% 50% 12% 50%'),
+  sunrise: { clipPath: 'circle(0% at 50% 100%)' },
+  'light sweep': { filter: 'brightness(3) saturate(0)', opacity: 0 },
   fade: { opacity: 0 },
   morph: { opacity: 0.82 },
   ripple: { transform: 'scale(.88) skewX(9deg)', filter: 'blur(9px)', opacity: 0.08 },
@@ -77,6 +85,21 @@ export function frames(name: Transition): Keyframe[] {
   if (first.filter) end.filter = 'none';
   if (first.opacity !== undefined) end.opacity = 1;
   if (name === 'appear') return [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 0.01 }, end];
+  if (name === 'spring')
+    return [
+      first,
+      { transform: 'scale(1.1)', opacity: 1, offset: 0.58 },
+      { transform: 'scale(.96)', offset: 0.82 },
+      end,
+    ];
+  if (name === 'float')
+    return [first, { transform: 'translateY(-3%) rotate(-1deg)', opacity: 1, offset: 0.7 }, end];
+  if (name === 'swing in')
+    return [
+      first,
+      { transform: 'perspective(900px) rotateY(-8deg) translateX(2%)', opacity: 1, offset: 0.72 },
+      end,
+    ];
   if (name === 'ripple')
     return [
       first,
@@ -85,10 +108,15 @@ export function frames(name: Transition): Keyframe[] {
     ];
   return [first, end];
 }
-export function playTransition(page: HTMLElement, name: Transition, seconds = 0.4) {
+export function playTransition(
+  page: HTMLElement,
+  name: Transition,
+  seconds = 0.4,
+  easing = 'cubic-bezier(.22,.68,.26,1)',
+) {
   if (name === 'none' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   return page.animate(frames(name), {
     duration: seconds * 1000,
-    easing: 'cubic-bezier(.22,.68,.26,1)',
+    easing,
   });
 }

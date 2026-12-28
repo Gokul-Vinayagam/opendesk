@@ -88,3 +88,38 @@ test('PDF text picker and editable page copy in Writer', async ({ page }) => {
   await page.reload();
   await expect(editor).toContainText('Edited in Writer');
 });
+import { Document, Paragraph, ImageRun, Packer, TextRun } from 'docx';
+test('batch text and embedded picture changes survive in a single DOCX copy', async ({ page }) => {
+  const data = await readFile('public/icon-192.png');
+  const docx = await Packer.toBuffer(
+    new Document({
+      sections: [
+        {
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun('North'),
+                new ImageRun({ data, type: 'png', transformation: { width: 64, height: 64 } }),
+              ],
+            }),
+          ],
+        },
+      ],
+    }),
+  );
+  await open(page, 'poster.docx', docx);
+  await page.getByText('Find and replace', { exact: true }).click();
+  await page.getByLabel('Find in Office file').fill('North');
+  await page.getByLabel('Replace with').fill('East');
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await page.getByRole('button', { name: 'Apply replacements (1)' }).click();
+  await page.getByText('Find and replace', { exact: true }).click();
+  await page.getByText('Replace pictures (0 changed)').click();
+  await page.getByLabel('Embedded picture').selectOption({ index: 1 });
+  await page.getByLabel('Choose PNG').setInputFiles('public/icon-512.png');
+  await page.getByRole('button', { name: 'Use picture' }).click();
+  const result = unzipSync(await save(page, 'DOCX'));
+  const path = Object.keys(result).find((p) => p.startsWith('word/media/') && p.endsWith('.png'))!;
+  expect(Buffer.from(result[path]).equals(await readFile('public/icon-512.png'))).toBe(true);
+  expect(strFromU8(result['word/document.xml'])).toContain('East');
+});

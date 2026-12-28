@@ -9,7 +9,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const tools = pathname === '/' && new URLSearchParams(search).has('tools');
   const studio = studioKeys.find((key) => pathname.startsWith('/' + key));
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -63,7 +64,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <ShieldCheck size={19} />
             <div>
               <strong>Private by design</strong>
-              <span>Files stay on this device</span>
+              <span>Local storage by default</span>
             </div>
           </div>
         </div>
@@ -90,15 +91,17 @@ export default function Shell({ children }: { children: ReactNode }) {
           <div className="breadcrumbs">
             Workspace <span>/</span>{' '}
             <strong>
-              {studio
-                ? studios[studio][0]
-                : pathname === '/settings'
-                  ? 'Settings'
-                  : pathname === '/starred'
-                    ? 'Starred'
-                    : pathname.startsWith('/file/')
-                      ? 'Document'
-                      : 'All files'}
+              {tools
+                ? 'Workbench'
+                : studio
+                  ? studios[studio][0]
+                  : pathname === '/settings'
+                    ? 'Settings'
+                    : pathname === '/starred'
+                      ? 'Starred'
+                      : pathname.startsWith('/file/')
+                        ? 'Document'
+                        : 'All files'}
             </strong>
           </div>
           <AppearanceButton />

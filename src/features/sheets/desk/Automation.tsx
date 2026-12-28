@@ -1,3 +1,5 @@
+import { script, examples } from './script';
+import { setCells } from '../operations';
 import { useState } from 'react';
 import { useStudio } from './studio';
 import { steps, recipe } from './recipe';
@@ -10,8 +12,13 @@ function save(text: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 export function Scripts() {
-  const { e, b, panel } = useStudio(),
+  const { e, b, panel, s } = useStudio(),
     ext = panel === 'Python editor' ? 'py' : 'bas';
+  const [review, preview] = useState<{
+    source: string;
+    sheet: typeof s;
+    changes: Record<string, string>;
+  }>();
   const key = 'sheet-source-' + b.id + '-' + ext;
   const [text, set] = useState(() => {
       try {
@@ -21,12 +28,21 @@ export function Scripts() {
       }
     }),
     [message, say] = useState('');
+  const ready = review?.source === text && review.sheet === s;
   return (
     <>
       <p>
-        Plain text editing only. Scripts never run in OpenDesk. Drafts stay in this browser,
-        separate from the workbook.
+        Local {ext === 'py' ? 'Python' : 'VBA'} subset for {s.name}. Assign numbers, quoted text or
+        arithmetic from numeric cells. Use one loop with variable i. No imports, system access or
+        automatic execution. Up to 1,000 writes.
       </p>
+      <details>
+        <summary>Example script</summary>
+        <pre style={{ whiteSpace: 'pre-wrap' }}>{examples[ext]}</pre>
+        <button disabled={!!text} onClick={() => set(examples[ext])}>
+          Use example in empty editor
+        </button>
+      </details>
       <label>
         Open source file
         <input
@@ -65,6 +81,40 @@ export function Scripts() {
         Save draft locally
       </button>
       <button onClick={() => save(text, b.name + '.' + ext)}>Download .{ext}</button>
+      <button
+        disabled={!text.trim()}
+        onClick={() =>
+          e.act(() => {
+            const changes = script(s, text, ext);
+            preview({ source: text, sheet: s, changes });
+          })
+        }
+      >
+        Preview script
+      </button>
+      {ready && (
+        <>
+          <p>{Object.keys(review.changes).length} cells. One Undo restores the original values.</p>
+          <div style={{ maxHeight: 200, overflow: 'auto', overflowWrap: 'anywhere' }}>
+            {Object.entries(review.changes).map(([ref, value]) => (
+              <p key={ref}>
+                {ref} · {s.cells[ref]?.input || 'blank'} → {value || 'blank'}
+              </p>
+            ))}
+          </div>
+          <button
+            onClick={() =>
+              e.act(() => {
+                e.write((sheet) => setCells(sheet, review.changes));
+                preview(undefined);
+                say('Applied to ' + s.name);
+              })
+            }
+          >
+            Apply script
+          </button>
+        </>
+      )}
       <small>{message}</small>
     </>
   );

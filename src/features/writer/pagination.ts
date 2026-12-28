@@ -8,16 +8,37 @@ export function pageSlices(
   available: number,
   boundaries: number[],
   breaks: number[],
+  keep: PageSlice[] = [],
 ): PageSlice[] {
   const pages: PageSlice[] = [];
+  if (!(available > 0)) throw Error('Increase the printable area.');
+  const sorted = boundaries.filter(Number.isFinite).sort((a, b) => a - b);
+  const stops = [...breaks].sort((a, b) => a - b);
+  const spans = keep.filter((b) => b.end - b.start < available).sort((a, b) => a.start - b.start);
   let start = 0;
   while (start < height - 0.5) {
     let end = Math.min(height, start + available);
-    const forced = breaks.find((y) => y > start + 1 && y < end);
+    const forced = stops.find((y) => y > start + 1 && y < end);
     if (forced) end = forced;
     else if (end < height) {
-      const safe = boundaries.filter((y) => y > start + available * 0.25 && y <= end);
-      if (safe.length) end = Math.max(...safe);
+      const nearby = spans.filter((b) => b.end > start && b.start < end);
+      let hi = sorted.length,
+        lo = 0;
+      while (lo < hi) {
+        const m = (hi + lo) >>> 1;
+        if (sorted[m] <= end) lo = m + 1;
+        else hi = m;
+      }
+      let fallback = end;
+      for (let i = lo - 1; i >= 0 && sorted[i] > start + 1; i--) {
+        const y = sorted[i];
+        if (i === lo - 1) fallback = y;
+        if (!nearby.some((b) => y > b.start + 0.1 && y < b.end - 0.1)) {
+          fallback = y;
+          break;
+        }
+      }
+      end = fallback;
     }
     pages.push({ start, end });
     start = end;
@@ -72,4 +93,49 @@ export function positionedText(element: HTMLElement): OcrLine[] {
     }
   }
   return lines;
+}
+
+export function printGroups(root: HTMLElement, lines: OcrLine[]): PageSlice[] {
+  const origin = root.getBoundingClientRect().top;
+  const groups: PageSlice[] = lines.map((l) => ({ start: l.box.y0, end: l.box.y1 }));
+  for (const el of root.querySelectorAll('h1,h2,h3,h4,h5,h6,tr,img,p')) {
+    const b = el.getBoundingClientRect(),
+      start = b.top - origin,
+      end = b.bottom - origin;
+    if (el.matches('p')) {
+      const h = parseFloat(getComputedStyle(el).lineHeight);
+      if (h > 0)
+        groups.push(
+          { start, end: Math.min(end, start + h * 1.6) },
+          { start: Math.max(start, end - h * 1.6), end },
+        );
+    } else {
+      const next = el.matches('h1,h2,h3,h4,h5,h6') ? el.nextElementSibling : null;
+      groups.push({
+        start,
+        end: next
+          ? Math.max(
+              end,
+              next.getBoundingClientRect().top -
+                origin +
+                (parseFloat(getComputedStyle(next).lineHeight) || 20),
+            )
+          : end,
+      });
+    }
+  }
+  return groups;
+}
+export function pageSelection(input: string, total: number) {
+  if (!input.trim()) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set<number>();
+  for (const chunk of input.split(',')) {
+    const match = /^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(chunk);
+    if (!match) return [];
+    const a = Number(match[1]),
+      b = Number(match[2] ?? a);
+    if (a < 1 || b > total || a > b) return [];
+    for (let i = a; i <= b; i++) pages.add(i);
+  }
+  return [...pages];
 }

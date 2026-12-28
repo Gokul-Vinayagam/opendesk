@@ -1,6 +1,6 @@
-import type { StoredFile } from './storage';
+import type { FileInfo } from './storage';
 import { documentUrl } from './documentUrl';
-export function fileRoute(file: StoredFile) {
+export function fileRoute(file: FileInfo) {
   if (/\.(ppt|pptx|odp)$/i.test(file.name)) return '/slides/?source=' + encodeURIComponent(file.id);
   if (/\.openslides$/i.test(file.name)) return '/slides/?id=' + encodeURIComponent(file.id);
   if (file.type === 'application/x-opendesk-sheets+json' || /\.opensheet$/i.test(file.name))

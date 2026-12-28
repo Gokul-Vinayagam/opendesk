@@ -1,32 +1,36 @@
 import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
 import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
   createTextFile,
   importFiles,
-  listFiles,
+  listCards,
   putFile,
   removeFile,
+  getFile,
+  toggleStar as star,
   type StoredFile,
+  type FileInfo,
 } from '../../lib/storage';
 import { Launchers } from '../../components/Suite';
 import FileCard from '../../components/FileCard';
 import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
 export default function Home({ starredOnly = false }: { starredOnly?: boolean }) {
-  const [files, setFiles] = useState<StoredFile[]>([]);
+  const [files, setFiles] = useState<FileInfo[]>([]);
+  const [order, sort] = useState('Recent');
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<StoredFile>();
+  const [pending, setPending] = useState<FileInfo>();
   const [deleted, setDeleted] = useState<StoredFile>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const refresh = async () => setFiles(await listFiles());
+  const refresh = async () => setFiles(await listCards());
   useEffect(() => {
-    void listFiles().then(setFiles);
+    void listCards().then(setFiles);
   }, []);
   const add = async (selected: FileList | File[]) => {
     if (!selected.length) return;
@@ -56,8 +60,12 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     (file) =>
       (!starredOnly || file.starred) && file.name.toLowerCase().includes(query.toLowerCase()),
   );
-  const toggleStar = async (file: StoredFile) => {
-    await putFile({ ...file, starred: !file.starred });
+  if (order === 'Name')
+    filtered.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (order === 'Largest') filtered.sort((a, b) => b.size - a.size);
+  if (order === 'Oldest') filtered.reverse();
+  const toggleStar = async (file: FileInfo) => {
+    await star(file.id);
     await refresh();
   };
   useEffect(() => {
@@ -65,10 +73,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
     const timer = window.setTimeout(() => setDeleted(undefined), 5000);
     return () => window.clearTimeout(timer);
   }, [deleted]);
-  const remove = async (file: StoredFile) => {
+  const remove = async (file: FileInfo) => {
     setPending(undefined);
+    const original = await getFile(file.id);
     await removeFile(file.id);
-    setDeleted(file);
+    setDeleted(original);
     await refresh();
   };
   const undo = async () => {
@@ -104,23 +113,40 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
         </div>
       </div>
       {!starredOnly && <Launchers />}
-      <div className="section-heading">
-        <div>
-          <h2>
-            {starredOnly ? 'Starred' : 'Recent files'}{' '}
-            <span className="count">{filtered.length}</span>
-          </h2>
+      <div className="library-controls">
+        <div className="desk-utilities">
+          <Link
+            className="secondary-button"
+            to="/?tools=assist"
+            title="Offline assistant, live notes, folder sync and extensions"
+          >
+            Workbench
+          </Link>
+          <span>Offline assistant · Live notes · Folder sync · Extensions</span>
+          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
+            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
         </div>
-        <label className="search-box">
-          <Search size={17} />
-          <span className="sr-only">Search files</span>
-          <input
-            id="file-search"
-            placeholder="Search files..."
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+        <div className="section-heading">
+          <div>
+            <h2>
+              {starredOnly ? 'Starred' : 'Recent files'}{' '}
+              <span className="count">{filtered.length}</span>
+            </h2>
+          </div>
+          <label className="search-box">
+            <Search size={17} />
+            <span className="sr-only">Search files</span>
+            <input
+              id="file-search"
+              placeholder="Search files..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+        </div>
       </div>
       <div className="file-panel">
         {filtered.length ? (
