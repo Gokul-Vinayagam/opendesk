@@ -1,9 +1,21 @@
 import Repair from './Repair';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { detectRows, literal } from './table';
+import { continuous } from './continuous';
+import { literal } from './table';
 import type { OcrPage } from './types';
-export default function TableReview({ page, disabled }: { page: OcrPage; disabled: boolean }) {
+export default function TableReview({
+  page,
+  pages,
+  disabled,
+}: {
+  pages: OcrPage[];
+  page: OcrPage;
+  disabled: boolean;
+}) {
+  const [all, combine] = useState(false),
+    [skip, omit] = useState(true),
+    [trace, track] = useState(false);
   const [cuts, boundaries] = useState('');
   const [gap, setGap] = useState(1.6),
     [value, set] = useState(''),
@@ -17,15 +29,7 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
       const points = cuts.trim() ? cuts.split(',').map(Number) : [];
       if (points.some((n) => !(n > 0 && n < 100)))
         throw Error('Enter boundaries between 0 and 100 percent.');
-      set(
-        detectRows(
-          page.lines ?? [],
-          gap,
-          points.map((x) => (x * (page.width ?? 1000)) / 100),
-        )
-          .map((row) => row.join('\t'))
-          .join('\n'),
-      );
+      set(continuous(all ? pages : [page], gap, points, all && skip, trace));
     } catch (e) {
       warn(e instanceof Error ? e.message : 'Check the source page.');
     }
@@ -84,11 +88,28 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
             />
           </label>
         )}
+        {pages.length > 1 && (
+          <label>
+            <input type="checkbox" checked={all} onChange={(e) => combine(e.target.checked)} />
+            Combine tables from all {pages.length} pages
+          </label>
+        )}
+        {all && (
+          <label>
+            <input type="checkbox" checked={skip} onChange={(e) => omit(e.target.checked)} />
+            Skip matching first rows on later pages
+          </label>
+        )}
+        <label>
+          <input type="checkbox" checked={trace} onChange={(e) => track(e.target.checked)} />
+          Include source page numbers
+        </label>
         <button onClick={detect}>Detect columns</button>
         {value !== '' && (
           <>
             {!excessive && (
               <Repair
+                key={page.id}
                 rows={rows}
                 apply={(v) => {
                   set(v);

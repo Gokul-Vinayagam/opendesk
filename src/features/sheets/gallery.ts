@@ -88,6 +88,28 @@ export const templates: Record<string, (string | number)[][]> = {
     ['February', 1400, 1100, '=SUM(B3:C3)'],
     ['March', 1600, 1300, '=SUM(B4:C4)'],
   ],
+  'Delivery performance': [
+    ['Route', 'Scheduled', 'Completed', 'Late', 'Missed', 'On time %'],
+    ['North', 120, 117, 9, '=B2-C2', '=100*(C2-D2)/B2'],
+    ['West', 85, 82, 7, '=B3-C3', '=100*(C3-D3)/B3'],
+    ['All', '=SUM(B2:B3)', '=SUM(C2:C3)', '=SUM(D2:D3)', '=B4-C4', '=100*(C4-D4)/B4'],
+  ],
+  'Event break-even': [
+    ['Session', 'Fixed cost', 'Cost per guest', 'Ticket', 'Guests', 'Break-even guests', 'Net'],
+    ['Workshop', 2500, 60, 180, 22, '=ROUNDUP(B2/(D2-C2),0)', '=E2*(D2-C2)-B2'],
+    ['Studio tour', 1600, 30, 100, 18, '=ROUNDUP(B3/(D3-C3),0)', '=E3*(D3-C3)-B3'],
+  ],
+  'Water use audit': [
+    ['Location', 'Start L', 'End L', 'Days', 'Daily L', 'Daily target', 'Over target L'],
+    ['Garden', 1320, 2153, 7, '=(C2-B2)/D2', 100, '=MAX(0,E2-F2)'],
+    ['Hall', 7120, 8422, 7, '=(C3-B3)/D3', 200, '=MAX(0,E3-F3)'],
+  ],
+  'Shift coverage': [
+    ['Day', 'Required hours', 'Morning', 'Evening', 'Overtime', 'Uncovered hours'],
+    ['Monday', 20, 8, 8, 2, '=MAX(0,B2-SUM(C2:E2))'],
+    ['Tuesday', 16, 8, 8, 0, '=MAX(0,B3-SUM(C3:E3))'],
+    ['Wednesday', 18, 7, 8, 1, '=MAX(0,B4-SUM(C4:E4))'],
+  ],
   'Savings goal': [
     ['Goal', 'Target', 'Saved', 'Progress'],
     ['Emergency fund', 10000, 2500, '=C2/B2'],

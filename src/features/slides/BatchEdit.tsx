@@ -1,3 +1,4 @@
+import { selectChanges } from './selection';
 import { useRef, useState, useEffect } from 'react';
 import type { Source, Changes } from './preserve';
 import { scan } from './scan';
@@ -24,12 +25,16 @@ export default function BatchEdit({
     [issue, warn] = useState(''),
     [result, show] = useState<Awaited<ReturnType<typeof scan>>>(),
     [past, remember] = useState<{ before: Changes; after: Changes }>();
+  const [page, move] = useState(0),
+    [excluded, skip] = useState(new Set<number>());
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
   const preview = async () => {
     const task = new AbortController();
     controller.current = task;
     start(true);
+    move(0);
+    skip(new Set());
     warn('');
     show(undefined);
     try {
@@ -53,6 +58,9 @@ export default function BatchEdit({
       start(false);
     }
   };
+  const count = result
+    ? result.count - [...excluded].reduce((n, i) => n + result.hits[i].count, 0)
+    : 0;
   return (
     <details className="copy-batch">
       <summary>Find and replace</summary>
@@ -111,18 +119,42 @@ export default function BatchEdit({
             <>
               <button
                 className="primary-button"
-                disabled={busy}
+                disabled={busy || !count}
                 onClick={() => {
-                  remember({ before: changes, after: result.next });
-                  apply(result.next);
+                  const next = selectChanges(result, excluded);
+                  remember({ before: changes, after: next });
+                  apply(next);
                   show(undefined);
                 }}
               >
-                Apply replacements ({result.count})
+                Apply replacements ({count})
               </button>{' '}
-              Showing first {result.hits.length} affected entries
-              {result.hits.map((item, i) => (
-                <p key={i}>
+              {result.hits.length} affected entries
+              <button disabled={!page} onClick={() => move(page - 1)}>
+                Previous matches
+              </button>{' '}
+              {page + 1} / {Math.ceil(result.hits.length / 25)}{' '}
+              <button
+                disabled={(page + 1) * 25 >= result.hits.length}
+                onClick={() => move(page + 1)}
+              >
+                Next matches
+              </button>
+              <button onClick={() => skip(new Set())}>Include all</button>
+              <button onClick={() => skip(new Set(result.hits.keys()))}>Exclude all</button>
+              {result.hits.slice(page * 25, page * 25 + 25).map((item, i) => (
+                <p key={page * 25 + i}>
+                  <input
+                    aria-label={'Include ' + item.label}
+                    type="checkbox"
+                    checked={!excluded.has(page * 25 + i)}
+                    onChange={(e) => {
+                      const set = new Set(excluded);
+                      if (e.target.checked) set.delete(page * 25 + i);
+                      else set.add(page * 25 + i);
+                      skip(set);
+                    }}
+                  />
                   <button onClick={() => jump(item.section, item.offset)}>{item.label}</button>{' '}
                   <del>{item.before.slice(0, 160)}</del> → {item.after.slice(0, 160)}
                 </p>

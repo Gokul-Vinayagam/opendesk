@@ -97,7 +97,30 @@
   border-top: 1px solid var(--rim);
   padding: 12px 0;
 }
+@media (min-width: 801px) {
+  .desk-tools .desk-panes {
+    grid-template-columns: minmax(0, var(--first)) minmax(0, var(--second));
+  }
+}
+.desk-tools fieldset {
+  min-width: 0;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+}
+.desk-tools pre,
+.desk-tools article {
+  overflow-wrap: anywhere;
+}
+.desk-tools .desk-panes iframe[hidden] {
+  display: none;
+}
 @media (max-width: 800px) {
+  .desk-tools .desk-ratio {
+    display: none;
+  }
+  .desk-tools .desk-panes iframe:not([hidden]) {
+    height: 54dvh !important;
+  }
   .desk-tools .pair {
     grid-template-columns: minmax(0, 1fr);
   }

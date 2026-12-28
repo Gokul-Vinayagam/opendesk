@@ -1,3 +1,4 @@
+import { titles, copy } from './sampleDecks';
 import { deck, slide, item, type Deck } from './model';
 export const templates = {
   'Project proposal': ['The opportunity', 'Proposed solution', 'Delivery plan', 'Next steps'],
@@ -13,6 +14,7 @@ export const templates = {
   'Budget request': ['Workshop funding', 'Demand', 'Cost breakdown', 'Approval'],
   'Training workshop': ['Safer cycling', 'Route planning', 'Practice', 'Reflection'],
   'Project retrospective': ['Library launch', 'Strengths', 'Obstacles', 'Next sprint'],
+  ...titles,
 };
 export const themes = {
   Graphite: ['#161616', '#fafafa', '#4a272a'],
@@ -49,6 +51,7 @@ export function applyTheme(d: Deck, name: keyof typeof themes): Deck {
 }
 type Template = keyof typeof templates;
 const content: Record<Template, string[]> = {
+  ...copy,
   'Project proposal': [
     'A shared library for the team',
     'Collect approved materials in one searchable place.',
@@ -147,7 +150,7 @@ const palettes = [
 export function fromTemplate(name: Template): Deck {
   const d = deck(name);
   const variant = Object.keys(templates).indexOf(name);
-  const [ink, light, mid] = palettes[variant];
+  const [ink, light, mid] = palettes[variant % palettes.length];
   const background = '#f5faf6';
   const text = (
     value: string,

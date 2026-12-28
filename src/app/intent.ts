@@ -2,13 +2,18 @@
 // Native import coalesces simultaneous requests. Skip speculation on metered data.
 export function warm(load: () => Promise<unknown>) {
   const network = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (network?.saveData || !navigator.onLine) return;
+  if (network?.saveData) return;
   void load().catch(() => {
     /* Actual navigation handles offline errors. */
   });
 }
 export function onIntent(load: () => Promise<unknown>) {
-  const start = () => warm(load);
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    warm(load);
+  };
   return { onPointerEnter: start, onPointerDown: start, onFocus: start };
 }
 export const studiosOnDemand = {

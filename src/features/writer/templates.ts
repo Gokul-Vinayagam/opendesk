@@ -1,3 +1,4 @@
+import { additional } from './sampleBriefs';
 import { paragraph, type WriterNode } from './model';
 const heading = (text: string, level = 1): WriterNode => ({
   type: 'heading',
@@ -243,4 +244,5 @@ export const templates = [
       'Ask five visitors to find the library unaided. Revise any confusing turn before printing.',
     ],
   ]),
+  ...additional.map(([name, title, sections]) => brief(name, title, sections)),
 ];

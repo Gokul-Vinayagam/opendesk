@@ -83,7 +83,7 @@ export default function Stage({
               maxLength={32767}
               style={{ ...style, background: o.transparent ? 'transparent' : o.fill }}
               value={o.text}
-              onChange={(e) => update(o.id, { text: e.target.value, runs: undefined })}
+              onChange={(e) => update(o.id, { text: e.target.value })}
               onBlur={() => type('')}
               onKeyDown={(e) => {
                 if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {

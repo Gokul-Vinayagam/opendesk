@@ -21,11 +21,12 @@ const PdfStudio = lazy(editors.pdf);
 export default function App() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const { theme, accent, hydrate } = usePreferences();
+  const { theme, accent, hydrate, locale } = usePreferences();
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
   useEffect(() => {
+    document.documentElement.lang = locale;
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.accent = accent;
     const chrome = document.querySelector('meta[name="theme-color"]');
@@ -33,7 +34,7 @@ export default function App() {
       'content',
       { light: '#f5f5f3', dark: '#0e0e0e', amoled: '#000000', contrast: '#ffffff' }[theme],
     );
-  }, [theme, accent]);
+  }, [theme, accent, locale]);
   return (
     <ErrorBoundary>
       <Shell>

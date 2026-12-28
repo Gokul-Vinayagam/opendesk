@@ -16,13 +16,19 @@ export function pageSlices(
   const sorted = boundaries.filter(Number.isFinite).sort((a, b) => a - b);
   const stops = [...breaks].sort((a, b) => a - b);
   const spans = keep.filter((b) => b.end - b.start < available).sort((a, b) => a.start - b.start);
-  let start = 0;
+  let start = 0,
+    stopIndex = 0,
+    first = 0;
   while (start < height - 0.5) {
     let end = Math.min(height, start + available);
-    const forced = stops.find((y) => y > start + 1 && y < end);
+    while (stops[stopIndex] <= start + 1) stopIndex++;
+    const forced = stops[stopIndex] < end ? stops[stopIndex] : undefined;
     if (forced) end = forced;
     else if (end < height) {
-      const nearby = spans.filter((b) => b.end > start && b.start < end);
+      while (first < spans.length && spans[first].end <= start) first++;
+      const nearby: PageSlice[] = [];
+      for (let j = first; j < spans.length && spans[j].start < end; j++)
+        if (spans[j].end > start) nearby.push(spans[j]);
       let hi = sorted.length,
         lo = 0;
       while (lo < hi) {

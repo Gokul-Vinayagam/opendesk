@@ -1,7 +1,12 @@
+import { useWords } from '../../lib/locale';
+import { protectBackup, openBackup } from '../../lib/protectedBackup';
 import { useState } from 'react';
 import { createTextFile, downloadFile } from '../../lib/storage';
 import { exportLibrary, unpackLibrary, restoreLibrary } from '../../lib/backup';
 export default function Backup() {
+  const t = useWords();
+  const [password, change] = useState(''),
+    [repeat, confirmPassword] = useState('');
   const [busy, lock] = useState(false),
     [msg, say] = useState('');
   async function run(file?: File) {
@@ -9,7 +14,7 @@ export default function Backup() {
     say('Checking files…');
     try {
       if (file) {
-        const files = await unpackLibrary(file);
+        const files = await unpackLibrary(await openBackup(file, password));
         if (
           !confirm(
             'Restore missing files from this backup of ' +
@@ -28,7 +33,9 @@ export default function Backup() {
             ' already present or in the recycle bin.',
         );
       } else {
-        const blob = await exportLibrary();
+        if (password && password !== repeat) throw Error('Passphrases do not match.');
+        const data = await exportLibrary();
+        const blob = password ? await protectBackup(data, password) : data;
         downloadFile({
           ...createTextFile('OpenDesk-' + new Date().toISOString().slice(0, 10) + '.odbackup'),
           type: blob.type,
@@ -37,6 +44,8 @@ export default function Backup() {
         });
         say('Download requested. Keep the backup in a safe place.');
       }
+      change('');
+      confirmPassword('');
     } catch (e) {
       say(e instanceof Error ? e.message : 'Unable to complete the backup.');
     } finally {
@@ -45,17 +54,41 @@ export default function Backup() {
   }
   return (
     <details>
-      <summary>Portable library backup</summary>
+      <summary>{t('Portable library backup')}</summary>
       <p>
         Export all active files, including linked project files, names and stars. Up to 1,000 files
         including OCR assets and 128 MiB. Settings, draft rooms, collections, version history and
-        deleted files stay here. The backup is unencrypted. Restore only backups you trust.
+        deleted files stay here. Leave the passphrase empty for an unencrypted backup. Enter it
+        before choosing a protected backup to restore. Lost passphrases cannot be recovered. Restore
+        only backups you trust.
       </p>
+      <label>
+        Backup passphrase (optional)
+        <input
+          autoComplete="new-password"
+          type="password"
+          value={password}
+          disabled={busy}
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      {password && (
+        <label>
+          Repeat for export only
+          <input
+            type="password"
+            autoComplete="new-password"
+            disabled={busy}
+            value={repeat}
+            onChange={(e) => confirmPassword(e.target.value)}
+          />
+        </label>
+      )}
       <button disabled={busy} onClick={() => void run()}>
-        Download library backup
+        {t('Download library backup')}
       </button>
       <label>
-        Restore library backup
+        {t('Restore library backup')}
         <input
           disabled={busy}
           type="file"

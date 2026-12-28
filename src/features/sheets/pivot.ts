@@ -40,7 +40,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   for (let r = s.r + 1; r <= e.r; r++) {
     const read = (c: number) => data[address(r, c)] ?? '';
     const key = groupKey(read(spec.row), spec.groupBy),
-      column = split ? read(spec.column!) : spec.metric,
+      column = split ? groupKey(read(spec.column!), spec.columnGroup) : spec.metric,
       v = read(spec.value);
     if (key === '' && v === '' && (!split || column === '')) continue;
     if (

@@ -1,4 +1,12 @@
 export const operations = [
+  'extract emails',
+  'extract web links',
+  'sort by length',
+  'count occurrences',
+  'trim columns',
+  'TSV to quoted CSV',
+  'Markdown checklist',
+  'remove bullets',
   'trim',
   'collapse spaces',
   'remove blank lines',
@@ -45,6 +53,45 @@ export function applyExtension(source: string, ext: Extension) {
   let lines = source.split(/\r?\n/);
   for (const step of ext.steps) {
     switch (step) {
+      case 'extract emails':
+        lines = lines.flatMap((l) => l.match(/[\w.+-]{1,128}@[\w.-]{1,255}\.[a-z]{2,63}/gi) ?? []);
+        break;
+      case 'extract web links':
+        lines = lines.flatMap((l) =>
+          (l.match(/https?:\/\/[^\s<>"']+/giu) ?? []).map((v) => v.replace(/[.,;!]+$/, '')),
+        );
+        break;
+      case 'sort by length':
+        lines.sort((a, b) => a.length - b.length);
+        break;
+      case 'count occurrences': {
+        const tally = new Map<string, number>();
+        for (const line of lines) tally.set(line, (tally.get(line) ?? 0) + 1);
+        lines = [...tally].sort((a, b) => b[1] - a[1]).map(([s, n]) => n + '\t' + s);
+        break;
+      }
+      case 'trim columns':
+        lines = lines.map((l) =>
+          l
+            .split('\t')
+            .map((x) => x.trim())
+            .join('\t'),
+        );
+        break;
+      case 'TSV to quoted CSV':
+        lines = lines.map((l) =>
+          l
+            .split('\t')
+            .map((x) => '"' + x.replaceAll('"', '""') + '"')
+            .join(','),
+        );
+        break;
+      case 'Markdown checklist':
+        lines = lines.map((s) => (s.trim() ? '- [ ] ' + s : s));
+        break;
+      case 'remove bullets':
+        lines = lines.map((s) => s.replace(/^\s*[-*•+]\s+(?:\[[ xX]\]\s+)?/u, ''));
+        break;
       case 'reverse lines':
         lines.reverse();
         break;

@@ -22,8 +22,8 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         Edits the selected page in a separate copy. Each edited Latin text run must use a standard
         WinAnsi font and fit its original width. Simple split runs with zero positioning offsets are
         supported. By default, the entire run must match exactly once. Image replacement supports a
-        direct image drawn once and fits its existing frame. Old objects can remain in the file. Use
-        Redact for sensitive content.
+        direct image and fits its existing frame. Choose a draw number to edit just one use of a
+        repeated image. Old objects can remain in the file. Use Redact for sensitive content.
       </p>
       <label>
         Exact text run

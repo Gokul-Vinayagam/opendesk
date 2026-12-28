@@ -1,3 +1,5 @@
+import { useToolCache } from '../../app/useToolCache';
+import { patchItem } from './editRuns';
 import { Desk, useWorkspace } from './desk/context';
 import { Quick, Status } from './desk/Bar';
 import RibbonContent from './desk/RibbonContent';
@@ -17,6 +19,7 @@ import { downloadFile, putFile } from '../../lib/storage';
 import WriterGuard from '../writer/WriterGuard';
 import Presenter from './Presenter';
 export default function DeckEditor({ id }: { id: string }) {
+  useToolCache('slides');
   const w = useWorkspace();
   const state = useDeck(id),
     d = state.value;
@@ -52,7 +55,7 @@ export default function DeckEditor({ id }: { id: string }) {
   const edit = (fn: (s: Slide) => Slide) =>
     change((d) => ({ ...d, slides: d.slides.map((v) => (v.id === s?.id ? fn(v) : v)) }));
   const update = (key: string, patch: Partial<Item>) =>
-    edit((s) => ({ ...s, items: s.items.map((o) => (o.id === key ? { ...o, ...patch } : o)) }));
+    edit((s) => ({ ...s, items: s.items.map((o) => (o.id === key ? patchItem(o, patch) : o)) }));
   const task = async (fn: (signal: AbortSignal) => Promise<void>) => {
     const c = new AbortController();
     controller.current = c;

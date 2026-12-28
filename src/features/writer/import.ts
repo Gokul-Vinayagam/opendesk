@@ -1,7 +1,7 @@
 import { generateJSON } from '@tiptap/core';
 import { writerExtensions } from './extensions';
 import { safeHtml } from './sanitize';
-import { docxSetup, runningText } from './docxSetup';
+import { docxSetup, runningText, footerInfo } from './docxSetup';
 import { type PageSetup, paragraph, type WriterNode } from './model';
 export async function importWriter(
   file: File,
@@ -57,7 +57,9 @@ export async function importWriter(
         setup = docxSetup(result.source);
         if (setup) {
           setup.header = runningText(result.header);
-          setup.footer = runningText(result.footer);
+          const info = footerInfo(result.footer);
+          setup.footer = info.text;
+          setup.numbers = info.numbers;
         }
         if (setup)
           warnings.push(

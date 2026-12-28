@@ -1,3 +1,4 @@
+import { draws } from './draws';
 import { textOperator } from './textOperator';
 import {
   PDFArray,
@@ -42,16 +43,13 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
   if (change.kind === 'image') {
     const objects = res.lookup(name('XObject'), PDFDict).clone();
     const entries = objects.entries();
-    const uses = source
-      .join('\n')
-      .split(/\r?\n/)
-      .filter((line) => textOperator(line.trim()) === undefined)
-      .join('\n')
-      .match(/\/[A-Za-z0-9_-]+\s+Do\b/g);
-    if (!uses || (!change.ordinal && (entries.length !== 1 || uses.length !== 1))) refuse();
-    const selected = uses[(change.ordinal ?? 1) - 1]?.split(/\s/)[0];
+    const uses = draws(source);
+    if (!change.ordinal && (entries.length !== 1 || uses.length !== 1)) refuse();
+    const draw = uses[(change.ordinal ?? 1) - 1];
+    if (!draw) refuse();
+    const selected = draw.key;
     const target = entries.find(([k]) => k.toString() === selected);
-    if (!target || uses.filter((v) => v.split(/\s/)[0] === selected).length !== 1) refuse();
+    if (!target) refuse();
     const [key, ref] = target;
     const image = doc.context.lookup(ref);
     if (!(image instanceof PDFRawStream)) refuse();
@@ -59,7 +57,17 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
       refuse();
     if (!/^\/[A-Za-z0-9_-]+$/.test(key.toString())) refuse();
 
-    objects.set(key, (await doc.embedPng(change.image)).ref);
+    const replacement = await doc.embedPng(change.image);
+    if (uses.filter((x) => x.key === selected).length === 1) objects.set(key, replacement.ref);
+    else {
+      if (!draw.isolated) refuse();
+      const unique = objects.uniqueKey('OpenDesk');
+      objects.set(unique, replacement.ref);
+      const lines = source[draw.index].split(/\r?\n/);
+      lines[draw.line] = unique.toString() + ' Do';
+      refs[draw.index] = doc.context.register(doc.context.flateStream(lines.join('\n')));
+      page.node.set(name('Contents'), doc.context.obj(refs));
+    }
     res.set(name('XObject'), objects);
     page.node.set(name('Resources'), res);
   } else {
