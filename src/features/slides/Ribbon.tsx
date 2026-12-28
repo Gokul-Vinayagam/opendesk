@@ -1,9 +1,13 @@
+import Overflow from '../writer/desk/Overflow';
+import { useDesk } from './desk/context';
 import { useState, type ReactNode } from 'react';
 import { ChevronUp, ChevronDown } from 'lucide-react';
 export default function Ribbon({ panels }: { panels: Record<string, ReactNode> }) {
-  const [active, setActive] = useState(0),
+  const { tab, choose } = useDesk(),
     [closed, setClosed] = useState(false);
+  const setActive = (i: number) => choose(tabs[i]);
   const tabs = Object.keys(panels);
+  const active = tabs.indexOf(tab);
   return (
     <div className="deck-ribbon">
       <div className="deck-tab-row">
@@ -11,6 +15,9 @@ export default function Ribbon({ panels }: { panels: Record<string, ReactNode> }
           role="tablist"
           aria-label="Presentation tools"
           onKeyDown={(e) => {
+            const active = Array.from(e.currentTarget.querySelectorAll('button')).indexOf(
+              e.target as HTMLButtonElement,
+            );
             const next = (
               {
                 ArrowLeft: (active + tabs.length - 1) % tabs.length,
@@ -35,7 +42,8 @@ export default function Ribbon({ panels }: { panels: Record<string, ReactNode> }
               aria-selected={active === i}
               aria-controls={'deck-panel-' + i}
               tabIndex={active === i ? 0 : -1}
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 setActive(i);
                 setClosed(false);
               }}
@@ -61,7 +69,9 @@ export default function Ribbon({ panels }: { panels: Record<string, ReactNode> }
           id={'deck-panel-' + i}
           aria-labelledby={'deck-tab-' + i}
         >
-          {panels[tab]}
+          <Overflow selector=".sd-row" tab={tab + (active === i ? '1' : '0')}>
+            <div className="sd-row">{panels[tab]}</div>
+          </Overflow>
         </div>
       ))}
     </div>

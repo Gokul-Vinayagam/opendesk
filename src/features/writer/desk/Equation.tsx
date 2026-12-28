@@ -6,6 +6,15 @@ import 'katex/dist/katex.min.css';
 export default function Equation() {
   const insert = usePicture();
   const { work } = useTools();
+  return <MathImage insert={insert} work={work} />;
+}
+export function MathImage({
+  insert,
+  work,
+}: {
+  insert: (src: string, alt: string) => void;
+  work: (fn: () => Promise<void>) => Promise<void>;
+}) {
   const [tex, set] = useState('x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}');
 
   const target = useRef<HTMLDivElement>(null);

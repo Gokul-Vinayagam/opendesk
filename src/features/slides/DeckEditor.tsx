@@ -1,12 +1,13 @@
+import { Desk, useWorkspace } from './desk/context';
+import { Quick, Status } from './desk/Bar';
+import RibbonContent from './desk/RibbonContent';
+import Panel from './desk/Panel';
+import './desk/desk.css';
 import DeckFind from './DeckFind';
-import ShowSettings from './ShowSettings';
 import { showOrder } from './show';
 import DeckWorkspace from './DeckWorkspace';
 import DeckHeader from './DeckHeader';
 import { Undo2, Redo2 } from 'lucide-react';
-import Ribbon from './Ribbon';
-import SlideSettings from './SlideSettings';
-import Layers from './Layers';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { boundedHistory } from './history';
@@ -14,11 +15,9 @@ import { useDeck } from './useDeck';
 import { saveDeck, readDeck, type Deck, type Item, type Slide } from './model';
 import { downloadFile, putFile } from '../../lib/storage';
 import WriterGuard from '../writer/WriterGuard';
-import SlideTools from './SlideTools';
 import Presenter from './Presenter';
-import DeckDesign from './DeckDesign';
-import ExportControls from './ExportControls';
 export default function DeckEditor({ id }: { id: string }) {
+  const w = useWorkspace();
   const state = useDeck(id),
     d = state.value;
   const [active, setActive] = useState(''),
@@ -97,149 +96,116 @@ export default function DeckEditor({ id }: { id: string }) {
       </section>
     );
   return (
-    <section className="slides-editor">
-      <WriterGuard
-        pending={busy || state.status !== 'Saved'}
-        flush={state.flush}
-        cancel={() => controller.current?.abort()}
-      />
-      <DeckHeader
-        name={d.name}
-        rename={(name) => change((d) => ({ ...d, name }))}
-        status={state.status}
-        save={() => void state.flush()}
-        saveCopy={() =>
-          void task(async () => {
-            await saveDeck({ ...d, id: crypto.randomUUID(), name: d.name + ' copy' });
-            setMessage('Copy saved to All files.');
-          })
-        }
-        busy={busy}
-        present={showOrder(d).length ? () => setPresent(0) : undefined}
-      >
-        <DeckFind
-          deck={d}
-          active={s.id}
-          change={change}
-          reveal={(id, object) => {
-            setActive(id);
-            setSelected(object);
-          }}
+    <Desk.Provider
+      value={{
+        ...w,
+        s,
+        d,
+        change,
+        edit,
+        selected,
+        setSelected,
+        setActive,
+        update,
+        busy,
+        task,
+        saveOutput,
+        exportHost,
+        say: setMessage,
+        error: setError,
+        start: setPresent,
+      }}
+    >
+      <section className="slides-editor sd-studio">
+        <WriterGuard
+          pending={busy || state.status !== 'Saved'}
+          flush={state.flush}
+          cancel={() => controller.current?.abort()}
         />
-        <button
-          title="Undo"
-          aria-label="Undo"
-          disabled={!past.length}
-          onClick={() => {
-            const prev = past[past.length - 1];
-            setPast(past.slice(0, -1));
-            setFuture(boundedHistory([...future].reverse().concat(d)).reverse());
-            state.change(() => prev);
-          }}
+        <DeckHeader
+          name={d.name}
+          rename={(name) => change((d) => ({ ...d, name }))}
+          status={state.status}
+          save={() => void state.flush()}
+          saveCopy={() =>
+            void task(async () => {
+              await saveDeck({ ...d, id: crypto.randomUUID(), name: d.name + ' copy' });
+              setMessage('Copy saved to All files.');
+            })
+          }
+          busy={busy}
+          present={showOrder(d).length ? () => setPresent(0) : undefined}
         >
-          <Undo2 size={18} />
-        </button>
-        <button
-          title="Redo"
-          aria-label="Redo"
-          disabled={!future.length}
-          onClick={() => {
-            setPast(boundedHistory([...past, d]));
-            state.change(() => future[0]);
-            setFuture(future.slice(1));
-          }}
-        >
-          <Redo2 size={18} />
-        </button>
-      </DeckHeader>
-      {(error || state.error) && <p role="alert">{error || state.error}</p>}
-      {message && <p role="status">{message}</p>}
-      {busy && <button onClick={() => controller.current?.abort()}>Cancel operation</button>}
-      <Ribbon
-        panels={{
-          Insert: (
-            <div className="deck-tool-row">
-              <SlideTools
-                d={d}
-                s={s}
-                change={change}
-                edit={edit}
-                setActive={setActive}
-                setSelected={setSelected}
-                busy={busy}
-                task={task}
-              />
-            </div>
-          ),
-          Design: (
-            <>
-              <DeckDesign d={d} s={s} selected={selected} change={change} />
-              <SlideSettings
-                s={s}
-                edit={edit}
-                apply={() =>
-                  change((deck) => ({
-                    ...deck,
-                    slides: deck.slides.map((page) => ({
-                      ...page,
-                      transition: s.transition,
-                      duration: s.duration,
-                    })),
-                  }))
-                }
-              />
-            </>
-          ),
-          Layers: (
-            <Layers
-              notify={setMessage}
-              slide={s}
-              selected={selected}
-              select={setSelected}
-              edit={edit}
-            />
-          ),
-          Show: (
-            <ShowSettings
-              d={d}
-              s={s}
-              change={change}
-              start={() => setPresent(d.slides.indexOf(s))}
-            />
-          ),
-          Export: (
-            <>
-              <ExportControls
-                d={d}
-                s={s}
-                busy={busy}
-                task={task}
-                saveOutput={saveOutput}
-                setMessage={setMessage}
-                exportHost={exportHost}
-              />
-              <p>
-                PPTX keeps supported transitions, slide visibility and timing. Save a native project
-                for all effects and looping. PDF includes searchable text. PDF and PNG use posters
-                for video and labels for audio.
-              </p>
-            </>
-          ),
-        }}
-      />
-      <DeckWorkspace
-        d={d}
-        s={s}
-        selected={selected}
-        setSelected={setSelected}
-        setActive={setActive}
-        edit={edit}
-        update={update}
-      />
-      <div ref={exportHost} className="slide-export-host" aria-hidden="true" />
-      {present !== undefined && (
-        <Presenter deck={d} start={present} exit={() => setPresent(undefined)} />
-      )}
-    </section>
+          <Quick />
+          <DeckFind
+            deck={d}
+            active={s.id}
+            change={change}
+            reveal={(id, object) => {
+              setActive(id);
+              setSelected(object);
+            }}
+          />
+          <button
+            title="Undo"
+            aria-label="Undo"
+            disabled={!past.length}
+            onClick={() => {
+              const prev = past[past.length - 1];
+              setPast(past.slice(0, -1));
+              setFuture(boundedHistory([...future].reverse().concat(d)).reverse());
+              state.change(() => prev);
+            }}
+          >
+            <Undo2 size={18} />
+          </button>
+          <button
+            title="Redo"
+            aria-label="Redo"
+            disabled={!future.length}
+            onClick={() => {
+              setPast(boundedHistory([...past, d]));
+              state.change(() => future[0]);
+              setFuture(future.slice(1));
+            }}
+          >
+            <Redo2 size={18} />
+          </button>
+        </DeckHeader>
+        {(error || state.error) && <p role="alert">{error || state.error}</p>}
+        {message && <p role="status">{message}</p>}
+        {busy && <button onClick={() => controller.current?.abort()}>Cancel operation</button>}
+        <RibbonContent />
+        <Panel message={message} error={error} cancel={() => controller.current?.abort()} />
+        <DeckWorkspace
+          d={d}
+          s={s}
+          selected={selected}
+          setSelected={setSelected}
+          setActive={setActive}
+          edit={edit}
+          update={update}
+        />
+        <Status />
+        {w.session && (
+          <Presenter
+            {...w.session}
+            exit={() => w.play(undefined)}
+            record={(times) =>
+              change((d) => ({
+                ...d,
+                slides: d.slides.map((v) =>
+                  times.has(v.id) ? { ...v, advance: times.get(v.id) } : v,
+                ),
+              }))
+            }
+          />
+        )}
+        <div ref={exportHost} className="slide-export-host" aria-hidden="true" />
+        {present !== undefined && (
+          <Presenter deck={d} start={present} exit={() => setPresent(undefined)} />
+        )}
+      </section>
+    </Desk.Provider>
   );
 }

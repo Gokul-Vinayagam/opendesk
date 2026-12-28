@@ -35,7 +35,10 @@ export default function Entrance({
       ref={host}
       className="slide-object-content"
       style={{
-        background: object.kind === 'image' || object.transparent ? 'transparent' : object.fill,
+        background:
+          object.kind === 'image' || object.shape || object.transparent
+            ? 'transparent'
+            : object.fill,
         ...(object.kind === 'text'
           ? ({
               display: 'flex',

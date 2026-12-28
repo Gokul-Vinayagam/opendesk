@@ -1,3 +1,5 @@
+import { isGeometry } from '../slides/desk/shapes';
+import { safeLink } from '../slides/desk/extras';
 import { pptxText, slideColors } from './pptxText';
 import { geometry, emptyPrompt } from './pptxGeometry';
 import { pptxEntrances } from './entrances';
@@ -12,6 +14,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     if (!entries[path]) throw new Error('PPTX is missing ' + path);
     return xmlDocument(strFromU8(entries[path]));
   };
+  const urls = new Map<string, string>();
   const rels = (path: string) => {
     const bits = path.split('/'),
       name = bits.pop();
@@ -19,7 +22,12 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
     const map = new Map<string, { path: string; type: string }>();
     if (entries[relpath])
       for (const r of descendants(read(relpath), 'Relationship')) {
-        if (attribute(r, 'TargetMode') === 'External') continue;
+        if (attribute(r, 'TargetMode') === 'External') {
+          const url = attribute(r, 'Target');
+          if (attribute(r, 'Type').endsWith('/hyperlink') && safeLink(url))
+            urls.set(path + '#' + attribute(r, 'Id'), url);
+          continue;
+        }
         map.set(attribute(r, 'Id'), {
           path: relativePath(path, attribute(r, 'Target')),
           type: attribute(r, 'Type'),
@@ -187,7 +195,8 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
       } else {
         const texts = descendants(element, 'p');
         const shape = descendants(element, 'prstGeom')[0]?.getAttribute('prst') ?? 'rect';
-        if (!['rect', 'roundRect', 'ellipse'].includes(shape)) {
+        if (editable && isGeometry(shape)) item.shape = shape;
+        else if (!['rect', 'roundRect', 'ellipse'].includes(shape)) {
           slide.unsupported.push('custom shape ' + shape);
           continue;
         }
@@ -195,7 +204,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.fill = solid(fill) ?? 'transparent';
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
-          if (!editable || shape !== 'ellipse') item.kind = 'text';
+          if (!item.shape && (!editable || shape !== 'ellipse')) item.kind = 'text';
           item.text = texts
             .map((p) =>
               descendants(p, 't')
@@ -205,6 +214,15 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
             .join('\n');
           Object.assign(item, pptxText(element, pres, layout, master, solid, theme));
         }
+      }
+      const link = descendants(element, 'hlinkClick')[0]?.getAttribute('r:id');
+      if (editable && link && urls.has(path + '#' + link)) item.link = urls.get(path + '#' + link);
+      const dest = link && relationships.get(link);
+      if (dest && dest.type.endsWith('/slide')) {
+        const index = ids.findIndex(
+          (id) => links.get(id.getAttribute('r:id') ?? '')?.path === dest.path,
+        );
+        if (index >= 0) item.targetIndex = index;
       }
       slide.items.push(item);
       if (id) targets.set(id, item);

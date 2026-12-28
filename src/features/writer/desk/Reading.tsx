@@ -2,6 +2,17 @@ import { useState, useEffect } from 'react';
 import { useTools, selected, insertText } from './context';
 export function Reading() {
   const { e, work, say } = useTools();
+  return <Speech work={work} say={say} text={selected(e) || e.getText()} />;
+}
+export function Speech({
+  work,
+  say,
+  text,
+}: {
+  work: (fn: () => Promise<void>) => Promise<void>;
+  say: (msg: string) => void;
+  text: string;
+}) {
   const [voices, set] = useState<SpeechSynthesisVoice[]>([]);
   const [id, choose] = useState(0);
   const [speed, rate] = useState(1);
@@ -44,7 +55,6 @@ export function Reading() {
           <button
             onClick={() =>
               void work(async () => {
-                const text = selected(e) || e.getText();
                 if (!text.trim()) throw Error('Select some text first.');
                 speechSynthesis.cancel();
                 for (const line of text.match(/[\s\S]{1,800}(?:\s|$)|[\s\S]{1,800}/g) ?? []) {
@@ -79,6 +89,26 @@ type Translator = {
 export function Translate() {
   const { e, work, close } = useTools();
   const text = selected(e) || e.getText();
+  return (
+    <Translation
+      text={text}
+      work={work}
+      insert={(value) => {
+        insertText(e, value);
+        close();
+      }}
+    />
+  );
+}
+export function Translation({
+  work,
+  insert,
+  text,
+}: {
+  work: (fn: () => Promise<void>) => Promise<void>;
+  insert: (value: string) => void;
+  text: string;
+}) {
   const [from, source] = useState('en'),
     [to, target] = useState('ta'),
     [result, set] = useState('');
@@ -132,8 +162,7 @@ export function Translate() {
       <button
         disabled={!result}
         onClick={() => {
-          insertText(e, result);
-          close();
+          insert(result);
         }}
       >
         Insert translation

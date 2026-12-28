@@ -7,6 +7,22 @@ const tilt = (axis: string, angle: number) => ({
 const presets = {
   none: {},
   fade: { opacity: 0 },
+  morph: { opacity: 0.82 },
+  ripple: { transform: 'scale(.88) skewX(9deg)', filter: 'blur(9px)', opacity: 0.08 },
+  news: { transform: 'rotate(540deg) scale(.02)', opacity: 0.1 },
+  diamond: { clipPath: 'polygon(50% 50%,50% 50%,50% 50%,50% 50%)' },
+  wheel: { transform: 'rotate(-240deg)', clipPath: 'circle(0% at 50% 50%)' },
+  'crawl in': { transform: 'translateY(32%)', opacity: 0 },
+  dissolve: { opacity: 0.02, filter: 'contrast(4) blur(6px)' },
+  blinds: {
+    clipPath:
+      'polygon(0% 0%,100% 0%,100% 0%,0% 0%,0% 25%,100% 25%,100% 25%,0% 25%,0% 50%,100% 50%,100% 50%,0% 50%,0% 75%,100% 75%,100% 75%,0% 75%)',
+  },
+  checkerboard: {
+    clipPath:
+      'polygon(0% 0%,50% 0%,50% 0%,50% 50%,100% 50%,100% 50%,50% 50%,50% 50%,0% 50%,0% 50%)',
+  },
+  appear: { opacity: 0.001 },
   push: move(100, 0),
   'push right': move(-100, 0),
   'push up': move(0, 100),
@@ -50,9 +66,23 @@ export function frames(name: Transition): Keyframe[] {
     end.clipPath = String(first.clipPath).startsWith('circle')
       ? String(first.clipPath).replace('circle(0%', 'circle(150%')
       : 'inset(0)';
+  if (name === 'diamond') end.clipPath = 'polygon(50% -50%,150% 50%,50% 150%,-50% 50%)';
+  if (name === 'blinds')
+    end.clipPath =
+      'polygon(0% 0%,100% 0%,100% 25%,0% 25%,0% 25%,100% 25%,100% 50%,0% 50%,0% 50%,100% 50%,100% 75%,0% 75%,0% 75%,100% 75%,100% 100%,0% 100%)';
+  if (name === 'checkerboard')
+    end.clipPath =
+      'polygon(0% 0%,50% 0%,100% 0%,100% 50%,100% 50%,100% 100%,50% 100%,50% 100%,0% 100%,0% 50%)';
   if (first.transform) end.transform = 'none';
   if (first.filter) end.filter = 'none';
   if (first.opacity !== undefined) end.opacity = 1;
+  if (name === 'appear') return [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 0.01 }, end];
+  if (name === 'ripple')
+    return [
+      first,
+      { transform: 'scale(1.04) skewX(-4deg)', filter: 'blur(2px)', opacity: 0.85 },
+      end,
+    ];
   return [first, end];
 }
 export function playTransition(page: HTMLElement, name: Transition, seconds = 0.4) {

@@ -4,12 +4,26 @@ import { ImageInput } from '../../pdf/Signature';
 import { useTools } from './context';
 export function Drawing() {
   const { panel, work, report } = useTools();
+  const insert = usePicture();
+  return <DrawPad panel={panel} work={work} report={report} insert={insert} />;
+}
+export function DrawPad({
+  panel,
+  insert,
+  work,
+  report,
+}: {
+  panel: string;
+  insert: (src: string) => void;
+  report: (msg: string) => void;
+  work: (fn: () => Promise<void>) => Promise<void>;
+}) {
   const pad = useRef<HTMLCanvasElement>(null);
   const [color, change] = useState('#143872');
   const [width, size] = useState(4);
   const [typed, set] = useState('');
   const [drawn, draw] = useState(false);
-  const insert = usePicture();
+
   function ink(v: PointerEvent<HTMLCanvasElement>) {
     const c = v.currentTarget;
     const start = v.type === 'pointerdown';

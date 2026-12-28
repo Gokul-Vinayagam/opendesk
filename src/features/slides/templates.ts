@@ -11,7 +11,12 @@ export const themes = {
   Forest: ['#f5faf6', '#184a33', '#d3eadc'],
   Ocean: ['#f2f8ff', '#164671', '#d4e8ff'],
   Plum: ['#faf5fc', '#542166', '#ecd8f2'],
+  Ember: ['#fff6ef', '#62220e', '#ffdabd'],
   Midnight: ['#101b2c', '#ffffff', '#203451'],
+  Slate: ['#eaf0f9', '#132840', '#b9cee6'],
+  Citrus: ['#fbfdda', '#25422b', '#d8ed67'],
+  Coral: ['#fff2f4', '#661e3c', '#ffbaca'],
+  Ink: ['#ffffff', '#101317', '#dfe4e7'],
 } as const;
 export function applyTheme(d: Deck, name: keyof typeof themes): Deck {
   const [bg, ink, accent] = themes[name];

@@ -1,3 +1,5 @@
+import { useKeys } from './desk/keys';
+import { usePlayback, type Playback } from './desk/playback';
 import Transcripts from './Transcripts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playTransition } from './transitions';
@@ -12,7 +14,8 @@ export default function Presenter({
   deck,
   exit,
   start = 0,
-}: {
+  ...options
+}: Playback & {
   deck: Deck;
   start?: number;
   exit: () => void;
@@ -29,7 +32,7 @@ export default function Presenter({
     else exit();
   }, [exit, ink.saving, ink.unsaved]);
   const [seconds, setSeconds] = useState(0),
-    [notes, setNotes] = useState(false),
+    [notes, setNotes] = useState(!!options.notes),
     [laser, setLaser] = useState(false),
     [point, setPoint] = useState({ x: 0, y: 0 });
   const {
@@ -48,6 +51,15 @@ export default function Presenter({
   } = useShow(deck, start, confirmExit || ink.saving || mode !== 'off' || notes || transcripts);
   const host = useRef<HTMLDialogElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const { action, msg, finish } = usePlayback(
+    options,
+    current,
+    step,
+    order,
+    deck.slides.map((s) => s.id),
+    jump,
+    page,
+  );
   useEffect(() => {
     const effect = playTransition(page.current!, current.transition, current.duration);
     return () => effect?.cancel();
@@ -62,34 +74,7 @@ export default function Presenter({
     const id = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, []);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLElement &&
-        (e.target.closest('dialog') !== host.current ||
-          (e.key === ' ' && e.target.closest('button')))
-      )
-        return;
-      if (
-        e.key !== 'Escape' &&
-        e.target instanceof HTMLElement &&
-        (['AUDIO', 'VIDEO', 'INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||
-          e.target.hasAttribute('data-ink-canvas'))
-      )
-        return;
-      if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) {
-        e.preventDefault();
-        next();
-      }
-      if (['ArrowLeft', 'PageUp'].includes(e.key)) {
-        e.preventDefault();
-        previous();
-      }
-      if (e.key === 'Escape') safeExit();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [previous, next, safeExit]);
+  useKeys(host, previous, next, safeExit);
   return (
     <dialog
       onCancel={(e) => {
@@ -114,9 +99,17 @@ export default function Presenter({
           )
         }
         className="slide-present-page"
+        onClick={(e) => {
+          if (
+            !current.noClick &&
+            mode === 'off' &&
+            !(e.target as HTMLElement).closest('video,audio,button:not(:disabled)')
+          )
+            next();
+        }}
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
-        <Stage slide={current} readonly playback={step} />
+        <Stage slide={current} readonly playback={step} action={action} />
         <InkCanvas
           strokes={strokesFor(ink.ink, current.id)}
           change={(strokes) => ink.change(current.id, strokes)}
@@ -125,8 +118,24 @@ export default function Presenter({
           width={penWidth}
         />
       </div>
+      {msg && <p role="status">{msg}</p>}
       {laser && <span className="slide-laser" style={{ left: point.x, top: point.y }} />}
       <div className="slide-tools">
+        {options.countdown && (
+          <b aria-live="off">
+            {seconds >= options.countdown ? 'Time’s up' : options.countdown - seconds + ' s left'}
+          </b>
+        )}
+        {options.rehearse && (
+          <button
+            onClick={() => {
+              finish();
+              safeExit();
+            }}
+          >
+            Save step timings
+          </button>
+        )}
         <button onClick={previous} disabled={!position}>
           Previous
         </button>

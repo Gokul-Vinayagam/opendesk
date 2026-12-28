@@ -133,9 +133,29 @@ interface LocalAPI {
 }
 export function LocalWriting() {
   const { work, e, close } = useTools();
+  return (
+    <Composition
+      initial={selected(e)}
+      work={work}
+      insert={(value) => {
+        insertText(e, value);
+        close();
+      }}
+    />
+  );
+}
+export function Composition({
+  initial,
+  work,
+  insert,
+}: {
+  initial: string;
+  work: (fn: () => Promise<void>) => Promise<void>;
+  insert: (value: string) => void;
+}) {
   const api = window as unknown as { Writer?: LocalAPI; Rewriter?: LocalAPI };
   const [mode, pick] = useState(api.Rewriter ? 'Rewrite' : 'Write');
-  const [input, set] = useState(selected(e)),
+  const [input, set] = useState(initial),
     [result, show] = useState('');
   return (
     <>
@@ -194,8 +214,7 @@ export function LocalWriting() {
           <textarea aria-label="Result" value={result} onChange={(v) => show(v.target.value)} />
           <button
             onClick={() => {
-              insertText(e, result);
-              close();
+              insert(result);
             }}
           >
             Use result
