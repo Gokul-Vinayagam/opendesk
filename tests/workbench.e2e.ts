@@ -150,6 +150,12 @@ test('folder copies verify content, keep earlier versions and deduplicate import
   await page.getByLabel('Local file').selectOption({ index: 2 });
   await click(page, 'Sync a copy');
   await expect(page.getByLabel('Folder file').locator('option')).toHaveCount(3);
+  const auto = page.getByRole('checkbox', { name: /Automatically back up this file/ });
+  await auto.check();
+  await expect(page.getByText(/The folder has this exact version/)).toBeVisible();
+  await click(page, 'Change folder');
+  await expect(auto).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Sync a copy' })).toBeEnabled();
   await page.getByLabel('Folder file').selectOption({ index: 1 });
   await click(page, 'Import a copy');
   await expect(page.getByText(/same content is stored locally/)).toBeVisible();

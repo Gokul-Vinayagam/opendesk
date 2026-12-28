@@ -113,6 +113,7 @@ export default function Sync() {
     select(copy.id);
     return 'Imported ' + name + ' as a separate copy.';
   }
+  const [connection, nextConnection] = useState(0);
   const chosen = remote.find((f) => f.name === choice);
   return (
     <>
@@ -129,7 +130,7 @@ export default function Sync() {
               void run(async () => {
                 const folder = await picker.call(window, { mode: 'readwrite' });
                 const status = await refresh(folder);
-                select('');
+                nextConnection((n) => n + 1);
                 connect(folder);
                 return status;
               })
@@ -230,7 +231,7 @@ export default function Sync() {
           )}
         </div>
       </div>
-      {dir && selected && <Watch key={selected + ':' + dir.name} id={selected} save={save} />}
+      {dir && selected && <Watch key={selected + ':' + connection} id={selected} save={save} />}
       <p role="status">{busy ? 'Checking files…' : message}</p>
       {route && <Link to={route}>Open local file</Link>}
     </>
