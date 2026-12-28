@@ -22,6 +22,16 @@ Launch Writer, Sheets, Slides, PDF Studio, OCR Studio or Converter from Home. **
 | OCR Studio | [View](docs/screenshots/suite-ocr-1440.png)       | [View](docs/screenshots/suite-ocr-360.png)       |
 | Converter  | [View](docs/screenshots/suite-converter-1440.png) | [View](docs/screenshots/suite-converter-360.png) |
 
+## Editing existing PowerPoint files
+
+Open **Slides → Open presentation** and select a local PPTX. Choose **Edit text · Keep formatting** for an existing design. Select a slide, change its individual text runs, select **Save PPTX copy**, then **Download PPTX**. Longer text may wrap differently in PowerPoint. The original on your device stays unchanged.
+
+This mode edits ordinary DrawingML text, including text in groups and table cells. It keeps the original package parts, including layouts, themes, media, notes, hyperlinks and animations. It does not show a full slide preview or edit embedded workbooks, fields or diagrams. Existing external links and embedded objects remain in downloaded copies. Open only trusted files. Save before refreshing. The worker verifies the rewritten package before adding a new local file.
+
+Use **Create editable copy** for visual editing of supported slides. It rebuilds slides and may change formatting. The importer now follows slide → layout → master placeholder inheritance. When geometry cannot be resolved safely, try **Edit text · Keep formatting** instead.
+
+Limits for direct editing include 30 MB per PPTX, 60 MB expanded, 4,000 archive entries and 4 MB XML per editable slide. Encrypted, signed, macro-enabled and malformed packages are outside this mode. ZIP compression and directory metadata can change.
+
 ## What works today
 
 - Import files from your device, drag files into the workspace, search, star, download and delete them.

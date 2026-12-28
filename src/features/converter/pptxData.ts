@@ -4,9 +4,9 @@ export function editableFrame(
   el: Element,
   rels: Map<string, { path: string; type: string }>,
   read: (path: string) => Document,
+  xfrm = descendants(el, 'xfrm')[0],
 ): SlideItem {
-  const xfrm = descendants(el, 'xfrm')[0],
-    off = xfrm && descendants(xfrm, 'off')[0],
+  const off = xfrm && descendants(xfrm, 'off')[0],
     ext = xfrm && descendants(xfrm, 'ext')[0];
   if (!off || !ext) throw new Error('unresolved data object geometry');
   const base = {

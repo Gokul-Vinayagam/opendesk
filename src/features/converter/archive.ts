@@ -1,5 +1,6 @@
 import { unzipSync, zipSync, strToU8, type Zippable } from 'fflate';
 export function unpack(data: ArrayBuffer | Uint8Array, maxFiles = 400, maxBytes = 100_000_000) {
+  const seen = new Set<string>();
   let size = 0,
     count = 0;
   try {
@@ -14,7 +15,11 @@ export function unpack(data: ArrayBuffer | Uint8Array, maxFiles = 400, maxBytes 
           file.name.includes('\\')
         )
           throw new Error('path');
-        return !file.name.endsWith('/');
+        if (file.name.endsWith('/')) return false;
+        if (seen.has(file.name) || file.name === '__proto__')
+          throw new Error('duplicate or reserved part');
+        seen.add(file.name);
+        return true;
       },
     });
   } catch {
