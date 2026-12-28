@@ -25,6 +25,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.accent = accent;
+    const chrome = document.querySelector('meta[name="theme-color"]');
+    chrome?.setAttribute(
+      'content',
+      { light: '#f5f5f3', dark: '#0e0e0e', amoled: '#000000', contrast: '#ffffff' }[theme],
+    );
   }, [theme, accent]);
   return (
     <ErrorBoundary>

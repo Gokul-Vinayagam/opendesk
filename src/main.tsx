@@ -21,3 +21,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 import './components/suite.css';
 import './components/editors.css';
+import './styles/graphite.css';
+import './features/files/dashboard.css';
+import './features/files/dashboard-layout.css';

@@ -1,8 +1,9 @@
+import { WorkspaceHeading } from '../../components/WorkspaceHeading';
 import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
-import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
+import { Blocks, File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
   createTextFile,
   importFiles,
@@ -28,6 +29,11 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
   const [deleted, setDeleted] = useState<StoredFile>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('search')) searchInput.current?.focus();
+  }, [location]);
   const refresh = async () => setFiles(await listCards());
   useEffect(() => {
     void listCards().then(setFiles);
@@ -99,7 +105,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
       onDrop={onDrop}
     >
       <div className="welcome-head">
-        <h1>{starredOnly ? 'Starred files' : 'Make room for ideas.'}</h1>
+        <WorkspaceHeading starred={starredOnly} />
         <div className="home-actions">
           {!starredOnly && (
             <button className="secondary-button" onClick={() => void create()}>
@@ -120,14 +126,9 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
             to="/?tools=assist"
             title="Offline assistant, live notes, folder sync and extensions"
           >
-            Workbench
+            <Blocks size={16} aria-hidden /> Workbench
           </Link>
           <span>Offline assistant · Live notes · Folder sync · Extensions</span>
-          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
-            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
         </div>
         <div className="section-heading">
           <div>
@@ -140,12 +141,23 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
             <Search size={17} />
             <span className="sr-only">Search files</span>
             <input
+              ref={searchInput}
               id="file-search"
               placeholder="Search files..."
+              type="search"
+              aria-keyshortcuts="Control+k Meta+k"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
+            {!query && (
+              <kbd aria-hidden>{navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'}</kbd>
+            )}
           </label>
+          <select aria-label="Sort files" value={order} onChange={(e) => sort(e.target.value)}>
+            {['Recent', 'Oldest', 'Name', 'Largest'].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
         </div>
       </div>
       <div className="file-panel">

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
 import { studios, studioKeys } from './studios';
@@ -6,6 +6,8 @@ import Logo from './Logo';
 import AppearanceButton from './AppearanceButton';
 import { PanelLeft } from 'lucide-react';
 export default function Shell({ children }: { children: ReactNode }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const navigate = useNavigate();
@@ -13,22 +15,30 @@ export default function Shell({ children }: { children: ReactNode }) {
   const tools = pathname === '/' && new URLSearchParams(search).has('tools');
   const studio = studioKeys.find((key) => pathname.startsWith('/' + key));
   useEffect(() => {
+    if (menuOpen) close.current?.focus();
+  }, [menuOpen]);
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false);
+        trigger.current?.focus();
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        setMenuOpen(false);
         navigate('/?search=1');
-        window.setTimeout(() => document.getElementById('file-search')?.focus(), 0);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  }, [navigate, menuOpen]);
   return (
     <div className="app-shell" data-compact={compact}>
-      <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
+      <aside id="workspace-menu" className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="side-top">
           <Logo />
           <button
+            ref={close}
             className="icon-button mobile-close"
             aria-label="Close menu"
             title="Close menu"
@@ -72,6 +82,9 @@ export default function Shell({ children }: { children: ReactNode }) {
       <div className="main-column">
         <header className="topbar">
           <button
+            ref={trigger}
+            aria-expanded={menuOpen}
+            aria-controls="workspace-menu"
             className="icon-button menu-button"
             aria-label="Open menu"
             title="Open menu"
@@ -106,7 +119,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
           <AppearanceButton />
           <span className="topbar-badge">
-            <span className="status-dot" /> On this device
+            <span className="status-dot" /> <span className="device-label">On this device</span>
           </span>
         </header>
         <main>{children}</main>

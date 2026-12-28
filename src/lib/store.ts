@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getSetting, putSetting } from './storage';
 
 export type Theme = 'light' | 'dark' | 'amoled' | 'contrast';
-export type Accent = 'forest' | 'blue' | 'violet' | 'coral' | 'amber' | 'teal';
+export type Accent = 'signal' | 'forest' | 'blue' | 'violet' | 'coral' | 'amber' | 'teal';
 
 interface Preferences {
   theme: Theme;
@@ -13,8 +13,8 @@ interface Preferences {
 }
 
 export const usePreferences = create<Preferences>((set) => ({
-  theme: 'light',
-  accent: 'forest',
+  theme: 'dark',
+  accent: 'signal',
   setTheme: (theme) => {
     set({ theme });
     void putSetting('theme', theme);
@@ -27,7 +27,7 @@ export const usePreferences = create<Preferences>((set) => ({
     const [theme, accent] = await Promise.all([getSetting('theme'), getSetting('accent')]);
     if (theme && ['light', 'dark', 'amoled', 'contrast'].includes(theme))
       set({ theme: theme as Theme });
-    if (accent && ['forest', 'blue', 'violet', 'coral', 'amber', 'teal'].includes(accent))
+    if (accent && ['signal', 'forest', 'blue', 'violet', 'coral', 'amber', 'teal'].includes(accent))
       set({ accent: accent as Accent });
   },
 }));
