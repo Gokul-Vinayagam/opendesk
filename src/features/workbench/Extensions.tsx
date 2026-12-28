@@ -26,12 +26,11 @@ export default function Extensions({
     active.current?.terminate();
     active.current = undefined;
   }
-  useEffect(() => {
-    warn('');
-    return cancel;
-  }, [text, draft]);
+  useEffect(() => cancel, [text, draft]);
+  const [requested, request] = useState({ text: '', draft: '' });
   function run(raw: string) {
     cancel();
+    request({ text, draft });
     warn('Running…');
     try {
       const w = new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' });
@@ -107,7 +106,10 @@ export default function Extensions({
           Install locally
         </button>
       </div>
-      {issue && <p role="alert">{issue}</p>}
+      {issue &&
+        (issue !== 'Running…' || (requested.text === text && requested.draft === draft)) && (
+          <p role="alert">{issue}</p>
+        )}
       {list.map((ext) => (
         <div className="item" key={ext.name}>
           <strong>{ext.name}</strong>
