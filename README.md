@@ -1,5 +1,14 @@
 # OpenDesk
 
+### Collections
+
+Open **Collections** in the sidebar, or search from Home and choose **Search inside files in Collections**. Group related files without moving or copying them. Filter by type and star, select results across searches, and save a named collection. Removing a collection leaves its files intact. A collection links to local IDs, so it does not serve as a backup.
+
+- Search by filename or enter a phrase of at least two characters to search supported content. Matches include extracted text from PDFs, DOCX, XLSX, PPTX, native projects, plain text and corrected OCR lines. Excerpts are temporary and processing stays on the device. The reader skips unavailable or locked content and sources over 30 MB or 200,000 characters. Use OCR first for scanned pages.
+- Select two readable files to compare extracted lines, reverse the comparison or ignore spacing. Each source can contain up to 1,500 lines. Formatting and layout are outside the comparison.
+- Select up to 50 files and choose **Create draft**. Review the extracted passages and possible follow-up lines before saving. Choose a Writer brief, a Sheets source index and task tracker, or a Slides deck with notes. The offline ranking uses existing passages and English action cues. You can edit them or supply your own text for unsupported files.
+- Download up to 100 originals totaling 30 MB in an unencrypted ZIP. Numbered names avoid collisions. Linked attachments and OCR project assets remain separate.
+
 ### Opening tools and files
 
 The start screens load independently of the document editors. Pointing at a workspace or focusing it with the keyboard primes its code. Data Saver disables speculative loading where the browser exposes that preference. Chart tools, PDF rendering for OCR, and the conversion engine load on demand.

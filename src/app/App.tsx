@@ -11,6 +11,7 @@ const SheetsStudio = lazy(studiosOnDemand.sheets);
 const ConverterStudio = lazy(studiosOnDemand.convert);
 const WriterStudio = lazy(studiosOnDemand.writer);
 const OcrStudio = lazy(studiosOnDemand.ocr);
+const Collections = lazy(() => import('../features/collections/Collections'));
 const Workbench = lazy(() => import('../features/workbench/Workbench'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
@@ -50,6 +51,7 @@ export default function App() {
         >
           <Routes>
             <Route path="/" element={params.has('tools') ? <Workbench /> : <Home />} />
+            <Route path="/collections" element={<Collections />} />
             <Route path="/starred" element={<Home starredOnly />} />
             <Route path="/slides" element={<SlidesStudio />} />
             <Route path="/sheets" element={<SheetsStudio />} />

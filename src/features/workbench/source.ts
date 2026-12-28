@@ -7,7 +7,9 @@ export function readable(f: FileInfo) {
   );
 }
 export async function extract(id: string, signal: AbortSignal) {
+  signal.throwIfAborted();
   const file = await getFile(id);
+  signal.throwIfAborted();
   if (!file || !readable(file) || file.size > 30000000)
     throw Error('Choose an available text source up to 30 MB.');
   const { name, blob } = file;
@@ -23,7 +25,9 @@ export async function extract(id: string, signal: AbortSignal) {
     for (const page of project.pages) append(pageText(page));
   } else if (/\.pdf$/i.test(name)) {
     const { getDocument } = await import('../../lib/pdfRenderer');
-    const task = getDocument({ data: await blob.arrayBuffer() });
+    const data = await blob.arrayBuffer();
+    signal.throwIfAborted();
+    const task = getDocument({ data });
     const stop = () => void task.destroy();
     signal.addEventListener('abort', stop, { once: true });
     try {
@@ -57,7 +61,13 @@ export async function extract(id: string, signal: AbortSignal) {
   } else if (/\.openslides$/i.test(name)) {
     const { readDeck } = await import('../slides/model');
     for (const slide of readDeck(await blob.text()).slides)
-      append(slide.items.map((o) => o.text).join('\n'));
+      append(
+        [
+          slide.name,
+          ...slide.items.flatMap((o) => [o.text, ...(o.rows ?? []).map((row) => row.join(' '))]),
+          slide.notes,
+        ].join('\n'),
+      );
   } else if (/\.opensheet$/i.test(name)) {
     const { readNative } = await import('../sheets/validate');
     for (const sheet of readNative(await blob.text()).sheets) {

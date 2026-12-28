@@ -1,4 +1,5 @@
 import { WorkspaceHeading } from '../../components/WorkspaceHeading';
+import FindInside from './FindInside';
 import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -160,6 +161,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
           </select>
         </div>
       </div>
+      <FindInside query={query} />
       <div className="file-panel">
         {filtered.length ? (
           <>

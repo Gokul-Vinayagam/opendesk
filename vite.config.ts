@@ -20,6 +20,7 @@ export default defineConfig({
         }
         copyFileSync('dist/index.html', 'dist/404.html');
         for (const route of [
+          'collections',
           'settings',
           'starred',
           'file',
