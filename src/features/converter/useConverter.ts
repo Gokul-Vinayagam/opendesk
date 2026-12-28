@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { putFile, downloadFile, type StoredFile } from '../../lib/storage';
-import { convert } from './engine';
+
 import { detect, targets } from './matrix';
 import { defaults, type Options, type Job, type History, type Format } from './types';
 import { loadHistory, recordConversion } from './history';
@@ -55,6 +55,7 @@ export function useConverter() {
         if (abort.signal.aborted) break;
         update(job.id, { status: 'working', progress: 'Starting…', error: undefined });
         try {
+          const { convert } = await import('./engine');
           const result = await convert(
             job.file,
             job.source,

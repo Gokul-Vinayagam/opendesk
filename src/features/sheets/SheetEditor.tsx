@@ -16,7 +16,8 @@ import { Mirror, Zoom } from './desk/View';
 import { editable } from './desk/properties';
 import './desk/desk.css';
 import DataPanel from './DataPanel';
-import Charts from './Charts';
+import { lazy, Suspense } from 'react';
+const Charts = lazy(() => import('./Charts'));
 import FilePanel from './FilePanel';
 
 import SheetViewControls from './SheetViewControls';
@@ -75,13 +76,15 @@ export default function SheetEditor({ id }: { id: string }) {
                 />
               )}
               {e.tab === 'Charts' && (
-                <Charts
-                  sheet={sheet}
-                  values={e.values}
-                  selection={e.selection}
-                  update={e.update}
-                  act={e.act}
-                />
+                <Suspense fallback={<span role="status">Loading charts…</span>}>
+                  <Charts
+                    sheet={sheet}
+                    values={e.values}
+                    selection={e.selection}
+                    update={e.update}
+                    act={e.act}
+                  />
+                </Suspense>
               )}
             </fieldset>
           )}

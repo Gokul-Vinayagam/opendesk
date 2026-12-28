@@ -4,7 +4,8 @@ import Entrance from './Entrance';
 import { buildCues } from './animation';
 import MediaVisual from './MediaVisual';
 import { isMedia } from './media';
-import DataVisual from './DataVisual';
+import { lazy, Suspense } from 'react';
+const DataVisual = lazy(() => import('./DataVisual'));
 import type { Slide, Item } from './model';
 export default function Stage({
   slide,
@@ -182,7 +183,9 @@ export default function Stage({
               ) : isMedia(o) ? (
                 <MediaVisual object={o} playing={playback !== undefined} />
               ) : o.kind === 'table' || o.kind === 'chart' ? (
-                <DataVisual object={o} />
+                <Suspense fallback={<span role="status">Loading data…</span>}>
+                  <DataVisual object={o} />
+                </Suspense>
               ) : o.kind === 'image' ? (
                 <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
               ) : (

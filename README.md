@@ -1,5 +1,11 @@
 # OpenDesk
 
+### Opening tools and files
+
+The start screens load independently of the document editors. Pointing at a workspace or focusing it with the keyboard primes its code. Data Saver disables speculative loading where the browser exposes that preference. Chart tools, PDF rendering for OCR, and the conversion engine load on demand.
+
+Writer shows the new copy name, compatibility warnings and separate create and dismiss actions. The original file remains unchanged. On small screens, the actions stack vertically.
+
 ### Workspace appearance
 
 New workspaces start in graphite Dark mode with the Signal red accent. Open Appearance from the palette icon to choose Light, Dark, AMOLED or High contrast and one of seven accent colors. High contrast uses a fixed palette for legibility. Preferences stay on this device. Changing the interface leaves document colors and exports alone.

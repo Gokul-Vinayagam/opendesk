@@ -1,6 +1,7 @@
 import { putFile, type StoredFile } from '../../lib/storage';
 import { utils } from 'xlsx';
-export const sheetsType = 'application/x-opendesk-sheets+json';
+import { sheetsType } from './gallery';
+export { sheetsType };
 export type Value = string | number | boolean;
 export interface Style {
   font?: string;

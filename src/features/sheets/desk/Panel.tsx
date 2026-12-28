@@ -12,7 +12,7 @@ import { Scenario } from './Scenario';
 import Review from './Review';
 import { View } from './View';
 import ValidationPanel from '../ValidationPanel';
-import Charts from '../Charts';
+const Charts = lazy(() => import('../Charts'));
 import { address, extent } from '../model';
 const Media = lazy(() => import('./Media').then((m) => ({ default: m.Media })));
 const Output = lazy(() => import('./Output'));

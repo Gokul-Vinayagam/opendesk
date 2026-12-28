@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getFile, listCards, getSetting, putSetting, type FileInfo } from '../../lib/storage';
 import { newWriter, writerType, type WriterNode } from './model';
 import { FilePlus2, FolderOpen, FileText, Search } from 'lucide-react';
+import ImportReview from './ImportReview';
 import TemplatePreview from './TemplatePreview';
 import { templates } from './templates';
-import { importWriter } from './import';
+import { onIntent, editors } from '../../app/intent';
 import WriterGuard from './WriterGuard';
 export default function WriterLanding({ source }: { source: string | null }) {
   const navigate = useNavigate();
@@ -25,6 +26,8 @@ export default function WriterLanding({ source }: { source: string | null }) {
       (t.name + ' ' + t.category).toLowerCase().includes(query.trim().toLowerCase()),
   );
   const controller = useRef<AbortController>();
+  const importButton = useRef<HTMLButtonElement>(null);
+  const [creating, setCreating] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     void listCards().then((files) => setRecent(files.filter((f) => f.type === writerType)));
@@ -40,9 +43,12 @@ export default function WriterLanding({ source }: { source: string | null }) {
   }, []);
   const create = async (name?: string, body?: WriterNode) => {
     try {
+      if (creating) return;
+      setCreating(true);
       const doc = await newWriter(name, body);
       navigate('/writer/?id=' + doc.id);
     } catch {
+      setCreating(false);
       setError('Could not create a document. Check available local storage.');
     }
   };
@@ -50,14 +56,18 @@ export default function WriterLanding({ source }: { source: string | null }) {
     controller.current?.abort();
     const job = new AbortController();
     controller.current = job;
+    setPending(undefined);
     setBusy(true);
     setError('');
     try {
+      const { importWriter } = await import('./import');
+      job.signal.throwIfAborted();
       const result = await importWriter(file, job.signal);
       if (job.signal.aborted) return;
       setWarnings(result.warnings);
       setPending({ name: file.name.replace(/\.[^.]+$/, '') + ' imported', body: result.body });
     } catch (e) {
+      if (controller.current !== job) return;
       setError(
         job.signal.aborted
           ? 'Import cancelled. Your source is unchanged.'
@@ -66,7 +76,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
             : 'Could not import this file.',
       );
     } finally {
-      setBusy(false);
+      if (controller.current === job) setBusy(false);
     }
   };
   useEffect(() => {
@@ -92,10 +102,14 @@ export default function WriterLanding({ source }: { source: string | null }) {
           <p>Open a local file or start a document.</p>
         </div>
         <div className="writer-actions">
-          <button className="primary-button" onClick={() => void create()}>
+          <button
+            className="primary-button"
+            {...onIntent(editors.writer)}
+            onClick={() => void create()}
+          >
             <FilePlus2 size={18} /> Blank document
           </button>
-          <button onClick={() => input.current?.click()}>
+          <button ref={importButton} onClick={() => input.current?.click()}>
             <FolderOpen size={18} />
             Import document
           </button>
@@ -121,22 +135,16 @@ export default function WriterLanding({ source }: { source: string | null }) {
       )}
       {error && <p role="alert">{error}</p>}
       {pending && (
-        <div className="writer-import-review">
-          <h2>Import ready</h2>
-          <p>
-            Your original file is unchanged. Review these compatibility notes before creating an
-            editable copy.
-          </p>
-          <ul>
-            {warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-          <button onClick={() => void create(pending.name, pending.body)}>
-            Create imported copy
-          </button>
-          <button onClick={() => setPending(undefined)}>Dismiss import</button>
-        </div>
+        <ImportReview
+          name={pending.name}
+          warnings={warnings}
+          creating={creating}
+          confirm={() => void create(pending.name, pending.body)}
+          dismiss={() => {
+            setPending(undefined);
+            importButton.current?.focus();
+          }}
+        />
       )}
       {recent.length > 0 && (
         <section className="w-recent">
@@ -144,7 +152,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
             <h2>Recent documents</h2>
             <Link to="/">All files</Link>
           </div>
-          <nav aria-label="Recent Writer documents">
+          <nav aria-label="Recent Writer documents" {...onIntent(editors.writer)}>
             {recent.slice(0, showAll ? recent.length : 4).map((f) => (
               <Link key={f.id} to={'/writer/?id=' + f.id}>
                 <FileText size={19} />
@@ -186,7 +194,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
       {!filtered.length && (
         <p role="status">No matching templates. Try another category or search.</p>
       )}
-      <div className="writer-template-grid">
+      <div className="writer-template-grid" {...onIntent(editors.writer)}>
         {filtered.map((t, i) => (
           <button
             key={t.name + i}

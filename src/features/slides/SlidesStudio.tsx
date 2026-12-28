@@ -1,3 +1,5 @@
+import { lazy } from 'react';
+import { editors, onIntent } from '../../app/intent';
 import { StudioTitle } from '../../components/Suite';
 import { Plus } from 'lucide-react';
 import Stage from './Stage';
@@ -5,10 +7,11 @@ import { useMemo, useState } from 'react';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { deck, saveDeck } from './model';
 import ImportPanel from './ImportPanel';
-import DeckEditor from './DeckEditor';
+
 import './slides.css';
 import './workspace.css';
 import { templates, fromTemplate } from './templates';
+const DeckEditor = lazy(editors.slides);
 export default function SlidesStudio() {
   const [params] = useSearchParams(),
     navigate = useNavigate(),
@@ -35,6 +38,7 @@ export default function SlidesStudio() {
         <div className="slide-tools">
           <button
             className="primary-button"
+            {...onIntent(editors.slides)}
             onClick={() => void create('Untitled presentation').catch((e) => setError(String(e)))}
           >
             <Plus size={18} /> New presentation
@@ -43,7 +47,7 @@ export default function SlidesStudio() {
         </div>
       </div>
       <h2>Start from a template</h2>
-      <div className="deck-gallery">
+      <div className="deck-gallery" {...onIntent(editors.slides)}>
         {gallery.map(({ name, first }) => (
           <button
             key={name}

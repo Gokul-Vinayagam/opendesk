@@ -1,3 +1,4 @@
+import { fileIntent } from '../app/intent';
 import { StudioMark } from './Suite';
 import { studios, studioKeys } from './studios';
 import { fileRoute } from '../lib/fileRoute';
@@ -41,7 +42,7 @@ export default function FileCard({
               : file.type || 'File';
   return (
     <div className="file-row">
-      <button className="file-name" onClick={onOpen}>
+      <button className="file-name" {...fileIntent(route)} onClick={onOpen}>
         {app ? (
           <StudioMark app={app} />
         ) : (

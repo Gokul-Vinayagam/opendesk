@@ -143,7 +143,7 @@ export default function ImportPanel({ source }: { source: string | null }) {
       )}
       {editing && original && <PowerPointText source={original} close={() => setEditing(false)} />}
       {preview && (
-        <div>
+        <div className="import-review">
           <h3>Review imported presentation</h3>
           <p>
             {preview.slides.length} slides ·{' '}
@@ -173,23 +173,26 @@ export default function ImportPanel({ source }: { source: string | null }) {
             </p>
           )}
           <p>The original is retained. Review each slide on the 16:9 canvas before sharing.</p>
-          <button
-            onClick={() =>
-              void saveDeck(preview)
-                .then(() => navigate('/slides/?id=' + preview.id))
-                .catch((e) => setError(String(e)))
-            }
-          >
-            Create editable copy
-          </button>
-          <button
-            onClick={() => {
-              setPreview(undefined);
-              setOriginal(undefined);
-            }}
-          >
-            Discard preview
-          </button>
+          <div className="review-actions">
+            <button
+              className="primary-button"
+              onClick={() =>
+                void saveDeck(preview)
+                  .then(() => navigate('/slides/?id=' + preview.id))
+                  .catch((e) => setError(String(e)))
+              }
+            >
+              Create editable copy
+            </button>
+            <button
+              onClick={() => {
+                setPreview(undefined);
+                setOriginal(undefined);
+              }}
+            >
+              Discard preview
+            </button>
+          </div>
         </div>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { onIntent, studiosOnDemand } from '../app/intent';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { HardDrive, Menu, Settings2, ShieldCheck, Star, X } from 'lucide-react';
@@ -59,7 +60,12 @@ export default function Shell({ children }: { children: ReactNode }) {
           {studioKeys.map((key) => {
             const [title, , Icon] = studios[key];
             return (
-              <NavLink key={key} to={'/' + key + '/'} onClick={() => setMenuOpen(false)}>
+              <NavLink
+                key={key}
+                {...onIntent(studiosOnDemand[key])}
+                to={'/' + key + '/'}
+                onClick={() => setMenuOpen(false)}
+              >
                 <Icon size={18} />
                 {title}
               </NavLink>

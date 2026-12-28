@@ -1,13 +1,16 @@
+import { lazy } from 'react';
+import { editors, onIntent } from '../../app/intent';
 import { StudioTitle } from '../../components/Suite';
 import { Plus, FolderOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getFile, importFiles, listCards, type FileInfo } from '../../lib/storage';
-import { blankBook, saveBook, sheetsType, type Book } from './model';
-import { templates, templateBook } from './templates';
+import type { Book } from './model';
+import { templates, sheetsType } from './gallery';
 import { sheetTask } from './client';
-import SheetEditor from './SheetEditor';
+
 import './sheets.css';
+const SheetEditor = lazy(editors.sheets);
 export default function SheetsStudio() {
   const [params] = useSearchParams(),
     navigate = useNavigate(),
@@ -20,20 +23,24 @@ export default function SheetsStudio() {
     controller = useRef<AbortController>(),
     imported = useRef('');
   useEffect(() => {
+    if (id) return;
     void listCards()
       .then((files) => setFiles(files.filter((f) => f.type === sheetsType)))
       .catch(() => setError('Could not read local workbooks.'));
   }, [id]);
   useEffect(() => () => controller.current?.abort(), []);
   const open = async (book: Book) => {
+    const { saveBook } = await import('./model');
     await saveBook(book);
     navigate('/sheets/?id=' + book.id);
   };
   const create = (name?: string) => {
     setError('');
-    void open(name ? templateBook(name) : blankBook()).catch(() =>
-      setError('Could not save the workbook. Free local storage and retry.'),
-    );
+    setBusy(true);
+    void Promise.all([import('./model'), import('./templates')])
+      .then(([m, t]) => open(name ? t.templateBook(name) : m.blankBook()))
+      .catch(() => setError('Could not save the workbook. Free local storage and retry.'))
+      .finally(() => setBusy(false));
   };
   const load = async (file: Blob, name: string, preserve: boolean) => {
     if (busy) return;
@@ -86,7 +93,12 @@ export default function SheetsStudio() {
           Start a workbook or open a spreadsheet from your device.
         </StudioTitle>{' '}
         <div className="sheets-tools">
-          <button className="primary-button" disabled={busy} onClick={() => create()}>
+          <button
+            className="primary-button"
+            {...onIntent(editors.sheets)}
+            disabled={busy}
+            onClick={() => create()}
+          >
             <Plus size={18} />
             Blank workbook
           </button>
@@ -127,7 +139,7 @@ export default function SheetsStudio() {
         </p>
       </details>
       <h2>Start with a template</h2>
-      <div className="sheets-templates">
+      <div className="sheets-templates" {...onIntent(editors.sheets)}>
         {Object.keys(templates).map((name) => (
           <button disabled={busy} key={name} onClick={() => create(name)}>
             <span className="template-grid" aria-hidden="true">
@@ -145,7 +157,7 @@ export default function SheetsStudio() {
       </div>
       <h2>Your workbooks</h2>
       {files.length ? (
-        <div className="sheet-recent">
+        <div className="sheet-recent" {...onIntent(editors.sheets)}>
           {files.map((f) => (
             <Link key={f.id} to={'/sheets/?id=' + f.id}>
               {f.name}

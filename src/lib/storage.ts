@@ -31,8 +31,17 @@ interface DeskDB extends DBSchema {
   versions: { key: string; value: StoredRecord };
 }
 
-const database = () =>
-  openDB<DeskDB>('opendesk', 2, {
+let connection: ReturnType<typeof openDB<DeskDB>> | undefined;
+function database() {
+  if (connection) return connection;
+  const pending = openDB<DeskDB>('opendesk', 2, {
+    blocking(_old, _next, event) {
+      (event.target as IDBDatabase).close();
+      if (connection === pending) connection = undefined;
+    },
+    terminated() {
+      if (connection === pending) connection = undefined;
+    },
     upgrade(db, oldVersion) {
       if (oldVersion < 1) {
         db.createObjectStore('files', { keyPath: 'id' }).createIndex('by-updated', 'updatedAt');
@@ -42,27 +51,43 @@ const database = () =>
     },
   });
 
+  connection = pending;
+  void pending.catch(() => {
+    if (connection === pending) connection = undefined;
+  });
+  return pending;
+}
+
 // Backfill pre-index workspaces lazily, one missing file at a time. Keep the
 // existing database version so older installations can still open their data.
 export async function listCards(): Promise<FileInfo[]> {
   const db = await database();
   const tx = db.transaction(['files', 'settings'], 'readwrite');
-  const ids = await tx.objectStore('files').getAllKeys();
   const settings = tx.objectStore('settings');
   const cards: FileInfo[] = [];
-  const cached = await Promise.all(ids.map((id) => settings.get(metaKey(id))));
-  for (const [i, id] of ids.entries()) {
-    const raw = cached[i];
-    if (raw) {
-      try {
-        const item = JSON.parse(raw) as FileInfo;
-        if (item.id === id && typeof item.name === 'string' && typeof item.type === 'string') {
-          cards.push(item);
-          continue;
-        }
-      } catch {
-        /* rebuild */
-      }
+  const [ids, metadata] = await Promise.all([
+    tx.objectStore('files').getAllKeys(),
+    settings.getAll(IDBKeyRange.bound(metaKey(''), metaKey('') + '\uffff')),
+  ]);
+  const cached = new Map<string, FileInfo>();
+  for (const raw of metadata) {
+    try {
+      const item = JSON.parse(raw) as FileInfo;
+      if (
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.type === 'string'
+      )
+        cached.set(item.id, item);
+    } catch {
+      /* rebuild below */
+    }
+  }
+  for (const id of ids) {
+    const item = cached.get(id);
+    if (item) {
+      cards.push(item);
+      continue;
     }
     const file = await tx.objectStore('files').get(id);
     if (file) {

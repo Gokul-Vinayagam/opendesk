@@ -1,6 +1,7 @@
 import { useDesk, WriterContext } from './desk/context';
 import { SecondView } from './desk/Views';
 import { lazy, Suspense } from 'react';
+import { usePanelPreload } from './usePanelPreload';
 const Panel = lazy(() => import('./desk/Panel'));
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '@tiptap/react';
@@ -20,6 +21,7 @@ import WriterCounts from './WriterCounts';
 import PrintPreview from './PrintPreview';
 export default function WriterEditor({ id }: { id: string }) {
   const state = useWriter(id);
+  usePanelPreload();
   const { value, status, change, flush } = state;
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [ruler, setRuler] = useState(true);

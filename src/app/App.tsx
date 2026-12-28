@@ -1,22 +1,24 @@
+import { editors, studiosOnDemand } from './intent';
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, Route, Routes, useSearchParams } from 'react-router-dom';
+import { Link, Route, Routes, useSearchParams, useLocation } from 'react-router-dom';
 import Shell from '../components/Shell';
 import ErrorBoundary from '../components/ErrorBoundary';
 import StoredFileRoute from '../components/StoredFileRoute';
 import LegacyDocumentRoute from '../components/LegacyDocumentRoute';
 import { usePreferences } from '../lib/store';
-const SlidesStudio = lazy(() => import('../features/slides/SlidesStudio'));
-const SheetsStudio = lazy(() => import('../features/sheets/SheetsStudio'));
-const ConverterStudio = lazy(() => import('../features/converter/ConverterStudio'));
-const WriterStudio = lazy(() => import('../features/writer/WriterStudio'));
-const OcrStudio = lazy(() => import('../features/ocr/OcrStudio'));
+const SlidesStudio = lazy(studiosOnDemand.slides);
+const SheetsStudio = lazy(studiosOnDemand.sheets);
+const ConverterStudio = lazy(studiosOnDemand.convert);
+const WriterStudio = lazy(studiosOnDemand.writer);
+const OcrStudio = lazy(studiosOnDemand.ocr);
 const Workbench = lazy(() => import('../features/workbench/Workbench'));
 const Home = lazy(() => import('../features/files/Home'));
 const Document = lazy(() => import('../features/editor/Document'));
 const Settings = lazy(() => import('../features/settings/Settings'));
-const PdfLibrary = lazy(() => import('../features/pdf/PdfLibrary'));
-const PdfStudio = lazy(() => import('../features/pdf/PdfStudio'));
+const PdfLibrary = lazy(studiosOnDemand.pdf);
+const PdfStudio = lazy(editors.pdf);
 export default function App() {
+  const { pathname } = useLocation();
   const [params] = useSearchParams();
   const { theme, accent, hydrate } = usePreferences();
   useEffect(() => {
@@ -35,8 +37,13 @@ export default function App() {
     <ErrorBoundary>
       <Shell>
         <Suspense
+          key={
+            pathname +
+            String(params.has('tools')) +
+            String(!pathname.startsWith('/ocr') && params.has('id'))
+          }
           fallback={
-            <div className="content" role="status">
+            <div className="content opening-workspace" role="status">
               Opening workspace…
             </div>
           }
