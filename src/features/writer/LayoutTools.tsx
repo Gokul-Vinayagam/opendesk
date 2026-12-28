@@ -15,7 +15,7 @@ export default function LayoutTools({
           value={s.size}
           onChange={(v) => change({ ...s, size: v.target.value as PageSetup['size'] })}
         >
-          {['A4', 'Letter', 'A5'].map((n) => (
+          {['A4', 'Letter', 'A5', 'A3', 'Legal', 'B5', 'Envelope DL'].map((n) => (
             <option key={n}>{n}</option>
           ))}
         </select>
@@ -39,7 +39,17 @@ export default function LayoutTools({
           max="40"
           value={s.margin}
           onChange={(v) =>
-            change({ ...s, margin: Math.max(10, Math.min(40, Number(v.target.value))) })
+            change({
+              ...s,
+              design: {
+                ...s.design,
+                top: undefined,
+                right: undefined,
+                bottom: undefined,
+                left: undefined,
+              },
+              margin: Math.max(10, Math.min(40, Number(v.target.value))),
+            })
           }
         />
       </label>

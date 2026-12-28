@@ -1,3 +1,4 @@
+import { paperDesign, surface } from './desk/layout';
 import { EditorContent, type Editor } from '@tiptap/react';
 import type { RefObject } from 'react';
 import type { WriterDocument } from './model';
@@ -17,6 +18,7 @@ export default function WriterPaper({
   ruler: boolean;
 }) {
   const [width, height] = dimensions(doc.setup);
+  const d = paperDesign(doc.setup);
   const footnotes = notes(editor);
   return (
     <div className="writer-paper-wrap">
@@ -32,17 +34,29 @@ export default function WriterPaper({
         )}
         <div
           ref={paper}
-          className="writer-paper"
+          className={
+            'writer-paper' +
+            (d.lines ? ' wd-lines' : '') +
+            (d.grid ? ' wd-genko' : '') +
+            (d.border ? ' wd-outline' : '') +
+            (d.separator ? '' : ' wd-no-separator')
+          }
           onClick={(event) => {
             if (event.target === event.currentTarget) editor.commands.focus('end');
           }}
           style={{
             width: '100%',
             minHeight: height + 'mm',
-            padding: doc.setup.margin + 'mm',
+            ...surface(doc.setup),
+            padding: [d.top, d.right, d.bottom, d.left].join('mm ') + 'mm',
             fontSize: '16px',
           }}
         >
+          {d.watermark && (
+            <div aria-hidden="true" className="wd-watermark">
+              {d.watermark}
+            </div>
+          )}
           <div className="w-corners" aria-hidden />
           <div className="writer-page-header">{doc.setup.header}</div>
           <EditorContent editor={editor} />
@@ -56,7 +70,9 @@ export default function WriterPaper({
               ))}
             </aside>
           )}
-          <div className="writer-page-footer">{doc.setup.footer}</div>
+          <div className="writer-page-footer">
+            {doc.setup.footer} {doc.setup.numbers && d.start}
+          </div>
         </div>
       </div>
     </div>

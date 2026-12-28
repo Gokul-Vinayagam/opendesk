@@ -8,6 +8,7 @@ export default function PrintPreview({
   preview: PrintPages;
   close: () => void;
 }) {
+  const [spread, toggle] = useState(!!preview.spread);
   const [urls] = useState<string[]>(() => preview.pages.map((blob) => URL.createObjectURL(blob)));
   useEffect(() => {
     return () => urls.forEach((url) => URL.revokeObjectURL(url));
@@ -37,7 +38,8 @@ export default function PrintPreview({
         text.
       </p>
       <button onClick={print}>Print pages</button>
-      <div className="writer-print-pages">
+      <button onClick={() => toggle(!spread)}>{spread ? 'Single page' : 'Multiple pages'}</button>
+      <div className="writer-print-pages" data-spread={spread}>
         {urls.map((src, i) => (
           <img key={src} src={src} alt={'Print page ' + (i + 1)} />
         ))}

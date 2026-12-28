@@ -1,3 +1,4 @@
+import { Status } from './desk/Views';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
@@ -102,6 +103,7 @@ export default function WriterHeader({
         {status === 'Saved' ? <CheckCheck size={17} /> : <LoaderCircle size={16} />}
         <span>{status}</span>
       </span>
+      <Status />
       <AppearanceButton />
       <WriterMenu
         title="Export"

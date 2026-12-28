@@ -1,3 +1,4 @@
+import type { WordReview } from './desk/wordReview';
 import {
   Paragraph,
   Table,
@@ -71,6 +72,7 @@ export async function rasterImage(
 export async function blocks(
   nodes: WriterNode[],
   list?: { ordered: boolean; level: number },
+  review?: WordReview,
 ): Promise<(Paragraph | Table)[]> {
   const output: (Paragraph | Table)[] = [];
   for (const node of nodes) {
@@ -81,7 +83,7 @@ export async function blocks(
         for (const cell of row.content ?? []) {
           cells.push(
             new TableCell({
-              children: await blocks(cell.content ?? []),
+              children: await blocks(cell.content ?? [], undefined, review),
               columnSpan: Number(cell.attrs?.colspan) || 1,
               rowSpan: Number(cell.attrs?.rowspan) || 1,
               shading: attr(cell, 'backgroundColor')
@@ -125,10 +127,14 @@ export async function blocks(
     if (node.type === 'bulletList' || node.type === 'orderedList') {
       for (const item of node.content ?? [])
         output.push(
-          ...(await blocks(item.content ?? [], {
-            ordered: node.type === 'orderedList',
-            level: Math.min(8, (list?.level ?? -1) + 1),
-          })),
+          ...(await blocks(
+            item.content ?? [],
+            {
+              ordered: node.type === 'orderedList',
+              level: Math.min(8, (list?.level ?? -1) + 1),
+            },
+            review,
+          )),
         );
       continue;
     }
@@ -142,7 +148,9 @@ export async function blocks(
           width: { size: 100, type: WidthType.PERCENTAGE },
           rows: [
             new TableRow({
-              children: [new TableCell({ children: await blocks(node.content ?? []) })],
+              children: [
+                new TableCell({ children: await blocks(node.content ?? [], undefined, review) }),
+              ],
             }),
           ],
         }),
@@ -151,17 +159,20 @@ export async function blocks(
     }
     if (node.type === 'contents') {
       output.push(
-        new Paragraph({ text: 'Contents', heading: HeadingLevel.HEADING_2 }),
+        new Paragraph({ text: attr(node, 'kind', 'Contents'), heading: HeadingLevel.HEADING_2 }),
         ...((node.attrs?.entries as string[]) ?? []).map((text) => new Paragraph(text)),
       );
       continue;
     }
     if (node.type === 'blockquote') {
-      output.push(...(await blocks(node.content ?? [])));
+      output.push(...(await blocks(node.content ?? [], undefined, review)));
       continue;
     }
     const options: IParagraphOptions = {
-      children: runs(node.content ?? []),
+      children: runs(node.content ?? [], review),
+      shading: /^#[0-9a-f]{6}$/i.test(attr(node, 'shade'))
+        ? { fill: attr(node, 'shade').slice(1) }
+        : undefined,
       heading: node.type === 'heading' ? levels[(Number(node.attrs?.level) || 1) - 1] : undefined,
       alignment: alignments[attr(node, 'textAlign') as keyof typeof alignments],
       indent: { left: (Number(node.attrs?.indent) || 0) * 360 },

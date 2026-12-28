@@ -1,3 +1,7 @@
+import { useDesk, WriterContext } from './desk/context';
+import { SecondView } from './desk/Views';
+import { lazy, Suspense } from 'react';
+const Panel = lazy(() => import('./desk/Panel'));
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '@tiptap/react';
 import { Link } from 'react-router-dom';
@@ -64,6 +68,7 @@ export default function WriterEditor({ id }: { id: string }) {
     onSelectionUpdate: () => setVersion((v) => v + 1),
   });
   const exports = useWriterExports(value, editor, flush);
+  const desk = useDesk(state, editor, exports, setZoom);
   useEffect(() => {
     if (editor && value && !initialized.current) {
       editor.commands.setContent(value.body, { emitUpdate: false });
@@ -89,7 +94,8 @@ export default function WriterEditor({ id }: { id: string }) {
         !event.defaultPrevented &&
         !document.querySelector('dialog[open]')
       ) {
-        if (focus) setFocus(false);
+        if (desk.reading) desk.toggle('Read mode');
+        else if (focus) setFocus(false);
         else setOutlineOpen(false);
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
@@ -121,99 +127,112 @@ export default function WriterEditor({ id }: { id: string }) {
   );
   void version;
   return (
-    <section className={'writer-workspace' + (focus ? ' writer-focus' : '')}>
-      <WriterHeader
-        doc={value}
-        status={status}
-        rename={(name) => change((d) => ({ ...d, name }))}
-        actions={exports}
-        recent={recent}
-      />
-      <WriterRibbon
-        editor={editor}
-        setup={value.setup}
-        change={(setup) => change((d) => ({ ...d, setup }))}
-        actions={exports}
-        save={() => void flush().catch(() => {})}
-        zoom={zoom}
-        setZoom={setZoom}
-        setFocus={setFocus}
-        outline={outlineOpen}
-        toggleOutline={toggleOutline}
-        ruler={ruler}
-        toggleRuler={() => setRuler((v) => !v)}
-      />
-      {exports.busy && (
-        <span className="writer-message" role="status">
-          {exports.busy} <button onClick={exports.cancel}>Cancel export</button>
-        </span>
-      )}
-      {(state.error || exports.error) && (
-        <p className="writer-message" role="alert">
-          {state.error || exports.error}
-        </p>
-      )}
-      {exports.notice && (
-        <p className="writer-message" role="status">
-          {exports.notice}
-        </p>
-      )}
-      <div className="writer-body">
-        {outlineOpen && (
-          <aside className="writer-outline" aria-label="Document outline">
-            <h2>
-              Outline
-              <button
-                aria-label="Close outline"
-                title="Close outline"
-                onClick={() => setOutlineOpen(false)}
-              >
-                ×
-              </button>
-            </h2>
-            {headings.length ? (
-              headings.map((h) => (
-                <button
-                  key={h.pos}
-                  style={{ paddingLeft: h.level * 8 }}
-                  onClick={() =>
-                    editor
-                      .chain()
-                      .focus()
-                      .setTextSelection(h.pos + 1)
-                      .scrollIntoView()
-                      .run()
-                  }
-                >
-                  {h.text || 'Untitled heading'}
-                </button>
-              ))
-            ) : (
-              <p>Add headings to navigate your document.</p>
-            )}
-          </aside>
+    <WriterContext.Provider value={desk}>
+      <section
+        data-modes={desk.modes.join('|')}
+        className={'writer-workspace' + (focus ? ' writer-focus' : '')}
+      >
+        <WriterHeader
+          doc={value}
+          status={status}
+          rename={(name) => change((d) => ({ ...d, name }))}
+          actions={exports}
+          recent={recent}
+        />
+        {!desk.reading && (
+          <WriterRibbon
+            editor={editor}
+            setup={value.setup}
+            change={(setup) => change((d) => ({ ...d, setup }))}
+            actions={exports}
+            save={() => void flush().catch(() => {})}
+            zoom={zoom}
+            setZoom={setZoom}
+            setFocus={setFocus}
+            outline={outlineOpen}
+            toggleOutline={toggleOutline}
+            ruler={ruler}
+            toggleRuler={() => setRuler((v) => !v)}
+          />
         )}
-        <WriterPaper editor={editor} doc={value} zoom={zoom} paper={paper} ruler={ruler} />
-      </div>
-      <WriterCounts
-        text={text}
-        paragraphs={value.body.content?.filter((n) => n.type === 'paragraph').length || 0}
-        pages={estimate}
-        zoom={zoom}
-        setZoom={setZoom}
-        focus={focus}
-        setFocus={setFocus}
-        outline={outlineOpen && !focus}
-        toggleOutline={toggleOutline}
-      />
-      {exports.preview && (
-        <PrintPreview preview={exports.preview} close={() => exports.setPreview(undefined)} />
-      )}
-      <WriterGuard
-        pending={status !== 'Saved' || !!exports.busy}
-        flush={flush}
-        cancel={exports.cancel}
-      />
-    </section>
+        {exports.busy && (
+          <span className="writer-message" role="status">
+            {exports.busy} <button onClick={exports.cancel}>Cancel export</button>
+          </span>
+        )}
+        {(state.error || exports.error) && (
+          <p className="writer-message" role="alert">
+            {state.error || exports.error}
+          </p>
+        )}
+        {exports.notice && (
+          <p className="writer-message" role="status">
+            {exports.notice}
+          </p>
+        )}
+        <div className="writer-body">
+          {outlineOpen && (
+            <aside className="writer-outline" aria-label="Document outline">
+              <h2>
+                Outline
+                <button
+                  aria-label="Close outline"
+                  title="Close outline"
+                  onClick={() => setOutlineOpen(false)}
+                >
+                  ×
+                </button>
+              </h2>
+              {headings.length ? (
+                headings.map((h) => (
+                  <button
+                    key={h.pos}
+                    style={{ paddingLeft: h.level * 8 }}
+                    onClick={() =>
+                      editor
+                        .chain()
+                        .focus()
+                        .setTextSelection(h.pos + 1)
+                        .scrollIntoView()
+                        .run()
+                    }
+                  >
+                    {h.text || 'Untitled heading'}
+                  </button>
+                ))
+              ) : (
+                <p>Add headings to navigate your document.</p>
+              )}
+            </aside>
+          )}
+          {desk.modes.includes('Split window') && <SecondView />}
+          <WriterPaper editor={editor} doc={value} zoom={zoom} paper={paper} ruler={ruler} />
+        </div>
+        <WriterCounts
+          text={text}
+          paragraphs={value.body.content?.filter((n) => n.type === 'paragraph').length || 0}
+          pages={estimate}
+          zoom={zoom}
+          setZoom={setZoom}
+          focus={focus}
+          setFocus={setFocus}
+          outline={outlineOpen && !focus}
+          toggleOutline={toggleOutline}
+        />
+        {exports.preview && (
+          <PrintPreview preview={exports.preview} close={() => exports.setPreview(undefined)} />
+        )}
+        {desk.panel && (
+          <Suspense fallback={<span role="status">Opening…</span>}>
+            <Panel key={desk.panel} />
+          </Suspense>
+        )}
+        <WriterGuard
+          pending={status !== 'Saved' || !!exports.busy}
+          flush={flush}
+          cancel={exports.cancel}
+        />
+      </section>
+    </WriterContext.Provider>
   );
 }

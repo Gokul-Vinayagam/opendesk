@@ -15,6 +15,7 @@ import {
   FilePlus2,
   BetweenHorizontalStart,
 } from 'lucide-react';
+import { insertPicture } from './desk/picture';
 import WriterDialog from './WriterDialog';
 import { outline, notes } from './inspect';
 export default function InsertTools({
@@ -37,7 +38,7 @@ export default function InsertTools({
         r.onerror = () => reject(new Error('Could not read the image.'));
         r.readAsDataURL(file);
       });
-      e.chain().focus().setImage({ src: data, alt: file.name }).run();
+      if (!insertPicture(e, data, file.name)) throw Error('Put the cursor in a paragraph first.');
     } catch (err) {
       error(err instanceof Error ? err.message : 'Image import failed.');
     }
