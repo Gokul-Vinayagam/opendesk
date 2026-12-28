@@ -2,7 +2,25 @@
 
 A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Converter adds local document, spreadsheet, image, presentation and structured-data conversions. Sheets adds local workbook editing and calculation. The Slides review branch adds local presentation editing; see its scope below.
 
-![Desktop workspace](docs/screenshots/1440.png)
+![OpenDesk app launcher and recent files](docs/screenshots/suite-library-1440.png)
+
+## Using the workspace
+
+Launch Writer, Sheets, Slides, PDF Studio, OCR Studio or Converter from Home. **Open files** adds local copies. The palette button changes the workspace theme and accent without changing document colors.
+
+- **Sheets** has template previews and a collapsible ribbon. Use Left, Right, Home and End on its tabs. Open **Layout** to freeze panes, change column widths and insert or delete rows and columns.
+- **Slides** keeps presentation controls and the filmstrip beside the canvas. The ribbon collapses for more editing space.
+- **PDF Studio** opens recent PDFs at their existing local IDs. Toggle thumbnails from the status bar, zoom from 50% to 200% or select the zoom percentage to reset. PDF Studio, Converter and OCR share the bundled PDF.js compatibility renderer and matching local worker.
+- **OCR Studio** shows the active language selection beside the processing controls. **Converter** shows batch controls when files are queued. Both accept drag and drop or file selection.
+
+| Workspace  | Desktop                                           | Phone                                            |
+| ---------- | ------------------------------------------------- | ------------------------------------------------ |
+| Home       | [View](docs/screenshots/suite-library-1440.png)   | [View](docs/screenshots/suite-library-360.png)   |
+| Sheets     | [View](docs/screenshots/suite-sheets-1440.png)    | [View](docs/screenshots/suite-sheets-360.png)    |
+| Slides     | [View](docs/screenshots/suite-slides-1440.png)    | [View](docs/screenshots/suite-slides-360.png)    |
+| PDF Studio | [View](docs/screenshots/suite-pdf-1440.png)       | [View](docs/screenshots/suite-pdf-360.png)       |
+| OCR Studio | [View](docs/screenshots/suite-ocr-1440.png)       | [View](docs/screenshots/suite-ocr-360.png)       |
+| Converter  | [View](docs/screenshots/suite-converter-1440.png) | [View](docs/screenshots/suite-converter-360.png) |
 
 ## What works today
 

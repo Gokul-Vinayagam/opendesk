@@ -134,7 +134,6 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         name={file.name}
         count={pages.length}
         selected={selected}
-        zoom={zoom}
         busy={busy}
         disabled={!!studio.progress || studio.sanitizing}
         error={error || searchError}
@@ -144,9 +143,6 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         total={pdf.numPages}
         matches={matches.length}
         onBack={() => navigate('/')}
-        onZoom={(direction) =>
-          setZoom((value) => Math.max(0.5, Math.min(2, +(value + direction * 0.25).toFixed(2))))
-        }
         onSave={() => {
           void process('copy');
         }}
@@ -213,6 +209,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
         pages={pages}
         selected={selected}
         zoom={zoom}
+        onZoom={setZoom}
         matches={matches}
         checkedPages={checked}
         onToggleCheck={toggleCheck}

@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   getDocument,
-  GlobalWorkerOptions,
   PasswordResponses,
   type PDFDocumentProxy,
   type PDFDocumentLoadingTask,
-} from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+} from '../../lib/pdfRenderer';
 import type { StoredFile } from '../../lib/storage';
-GlobalWorkerOptions.workerSrc = workerUrl;
 interface PasswordRequest {
   update: (password: string) => void;
   incorrect: boolean;

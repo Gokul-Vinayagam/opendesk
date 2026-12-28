@@ -44,7 +44,7 @@ export default function PdfPage({
   const [ratio, setRatio] = useState(1.414);
   const width = thumbnail
     ? Math.max(48, Math.min(92, containerWidth))
-    : Math.max(110, Math.min(900, 640 * zoom, containerWidth - 32));
+    : Math.min(1280, Math.max(110, Math.min(640, containerWidth - 32) * zoom));
   useEffect(() => {
     const node = root.current;
     if (!node) return;
@@ -92,6 +92,7 @@ export default function PdfPage({
         });
         try {
           await task.promise;
+          if (active) setRenderError(false);
         } catch {
           if (active) setRenderError(true);
         }

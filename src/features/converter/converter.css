@@ -129,24 +129,7 @@
 .converter-queue-actions a {
   padding: 12px;
 }
-.converter-drop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 200px;
-  width: 100%;
-  border: 2px dashed var(--border) !important;
-  background: var(--accent-soft) !important;
-}
-.converter-drop span {
-  font-size: 22px;
-  font-weight: 700;
-}
-.converter-drop small {
-  color: var(--muted);
-}
+
 .converter-queue {
   display: grid;
   gap: 16px;

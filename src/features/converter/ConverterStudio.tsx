@@ -1,3 +1,5 @@
+import { StudioTitle, DropTarget } from '../../components/Suite';
+import { Plus, ArrowRightLeft, Download, History } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getFile } from '../../lib/storage';
@@ -27,25 +29,23 @@ export default function ConverterStudio() {
   const done = state.jobs.filter((j) => j.status === 'done').length;
   return (
     <section
-      className="content converter"
+      className="content suite-page converter"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
         if (!state.busy) state.add(Array.from(e.dataTransfer.files));
       }}
     >
-      <div className="welcome-eyebrow">CONVERTER · PRIVATE BY DESIGN</div>
-      <div className="converter-heading">
-        <div>
-          <h1>New format. Same files.</h1>
-          <p>Convert locally, keep your originals, and review every result.</p>
-        </div>
+      <div className="suite-head">
+        <StudioTitle app="convert">
+          Change formats locally. Your originals stay untouched.
+        </StudioTitle>{' '}
         <button
           className="primary-button"
           disabled={state.busy}
           onClick={() => input.current?.click()}
         >
-          Add files
+          <Plus size={18} /> Add files
         </button>
       </div>
       <input
@@ -60,38 +60,49 @@ export default function ConverterStudio() {
           e.target.value = '';
         }}
       />
-      <Compatibility />
-      <details className="converter-options">
-        <summary>Settings, presets and batch names</summary>
-        <ConverterSettings value={state.options} change={state.setOptions} disabled={state.busy} />
-      </details>
-      <div className="converter-queue-actions">
-        <strong>
-          {state.jobs.length} queued · {done} complete
-        </strong>
-        <button
-          className="primary-button"
-          disabled={state.busy || !state.jobs.some((j) => j.status !== 'done')}
-          onClick={() => void state.run()}
-        >
-          Convert queue
-        </button>
-        {state.busy && <button onClick={state.cancel}>Cancel processing</button>}
-        <button disabled={state.busy || !done} onClick={() => void state.bulk()}>
-          Download all as ZIP
-        </button>
-        <button disabled={state.busy || !state.jobs.length} onClick={state.clear}>
-          Clear queue
-        </button>
-        <Link to="/">All files</Link>
-      </div>
-      {state.error && <p role="alert">{state.error}</p>}
       {!state.jobs.length && (
-        <button className="converter-drop" onClick={() => input.current?.click()}>
-          <span>Drop files here</span>
-          <small>or choose files · up to 50 files, 30 MB each</small>
-        </button>
+        <DropTarget
+          title="Drop files here"
+          disabled={state.busy}
+          onClick={() => input.current?.click()}
+        >
+          Choose up to 50 files · 30 MB each
+        </DropTarget>
       )}
+      <div className="convert-config">
+        <Compatibility />
+        <details className="converter-options">
+          <summary>Settings, presets and batch names</summary>
+          <ConverterSettings
+            value={state.options}
+            change={state.setOptions}
+            disabled={state.busy}
+          />
+        </details>
+      </div>
+      {state.jobs.length > 0 && (
+        <div className="converter-queue-actions">
+          <strong>
+            {state.jobs.length} queued · {done} complete
+          </strong>
+          <button
+            className="primary-button"
+            disabled={state.busy || !state.jobs.some((j) => j.status !== 'done')}
+            onClick={() => void state.run()}
+          >
+            <ArrowRightLeft size={17} /> Convert queue
+          </button>
+          {state.busy && <button onClick={state.cancel}>Cancel processing</button>}
+          <button disabled={state.busy || !done} onClick={() => void state.bulk()}>
+            <Download size={17} /> Download all as ZIP
+          </button>
+          <button disabled={state.busy || !state.jobs.length} onClick={state.clear}>
+            Clear queue
+          </button>
+          <Link to="/">All files</Link>
+        </div>
+      )}
+      {state.error && <p role="alert">{state.error}</p>}
       <div className="converter-queue">
         {state.jobs.map((job) => (
           <ConversionJob
@@ -107,7 +118,9 @@ export default function ConverterStudio() {
           />
         ))}
       </div>
-      <h2>Recent conversions</h2>
+      <h2>
+        <History size={18} /> Recent conversions
+      </h2>
       <div className="converter-history">
         {state.history.length ? (
           state.history.map((h) => (

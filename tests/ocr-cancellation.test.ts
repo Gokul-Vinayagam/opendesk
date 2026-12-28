@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { saveAsset } from '../src/features/ocr/assets';
 import { defaults, type OcrPage } from '../src/features/ocr/types';
 const mocks = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock('pdfjs-dist', () => ({ getDocument: mocks.load, GlobalWorkerOptions: {} }));
+vi.mock('../src/lib/pdfRenderer', () => ({ getDocument: mocks.load, GlobalWorkerOptions: {} }));
 import { renderSource } from '../src/features/ocr/import';
 it('releases the raster queue when a cancelled PDF load and its destroy promise never settle', async () => {
   const source = await saveAsset(new Blob(['PDF source'], { type: 'application/pdf' }));

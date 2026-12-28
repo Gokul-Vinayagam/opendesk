@@ -1,0 +1,559 @@
+/* Shared surfaces for the library, app launchers and editors */
+.app-shell {
+  --quiet-text: color-mix(in srgb, var(--ink) 70%, var(--surface));
+  --rim: color-mix(in srgb, var(--ink) 14%, var(--surface));
+  --tint: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --desk: color-mix(in srgb, var(--accent) 4%, #edf0f5);
+  --lift: 0 2px 4px #14233909, 0 1px 1px #14233906;
+}
+:is([data-theme='dark'], [data-theme='amoled']) .app-shell {
+  --desk: var(--canvas);
+  --tint: color-mix(in srgb, var(--accent) 14%, var(--canvas));
+  --rim: var(--border);
+  color-scheme: dark;
+}
+[data-theme='contrast'] .app-shell {
+  --rim: black;
+  --tint: white;
+  --quiet-text: black;
+}
+.app-shell .sidebar {
+  width: 214px;
+  padding: 20px 12px;
+  overflow: auto;
+  min-height: 0;
+  height: 100dvh;
+}
+.app-shell .side-top {
+  padding-left: 12px;
+  margin-bottom: 32px;
+}
+.app-shell .brand small {
+  display: none;
+}
+.app-shell .nav-caption {
+  margin: 0 0 8px;
+  padding-left: 14px;
+  letter-spacing: 0.12em;
+  color: var(--quiet-text);
+}
+.app-shell .sidebar nav {
+  gap: 2px;
+}
+.app-shell .sidebar nav .nav-caption {
+  margin: 18px 0 4px;
+}
+.app-shell .sidebar nav a {
+  min-height: 44px;
+  padding: 8px 14px;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.app-shell .sidebar nav a:last-child {
+  margin-top: 16px;
+}
+.app-shell .privacy-mark {
+  color: var(--ui-accent);
+  padding: 12px 8px;
+  gap: 7px;
+  margin-top: 20px;
+}
+.app-shell .privacy-mark span {
+  opacity: 1;
+}
+.app-shell .topbar {
+  height: 58px;
+  padding: 0 clamp(12px, 3vw, 40px);
+  background: var(--surface);
+}
+.app-shell .breadcrumbs,
+.app-shell .home,
+.app-shell .suite-page {
+  --muted: var(--quiet-text);
+}
+.app-shell :is(.home, .suite-page) {
+  width: 100%;
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(22px, 3vw, 48px) clamp(16px, 4vw, 60px) 40px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.app-shell .ocr-studio:has(.ocr-workspace) {
+  max-width: 1620px;
+}
+.app-shell :is(.home, .suite-page) h1 {
+  font-size: clamp(25px, 2.3vw, 33px);
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.app-shell :is(.home, .suite-page) h2 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  margin: 24px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-shell
+  :is(
+    .home-actions,
+    .suite-head,
+    .suite-title,
+    .suite-head > .slide-tools,
+    .suite-upload,
+    .suite-page .sheets-tools button,
+    .ocr-command,
+    .suite-page .ocr-toolbar button
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-shell :is(.suite-head, .home-actions, .suite-head > .slide-tools, .ocr-command) {
+  flex-wrap: wrap;
+}
+.app-shell :is(.suite-head, .ocr-command) {
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.app-shell .suite-title {
+  gap: 14px;
+}
+.app-shell .suite-title p,
+.app-shell .suite-page > p:not([role]) {
+  font-size: 14px;
+  color: var(--quiet-text);
+  margin: 4px 0 0;
+}
+.app-shell .home .section-heading {
+  margin-bottom: 14px;
+  align-items: center;
+  gap: 12px;
+}
+.app-shell .home .section-heading h2 {
+  margin: 0;
+}
+.app-shell .home .section-heading .count {
+  margin: 0;
+  border-radius: 6px;
+}
+.app-shell
+  :is(.home, .suite-page)
+  :is(.primary-button, .secondary-button, .suite-upload, .suite-head button) {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 9px;
+  padding: 9px 16px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.app-shell .suite-page .primary-button {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+}
+.app-shell .suite-page .primary-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+.app-shell .suite-page .suite-upload {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  border: 1px solid var(--rim);
+  color: var(--ink);
+  background: var(--surface);
+  flex-direction: row;
+  width: fit-content;
+}
+.app-shell .suite-upload input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.suite-upload:focus-within {
+  outline: 2px solid var(--ui-accent);
+}
+.suite-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 28px 0 40px;
+}
+.suite-grid a,
+.app-shell .suite-page :is(.sheets-templates, .deck-gallery) > button,
+.home .file-panel {
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  box-shadow: var(--lift);
+  border-radius: 13px;
+}
+.suite-grid a {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  padding: 22px 6px 18px;
+}
+.suite-grid small {
+  color: var(--quiet-text);
+  font-size: 12px;
+}
+.suite-grid a:hover,
+.app-shell .suite-page :is(.sheets-templates, .deck-gallery) > button:hover {
+  box-shadow: 0 4px 16px #14233912;
+  border-color: var(--ui-accent);
+}
+.studio-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--studio) 76%, white),
+    var(--studio) 78%
+  );
+  box-shadow:
+    inset 0 0 0 1px #0001,
+    0 3px 7px color-mix(in srgb, var(--studio) 18%, transparent);
+  color: #fff;
+}
+.suite-grid .studio-mark {
+  margin-bottom: 10px;
+}
+.mark-writer {
+  --studio: #315dc5;
+}
+.mark-sheets {
+  --studio: #16805a;
+}
+.mark-slides {
+  --studio: #c64f22;
+}
+.mark-pdf {
+  --studio: #c73950;
+}
+.mark-ocr {
+  --studio: #7351bc;
+}
+.mark-convert {
+  --studio: #087585;
+}
+.app-shell .suite-page .suite-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 32px 16px;
+  min-height: 230px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px dashed color-mix(in srgb, var(--ui-accent) 55%, var(--surface));
+  border-radius: 14px;
+  margin: 18px 0;
+  cursor: pointer;
+}
+.app-shell .suite-page .suite-drop:hover {
+  background: var(--accent-soft);
+  border-color: var(--ui-accent);
+}
+.suite-drop > span {
+  background: var(--accent-soft);
+  color: var(--ui-accent);
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 8px;
+}
+.suite-drop strong {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+.suite-drop small {
+  font-size: 14px;
+  color: var(--quiet-text);
+}
+.pdf-library > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--rim);
+  overflow-wrap: anywhere;
+}
+.pdf-library > a:hover {
+  background: var(--accent-soft);
+}
+.pdf-library > a small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.app-shell .suite-page > details,
+.app-shell .convert-config > details,
+.app-shell .suite-page .ocr-command,
+.app-shell .converter-queue-actions {
+  padding: 0 16px;
+  margin: 0 0 12px;
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--rim);
+  box-shadow: var(--lift);
+}
+.app-shell .suite-page summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+  min-height: 46px;
+}
+.app-shell .suite-page details[open] > summary {
+  color: var(--ui-accent);
+}
+.app-shell .suite-page .ocr-command,
+.app-shell .converter-queue-actions {
+  padding: 12px;
+  gap: 12px;
+}
+.app-shell .ocr-command :is(.ocr-project-name, .ocr-toolbar) {
+  margin: 0;
+  gap: 8px;
+  max-width: 100%;
+}
+.app-shell .ocr-command .ocr-project-name {
+  font-size: 13px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.app-shell .ocr-command .ocr-project-name input {
+  width: min(215px, 100%);
+  min-width: 0;
+  font-size: 14px;
+}
+.app-shell .suite-page .ocr-toolbar button,
+.app-shell .converter-queue-actions button {
+  padding-inline: 12px;
+  font-size: 13px;
+}
+.app-shell .converter-queue-actions strong {
+  margin-right: auto;
+}
+.app-shell .converter-queue-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.app-shell .converter-history > p,
+.app-shell .ocr-studio .ocr-note {
+  font-size: 13px;
+  color: var(--quiet-text);
+}
+.app-shell .convert-config {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.convert-config details[open] {
+  grid-column: 1/-1;
+}
+.app-shell .suite-page .sheets-templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.app-shell .sheets-templates button {
+  min-height: 0;
+  padding: 10px 10px 14px;
+  overflow: hidden;
+}
+.app-shell .sheets-templates strong {
+  padding: 0 6px;
+}
+.sheets-templates .template-grid {
+  font-size: 9px;
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  background: repeating-linear-gradient(#fff, #fff 18px, #e7ecf0 18px, #e7ecf0 19px);
+  color: #293946;
+  border: 1px solid #dde3e8;
+  border-radius: 6px;
+}
+.template-grid > span {
+  display: flex;
+  height: 19px;
+}
+.template-grid > span:first-child {
+  background: #dceee4;
+  font-weight: 700;
+}
+.template-grid > span > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px;
+  border-right: 1px solid #e7ecf0;
+}
+@media (max-width: 1140px) {
+  .suite-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell .suite-page .sheets-templates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell .welcome-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 900px) {
+  .app-shell .convert-config {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .suite-grid small {
+    display: none;
+  }
+  .app-shell .suite-page .sheets-templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 767px) {
+  .app-shell .sidebar {
+    width: 245px;
+  }
+  .app-shell .sidebar:not(.open) {
+    visibility: hidden;
+  }
+  .app-shell .home .section-heading {
+    align-items: stretch;
+  }
+  .app-shell .home-actions {
+    width: 100%;
+  }
+  .app-shell .home-actions button {
+    flex: 1;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .suite-grid {
+    margin: 20px 0 30px;
+    gap: 8px;
+  }
+  .suite-grid a {
+    font-size: 13px;
+    padding: 14px 2px 12px;
+  }
+  .suite-grid .studio-mark {
+    margin-bottom: 6px;
+    width: 38px;
+    height: 38px;
+  }
+  .app-shell .suite-title {
+    align-items: flex-start;
+  }
+  .app-shell .suite-head {
+    margin-bottom: 16px;
+  }
+  .app-shell .suite-page .suite-drop {
+    min-height: 180px;
+    padding-block: 20px;
+  }
+  .app-shell .ocr-command .ocr-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .app-shell .ocr-command .ocr-toolbar button {
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.3;
+    padding: 6px;
+    gap: 5px;
+    height: 100%;
+  }
+  .ocr-command .ocr-toolbar svg {
+    flex: none;
+  }
+  .app-shell .suite-page .suite-head :is(button, .suite-upload) {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+.app-shell .home-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-shell .suite-page .ocr-command {
+  align-items: center;
+}
+.app-shell .suite-page .ocr-command .ocr-project-name input {
+  width: 165px;
+}
+.app-shell .suite-page .ocr-command button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.app-shell .suite-page .ocr-command .ocr-toolbar button {
+  white-space: normal;
+}
+.app-shell .suite-page .ocr-command .ocr-toolbar {
+  margin: 0;
+}
+.app-shell .suite-page .ocr-command .ocr-project-name {
+  gap: 6px;
+}
+.app-shell .suite-head [aria-label='Project save status'] {
+  font-size: 13px;
+  background: var(--accent-soft);
+  padding: 4px 10px;
+  color: var(--ui-accent);
+  border-radius: 6px;
+}
+@media (max-width: 767px) {
+  .app-shell .home-actions button {
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .app-shell .home-actions button svg {
+    flex: none;
+  }
+}
+
+.app-shell .home-actions button:focus-visible,
+.app-shell .suite-page :focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.app-shell .suite-page .suite-upload:focus-within {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+}
+.app-shell .suite-page .conversion-job {
+  box-shadow: var(--lift);
+  border-color: var(--rim);
+}
+.app-shell .suite-page .ocr-workspace :is(.ocr-editor, .ocr-preview) {
+  border-radius: 12px;
+}
+.app-shell .ocr-studio .ocr-image-scroll {
+  background: var(--desk);
+}
+.app-shell .suite-page .ocr-project-name input:focus {
+  border-color: var(--ui-accent);
+}

@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
-import {
-  ArrowUpRight,
-  File,
-  FilePlus2,
-  FolderOpen,
-  Plus,
-  Search,
-  ShieldCheck,
-  Star,
-  UploadCloud,
-} from 'lucide-react';
+import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
   createTextFile,
   importFiles,
@@ -20,6 +10,7 @@ import {
   removeFile,
   type StoredFile,
 } from '../../lib/storage';
+import { Launchers } from '../../components/Suite';
 import FileCard from '../../components/FileCard';
 import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -97,49 +88,22 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
       }}
       onDrop={onDrop}
     >
-      <div className="welcome-eyebrow">
-        <span className="eyebrow-line" /> YOUR WORKSPACE
-      </div>
       <div className="welcome-head">
-        <div>
-          <h1>{starredOnly ? 'Starred files' : 'Make room for ideas.'}</h1>
-          <p>
-            {starredOnly
-              ? 'The files you want to keep close.'
-              : 'A calm place for everything you create. Your files live right here, on your device.'}
-          </p>
+        <h1>{starredOnly ? 'Starred files' : 'Make room for ideas.'}</h1>
+        <div className="home-actions">
+          {!starredOnly && (
+            <button className="secondary-button" onClick={() => void create()}>
+              <FilePlus2 size={17} /> New text document
+            </button>
+          )}
+          <button className="primary-button" onClick={() => input.current?.click()}>
+            <FolderOpen size={18} /> Open files
+          </button>
         </div>
-        <button className="primary-button" onClick={() => input.current?.click()}>
-          <UploadCloud size={18} /> Open files
-        </button>
       </div>
-      {!starredOnly && (
-        <div className="action-grid">
-          <button className="action-card" onClick={() => void create()}>
-            <span className="action-icon cream">
-              <FilePlus2 size={25} />
-            </span>
-            <span className="action-copy">
-              <strong>New text document</strong>
-              <small>Start with a blank page</small>
-            </span>
-            <ArrowUpRight className="action-arrow" size={18} aria-hidden="true" />
-          </button>
-          <button className="action-card" onClick={() => input.current?.click()}>
-            <span className="action-icon mint">
-              <FolderOpen size={25} />
-            </span>
-            <span className="action-copy">
-              <strong>Open from device</strong>
-              <small>Keep a copy in your workspace</small>
-            </span>
-            <ArrowUpRight className="action-arrow" size={18} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      {!starredOnly && <Launchers />}
       <div className="section-heading">
         <div>
-          <span className="section-kicker">YOUR LIBRARY</span>
           <h2>
             {starredOnly ? 'Starred' : 'Recent files'}{' '}
             <span className="count">{filtered.length}</span>
@@ -161,7 +125,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
           <>
             <div className="table-header">
               <span>NAME</span>
-              <span>LAST OPENED</span>
+              <span>UPDATED</span>
               <span>SIZE</span>
               <span>ACTIONS</span>
             </div>
@@ -192,7 +156,7 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
                 ? 'Try another search term.'
                 : starredOnly
                   ? 'Star a file from All files to see it here.'
-                  : 'Open a file or start a text document to see it here.'}
+                  : 'Drop files here or choose an app above to get started.'}
             </p>
             {!starredOnly && !query && (
               <button className="text-button" onClick={() => input.current?.click()}>

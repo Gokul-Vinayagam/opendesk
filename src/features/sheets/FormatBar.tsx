@@ -1,3 +1,23 @@
+import {
+  Bold,
+  Italic,
+  Underline,
+  WrapText,
+  Square,
+  ArrowDownToLine,
+  ArrowRightToLine,
+  Merge,
+  Split,
+  PaintBucket,
+  Baseline,
+} from 'lucide-react';
+const formats = {
+  bold: Bold,
+  italic: Italic,
+  underline: Underline,
+  wrap: WrapText,
+  border: Square,
+};
 import type { Style } from './model';
 export default function FormatBar({
   style,
@@ -14,15 +34,21 @@ export default function FormatBar({
 }) {
   return (
     <div className="sheets-tools" aria-label="Cell formatting">
-      {(['bold', 'italic', 'underline', 'wrap', 'border'] as const).map((key) => (
-        <button
-          key={key}
-          aria-pressed={Boolean(style[key])}
-          onClick={() => apply({ [key]: !style[key] })}
-        >
-          {key[0].toUpperCase() + key.slice(1)}
-        </button>
-      ))}
+      {(['bold', 'italic', 'underline', 'wrap', 'border'] as const).map((key) => {
+        const Icon = formats[key];
+        const label = key[0].toUpperCase() + key.slice(1);
+        return (
+          <button
+            key={key}
+            title={label}
+            aria-label={label}
+            aria-pressed={Boolean(style[key])}
+            onClick={() => apply({ [key]: !style[key] })}
+          >
+            <Icon size={17} />
+          </button>
+        );
+      })}
       <label>
         Size
         <select value={style.size ?? 11} onChange={(e) => apply({ size: Number(e.target.value) })}>
@@ -31,16 +57,18 @@ export default function FormatBar({
           ))}
         </select>
       </label>
-      <label>
-        Text color
+      <label className="ink-tool" title="Text color">
+        <Baseline size={17} />
+        <span className="sr-only">Text color</span>
         <input
           type="color"
           value={style.color ?? '#253c30'}
           onChange={(e) => apply({ color: e.target.value })}
         />
       </label>
-      <label>
-        Fill color
+      <label className="ink-tool" title="Fill color">
+        <PaintBucket size={17} />
+        <span className="sr-only">Fill color</span>
         <input
           type="color"
           value={style.background ?? '#ffffff'}
@@ -80,10 +108,22 @@ export default function FormatBar({
           ))}
         </select>
       </label>
-      <button onClick={() => fill('down')}>Fill down</button>
-      <button onClick={() => fill('right')}>Fill right</button>
-      <button onClick={merge}>Merge selection</button>
-      <button onClick={unmerge}>Unmerge</button>
+      <button title="Fill down" aria-label="Fill down" onClick={() => fill('down')}>
+        <ArrowDownToLine size={18} />
+        <span>Fill down</span>
+      </button>
+      <button title="Fill right" aria-label="Fill right" onClick={() => fill('right')}>
+        <ArrowRightToLine size={18} />
+        <span>Fill right</span>
+      </button>
+      <button title="Merge selection" aria-label="Merge selection" onClick={merge}>
+        <Merge size={18} />
+        <span>Merge selection</span>
+      </button>
+      <button title="Unmerge" aria-label="Unmerge" onClick={unmerge}>
+        <Split size={18} />
+        <span>Unmerge</span>
+      </button>
     </div>
   );
 }

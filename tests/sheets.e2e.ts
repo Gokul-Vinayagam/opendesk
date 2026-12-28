@@ -146,6 +146,7 @@ test('Sheets adjusts references, protects cells, charts and stays responsive', a
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await create(page, 'Sales report');
+  await page.getByRole('tab', { name: 'Layout', exact: true }).click();
   await page.getByLabel('Freeze rows').selectOption('1');
   await page.getByLabel('Freeze columns').selectOption('1');
   await select(page, 'A2');
