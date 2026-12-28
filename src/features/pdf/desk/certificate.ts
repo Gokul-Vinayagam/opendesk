@@ -122,7 +122,10 @@ export async function sign(doc: PDFDocument, r: Request) {
     reject('Signature verification failed. Check the key and certificate.');
   return result;
 }
-export async function checkSignature(input: ArrayBuffer) {
+export async function checkSignature(
+  input: ArrayBuffer,
+  report?: (fingerprint: string, expiry: Date) => void,
+) {
   const doc = await PDFDocument.load(input, { updateMetadata: false });
   const sigs = doc.context
     .enumerateIndirectObjects()
@@ -157,5 +160,15 @@ export async function checkSignature(input: ArrayBuffer) {
     cms.signerInfos.length !== 1
   )
     return false;
-  return cms.verify({ signer: 0, data: join(bytes, a, b), checkChain: false });
+  const options = { signer: 0, data: join(bytes, a, b), checkChain: false };
+  if (!report) return cms.verify(options);
+  const details = await cms.verify({ ...options, extendedMode: true });
+  const cert = details.signerCertificate;
+  if (details.signatureVerified && cert) {
+    const fingerprint = hex(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', cert.toSchema().toBER(false))),
+    );
+    report(fingerprint, cert.notAfter.value);
+  }
+  return details.signatureVerified === true;
 }

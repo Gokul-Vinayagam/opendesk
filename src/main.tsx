@@ -1,3 +1,4 @@
+import { consumeLaunch } from './lib/launch';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
@@ -14,6 +15,7 @@ const router = createBrowserRouter([{ path: '*', element: <App /> }], {
   basename: import.meta.env.BASE_URL.replace(/\/$/, ''),
   future: { v7_relativeSplatPath: true },
 });
+consumeLaunch((url) => void router.navigate(url));
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <RouterProvider router={router} future={{ v7_startTransition: true }} />

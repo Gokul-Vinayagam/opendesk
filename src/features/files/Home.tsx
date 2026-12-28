@@ -1,19 +1,19 @@
+import { useWords } from '../../lib/locale';
+import WorkbenchLink from './WorkbenchLink';
+import { trash, restore, type Snapshot } from '../../lib/recovery';
 import { WorkspaceHeading } from '../../components/WorkspaceHeading';
 import FindInside from './FindInside';
 import OpenEditor from './OpenEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
-import { Blocks, File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
+import { File, FilePlus2, FolderOpen, Plus, Search, ShieldCheck, Star } from 'lucide-react';
 import {
   createTextFile,
   importFiles,
   listCards,
   putFile,
-  removeFile,
-  getFile,
   toggleStar as star,
-  type StoredFile,
   type FileInfo,
 } from '../../lib/storage';
 import { Launchers } from '../../components/Suite';
@@ -21,13 +21,14 @@ import FileCard from '../../components/FileCard';
 import DropZone from '../../components/DropZone';
 import ConfirmDialog from '../../components/ConfirmDialog';
 export default function Home({ starredOnly = false }: { starredOnly?: boolean }) {
+  const t = useWords();
   const [files, setFiles] = useState<FileInfo[]>([]);
   const [order, sort] = useState('Recent');
   const [query, setQuery] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<FileInfo>();
-  const [deleted, setDeleted] = useState<StoredFile>();
+  const [deleted, setDeleted] = useState<Snapshot>();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -82,14 +83,20 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
   }, [deleted]);
   const remove = async (file: FileInfo) => {
     setPending(undefined);
-    const original = await getFile(file.id);
-    await removeFile(file.id);
-    setDeleted(original);
+    try {
+      setDeleted(await trash(file.id));
+    } catch {
+      window.alert('Could not move this file to Recovery. Check storage space.');
+    }
     await refresh();
   };
   const undo = async () => {
     if (!deleted) return;
-    await putFile(deleted);
+    try {
+      await restore(deleted.key);
+    } catch {
+      window.alert('Could not undo. Check Workbench → Recovery.');
+    }
     setDeleted(undefined);
     await refresh();
   };
@@ -110,41 +117,32 @@ export default function Home({ starredOnly = false }: { starredOnly?: boolean })
         <div className="home-actions">
           {!starredOnly && (
             <button className="secondary-button" onClick={() => void create()}>
-              <FilePlus2 size={17} /> New text document
+              <FilePlus2 size={17} /> {t('New text document')}
             </button>
           )}
           <button className="secondary-button" onClick={() => input.current?.click()}>
-            <FolderOpen size={18} /> Open files
+            <FolderOpen size={18} /> {t('Open files')}
           </button>
           {!starredOnly && <OpenEditor refresh={refresh} />}
         </div>
       </div>
       {!starredOnly && <Launchers />}
       <div className="library-controls">
-        <div className="desk-utilities">
-          <Link
-            className="secondary-button"
-            to="/?tools=assist"
-            title="Offline assistant, live notes, folder sync and extensions"
-          >
-            <Blocks size={16} aria-hidden /> Workbench
-          </Link>
-          <span>Offline assistant · Live notes · Folder sync · Extensions</span>
-        </div>
+        <WorkbenchLink />
         <div className="section-heading">
           <div>
             <h2>
-              {starredOnly ? 'Starred' : 'Recent files'}{' '}
+              {t(starredOnly ? 'Starred' : 'Recent files')}{' '}
               <span className="count">{filtered.length}</span>
             </h2>
           </div>
           <label className="search-box">
             <Search size={17} />
-            <span className="sr-only">Search files</span>
+            <span className="sr-only">{t('Search files')}</span>
             <input
               ref={searchInput}
               id="file-search"
-              placeholder="Search files..."
+              placeholder={t('Search files') + '...'}
               type="search"
               aria-keyshortcuts="Control+k Meta+k"
               value={query}

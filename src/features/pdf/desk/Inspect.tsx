@@ -148,9 +148,24 @@ export default function Inspect({ s }: { s: Studio }) {
               void s.run(async () => {
                 try {
                   const { checkSignature } = await import('./certificate');
+                  let details = '';
+                  const saved = JSON.parse(
+                    (await getSetting('pdf-public-certificates')) ?? '[]',
+                  ) as string[];
+                  const valid = await checkSignature(await s.blob.arrayBuffer(), (hash, date) => {
+                    const known = saved.some((entry) => entry.endsWith(' · SHA-256 ' + hash));
+                    details =
+                      ' Signer certificate expires ' +
+                      date.toLocaleDateString() +
+                      '. ' +
+                      (known ? 'Matches a saved fingerprint. ' : 'No saved fingerprint match. ') +
+                      'SHA-256 ' +
+                      hash;
+                  });
                   show(
-                    (await checkSignature(await s.blob.arrayBuffer()))
-                      ? 'Detached signature matches the covered bytes. Certificate trust has not been checked.'
+                    valid
+                      ? 'Detached signature matches the covered bytes. Certificate trust has not been checked.' +
+                          details
                       : 'Signature does not match this file.',
                   );
                 } catch {
@@ -209,7 +224,11 @@ export default function Inspect({ s }: { s: Studio }) {
           </small>
         </>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status" style={{ overflowWrap: 'anywhere' }}>
+          {message}
+        </p>
+      )}
       {rows?.length === 0 && panel !== 'Validate signature' && <span>No entries found.</span>}
       {rows?.map(({ title, open, visible }, i) =>
         visible !== undefined ? (

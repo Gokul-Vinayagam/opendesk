@@ -1,3 +1,4 @@
+import { arrayNames, arrayFormula, spill } from './arrays';
 import { modern } from './modern';
 import Parser from 'fast-formula-parser';
 import * as formulas from '@formulajs/formulajs';
@@ -41,10 +42,15 @@ for (const name of blocked)
   added[name] = () => {
     throw Parser.FormulaError.NAME;
   };
-export const functionNames = [...new Set([...[...supported], ...Object.keys(added)])]
+export const functionNames = [...new Set([...arrayNames, ...[...supported], ...Object.keys(added)])]
   .filter((n) => !blocked.includes(n))
   .sort();
 export function calculate(book: Book): Results {
+  let remaining = 200000;
+  const charge = (n: number) => {
+    remaining -= n;
+    if (remaining < 0 || n > 50000) throw Error('#LIMIT!');
+  };
   const bounds = new Map(book.sheets.map((s) => [s, extent(s)]));
   const results: Results = Object.fromEntries(book.sheets.map((s) => [s.id, {}]));
   const visiting = new Set<string>(),
@@ -78,7 +84,9 @@ export function calculate(book: Book): Results {
             const v = get(ref.sheet, ref.row, ref.col);
             if (
               typeof v === 'string' &&
-              /^#(REF|DIV\/0|VALUE|NAME\?|N\/A|CYCLE|NUM|DEPTH|UNSUPPORTED)/.test(v)
+              /^#(REF|DIV\/0|VALUE|SPILL|CALC|LIMIT|NAME\?|N\/A|CYCLE|NUM|DEPTH|UNSUPPORTED)/.test(
+                v,
+              )
             )
               throw new Parser.FormulaError(v);
             return v === '' ? null : v;
@@ -114,7 +122,18 @@ export function calculate(book: Book): Results {
         }));
       depth++;
       try {
-        value = parser.parse(input.slice(1), { sheet: sheet.name, row: r, col: c }, true);
+        const match = input.match(arrayFormula);
+        value = match
+          ? spill(
+              match,
+              (row, col) => get(sheet.name, row, col),
+              charge,
+              sheet,
+              r,
+              c,
+              results[sheet.id],
+            )
+          : parser.parse(input.slice(1), { sheet: sheet.name, row: r, col: c }, true);
       } finally {
         depth--;
       }
@@ -140,6 +159,17 @@ export function calculate(book: Book): Results {
     results[sheet.id][key] = value as Value;
     return value as Value;
   };
+  for (const sheet of book.sheets)
+    for (const [ref, cell] of Object.entries(sheet.cells)) {
+      if (
+        cell.input?.startsWith('=') &&
+        cell.input.length <= 8192 &&
+        arrayFormula.test(cell.input)
+      ) {
+        const { r, c } = position(ref);
+        get(sheet.name, r + 1, c + 1);
+      }
+    }
   for (const sheet of book.sheets)
     for (const ref of Object.keys(sheet.cells)) {
       const p = position(ref);

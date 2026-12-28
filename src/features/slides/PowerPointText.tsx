@@ -1,6 +1,7 @@
 import PartSelector from './PartSelector';
 import PictureSwap from './PictureSwap';
 import type { Parts } from './preserve';
+import PackageReport from './PackageReport';
 import CopyHelp from './CopyHelp';
 import BatchEdit from './BatchEdit';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -179,6 +180,7 @@ export default function PowerPointText({
         </div>
       )}
       <section key={slide + '-' + batch}>
+        <PackageReport source={source} />
         <CopyHelp {...{ excel, word, warning, unit, empty: !runs.length }} />
         {runs.slice(batch, batch + 80).map((run, i) => (
           <div key={run.index}>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { detectRows, literal } from './table';
 import type { OcrPage } from './types';
 export default function TableReview({ page, disabled }: { page: OcrPage; disabled: boolean }) {
+  const [cuts, boundaries] = useState('');
   const [gap, setGap] = useState(1.6),
     [value, set] = useState(''),
     [id, saved] = useState(''),
@@ -12,8 +13,15 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
     try {
       warn('');
       saved('');
+      const points = cuts.trim() ? cuts.split(',').map(Number) : [];
+      if (points.some((n) => !(n > 0 && n < 100)))
+        throw Error('Enter boundaries between 0 and 100 percent.');
       set(
-        detectRows(page.lines ?? [], gap)
+        detectRows(
+          page.lines ?? [],
+          gap,
+          points.map((x) => (x * (page.width ?? 1000)) / 100),
+        )
           .map((row) => row.join('\t'))
           .join('\n'),
       );
@@ -64,6 +72,17 @@ export default function TableReview({ page, disabled }: { page: OcrPage; disable
             onChange={(e) => setGap(+e.target.value)}
           />
         </label>
+        {page.width && (
+          <label>
+            Fixed column edges (% of page width, optional)
+            <input
+              placeholder="25, 60, 80"
+              maxLength={400}
+              value={cuts}
+              onChange={(e) => boundaries(e.target.value)}
+            />
+          </label>
+        )}
         <button onClick={detect}>Detect columns</button>
         {value !== '' && (
           <>

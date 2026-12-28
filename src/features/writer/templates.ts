@@ -200,4 +200,31 @@ export const templates = [
     ],
     ['Acceptance', 'The library manager signs off after a walkthrough and a full-capacity trial.'],
   ]),
+  brief('Decision record', 'Pilot a Saturday repair clinic', [
+    [
+      'Decision needed',
+      'Approve a two-week trial at the community workshop with four repair stations.',
+    ],
+    ['Evidence', 'Of 35 recent requests, 19 came from people unable to attend weekday sessions.'],
+    [
+      'Alternatives',
+      'An evening session would use fewer volunteer hours but excludes younger riders.',
+    ],
+    [
+      'Owner and review',
+      'Mira will report attendance, cost per repair and unresolved issues on 15 May. Continue if each session serves at least 12 riders.',
+    ],
+  ]),
+  brief('Incident review', 'Delayed pickup notifications', [
+    ['Impact', 'Between 09:10 and 09:55, customers received pickup alerts up to 45 minutes late.'],
+    [
+      'Timeline',
+      '09:10 · Queue stopped draining. 09:25 · Support escalated. 09:55 · Pending messages delivered.',
+    ],
+    [
+      'Contributing factors',
+      'The existing alert tracked failed deliveries and missed growing queue age.',
+    ],
+    ['Follow-up', 'Operations will test an alert for the oldest pending message by Friday.'],
+  ]),
 ];

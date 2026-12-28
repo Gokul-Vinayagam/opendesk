@@ -40,21 +40,25 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
   if (change.kind === 'image') {
     const objects = res.lookup(name('XObject'), PDFDict).clone();
     const entries = objects.entries();
-    if (entries.length !== 1) refuse();
-    const [key, ref] = entries[0];
+    const uses = source.join('\n').match(/\/[A-Za-z0-9_-]+\s+Do\b/g);
+    if (!uses || (!change.ordinal && (entries.length !== 1 || uses.length !== 1))) refuse();
+    const selected = uses[(change.ordinal ?? 1) - 1]?.split(/\s/)[0];
+    const target = entries.find(([k]) => k.toString() === selected);
+    if (!target || uses.filter((v) => v.split(/\s/)[0] === selected).length !== 1) refuse();
+    const [key, ref] = target;
     const image = doc.context.lookup(ref);
     if (!(image instanceof PDFRawStream)) refuse();
     if (image.dict.get(name('Subtype')) !== name('Image') || image.dict.has(name('ImageMask')))
       refuse();
     if (!/^\/[A-Za-z0-9_-]+$/.test(key.toString())) refuse();
-    const uses = source.join('\n').match(/\/[A-Za-z0-9_-]+\s+Do\b/g);
-    if (uses?.length !== 1 || uses[0].split(/\s/)[0] !== key.toString()) refuse();
+
     objects.set(key, (await doc.embedPng(change.image)).ref);
     res.set(name('XObject'), objects);
     page.node.set(name('Resources'), res);
   } else {
     const { find, text } = change;
-    if (!find || !text || ![find, text].every((v) => /^[ -~]+$/.test(v))) refuse();
+    if (!find || !text || ![find, text].every((v) => /^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(v)))
+      refuse();
     const fonts = res.lookup(name('Font'), PDFDict);
     const candidates: {
       index: number;
@@ -88,10 +92,13 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
         const match = op.match(/^(?:<((?:[a-fA-F\d]{2})+)>|\(([^()]*)\)) Tj$/);
         if (inside && match) {
           const string =
-            match[2] ?? match[1].replace(/../g, (hex) => String.fromCharCode(parseInt(hex, 16)));
+            match[2] ??
+            new TextDecoder('windows-1252').decode(
+              Uint8Array.from(match[1].match(/../g) ?? [], (h) => parseInt(h, 16)),
+            );
           if (change.partial ? !string.includes(find) : string !== find) continue;
           if (
-            !/^[ -~]+$/.test(string) ||
+            !/^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(string) ||
             string.length > 32767 ||
             text.length > 32767 ||
             candidates.length >= 1000

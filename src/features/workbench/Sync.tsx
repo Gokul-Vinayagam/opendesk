@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import Watch from './Watch';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listCards, getFile, importFiles, downloadFile, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
@@ -81,6 +82,7 @@ export default function Sync() {
     pick('');
     return items.length + ' files in ' + folder.name;
   }
+  const save = useCallback((name: string, blob: Blob) => snapshot(dir!, name, blob), [dir]);
   async function push() {
     const f = await getFile(selected);
     if (!f) throw Error('Choose a file in your workspace.');
@@ -115,9 +117,9 @@ export default function Sync() {
   return (
     <>
       <p>
-        Choose a dedicated folder on this device, including one mirrored by a cloud app. Transfers
-        are manual. Your provider may upload the copies to people with access to that folder.
-        OpenDesk keeps older versions. Maximum 60 MB per file.
+        Choose a dedicated folder on this device, including one mirrored by a cloud app. Automatic
+        backup is optional. Your provider may upload the copies to people with access to that
+        folder. OpenDesk keeps older versions. Maximum 60 MB per file.
       </p>
       {picker ? (
         <div className="actions">
@@ -127,6 +129,7 @@ export default function Sync() {
               void run(async () => {
                 const folder = await picker.call(window, { mode: 'readwrite' });
                 const status = await refresh(folder);
+                select('');
                 connect(folder);
                 return status;
               })
@@ -227,6 +230,7 @@ export default function Sync() {
           )}
         </div>
       </div>
+      {dir && selected && <Watch key={selected + ':' + dir.name} id={selected} save={save} />}
       <p role="status">{busy ? 'Checking files…' : message}</p>
       {route && <Link to={route}>Open local file</Link>}
     </>

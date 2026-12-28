@@ -41,6 +41,7 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
     );
     self.postMessage({
       html: result.value,
+      source: xml.length <= 2000000 ? xml : '',
       warnings: [...warnings, ...result.messages.map((m) => m.message)],
     });
   } catch (error) {

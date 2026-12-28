@@ -1,3 +1,5 @@
+import { usePreferences } from '../lib/store';
+import { useWords } from '../lib/locale';
 import { onIntent, studiosOnDemand } from '../app/intent';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
@@ -7,6 +9,8 @@ import Logo from './Logo';
 import AppearanceButton from './AppearanceButton';
 import { PanelLeft } from 'lucide-react';
 export default function Shell({ children }: { children: ReactNode }) {
+  const t = useWords(),
+    locale = usePreferences((s) => s.locale);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,7 +38,14 @@ export default function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate, menuOpen]);
   return (
-    <div className="app-shell" data-compact={compact}>
+    <div className="app-shell" data-compact={compact} data-language={locale}>
+      <button
+        className="skip-content"
+        lang={locale}
+        onClick={() => document.getElementById('workspace-main')?.focus()}
+      >
+        {t('Skip to content')}
+      </button>
       <aside id="workspace-menu" className={`sidebar ${menuOpen ? 'open' : ''}`}>
         <div className="side-top">
           <Logo />
@@ -48,18 +59,18 @@ export default function Shell({ children }: { children: ReactNode }) {
             <X size={20} />
           </button>
         </div>
-        <div className="nav-caption">WORKSPACE</div>
-        <nav aria-label="Primary navigation">
+        <div className="nav-caption">{t('WORKSPACE')}</div>
+        <nav lang={locale} aria-label="Primary navigation">
           <NavLink to="/" end onClick={() => setMenuOpen(false)}>
-            <HardDrive size={18} /> All files
+            <HardDrive size={18} /> {t('All files')}
           </NavLink>
           <NavLink to="/collections/" onClick={() => setMenuOpen(false)}>
-            <Folders size={18} /> Collections
+            <Folders size={18} /> {t('Collections')}
           </NavLink>
           <NavLink to="/starred" onClick={() => setMenuOpen(false)}>
-            <Star size={18} /> Starred
+            <Star size={18} /> {t('Starred')}
           </NavLink>
-          <div className="nav-caption">APPS</div>
+          <div className="nav-caption">{t('APPS')}</div>
           {studioKeys.map((key) => {
             const [title, , Icon] = studios[key];
             return (
@@ -70,12 +81,12 @@ export default function Shell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen(false)}
               >
                 <Icon size={18} />
-                {title}
+                {t(title)}
               </NavLink>
             );
           })}
           <NavLink to="/settings" onClick={() => setMenuOpen(false)}>
-            <Settings2 size={18} /> Settings
+            <Settings2 size={18} /> {t('Settings')}
           </NavLink>
         </nav>
         <div className="sidebar-bottom">
@@ -111,29 +122,32 @@ export default function Shell({ children }: { children: ReactNode }) {
             <PanelLeft size={19} />
           </button>
           <div className="breadcrumbs">
-            Workspace <span>/</span>{' '}
+            {t('Workspace')} <span>/</span>{' '}
             <strong>
               {tools
-                ? 'Workbench'
+                ? t('Workbench')
                 : pathname.startsWith('/collections')
-                  ? 'Collections'
+                  ? t('Collections')
                   : studio
                     ? studios[studio][0]
                     : pathname === '/settings'
-                      ? 'Settings'
+                      ? t('Settings')
                       : pathname === '/starred'
-                        ? 'Starred'
+                        ? t('Starred')
                         : pathname.startsWith('/file/')
                           ? 'Document'
-                          : 'All files'}
+                          : t('All files')}
             </strong>
           </div>
           <AppearanceButton />
           <span className="topbar-badge">
-            <span className="status-dot" /> <span className="device-label">On this device</span>
+            <span className="status-dot" />{' '}
+            <span className="device-label">{t('On this device')}</span>
           </span>
         </header>
-        <main>{children}</main>
+        <main id="workspace-main" tabIndex={-1}>
+          {children}
+        </main>
       </div>
       {menuOpen && (
         <button

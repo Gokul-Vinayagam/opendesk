@@ -9,8 +9,12 @@ export const templates = {
   'Research briefing': ['Field study', 'Method', 'Observations', 'Next experiment'],
   'Service review': ['Support quality', 'Resolution time', 'Repeat requests', 'Decision'],
   'Product launch': ['Open day', 'Audience', 'Launch sequence', 'Measures'],
+  'Field report': ['River watch', 'Site comparison', 'Data quality', 'Next visit'],
+  'Budget request': ['Workshop funding', 'Demand', 'Cost breakdown', 'Approval'],
 };
 export const themes = {
+  Graphite: ['#161616', '#fafafa', '#4a272a'],
+  Lagoon: ['#f0fcfc', '#083d43', '#9ee5dc'],
   Forest: ['#f5faf6', '#184a33', '#d3eadc'],
   Ocean: ['#f2f8ff', '#164671', '#d4e8ff'],
   Plum: ['#faf5fc', '#542166', '#ecd8f2'],
@@ -98,6 +102,18 @@ const content: Record<Template, string[]> = {
     'Invite neighbours on Monday. Run two Saturday sessions with four repair stations.',
     'Count completed repairs and repeat bookings after 30 days.',
   ],
+  'Field report': [
+    'Spring water survey · 12 sites',
+    'Eight sites met the clarity target. Four near the bridge need another visit.',
+    'Two readings followed heavy rain. Repeat them in dry weather before comparing seasons.',
+    'Take duplicate samples upstream and at the bridge on 14 June.',
+  ],
+  'Budget request': [
+    'Fund a six-week repair clinic',
+    'The waiting list grew from 18 to 46 households in May.',
+    'Tools cost 480. Materials cost 320. Volunteers will cover staffing.',
+    'Approve 800 by Friday. Review cost per repair at week three.',
+  ],
 };
 const palettes = [
   ['#153e37', '#bbf16b', '#64b797'],
@@ -109,6 +125,8 @@ const palettes = [
   ['#34295d', '#dfd2ff', '#9586ca'],
   ['#163749', '#ffdf78', '#43a094'],
   ['#76254c', '#ffc0ab', '#df714f'],
+  ['#103734', '#99ebce', '#5bb597'],
+  ['#24242c', '#ffcc96', '#ea845c'],
 ];
 export function fromTemplate(name: Template): Deck {
   const d = deck(name);

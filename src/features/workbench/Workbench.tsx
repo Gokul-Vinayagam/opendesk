@@ -1,6 +1,17 @@
+import { useWords } from '../../lib/locale';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, FolderSync, MessagesSquare, NotebookText, Blocks } from 'lucide-react';
+import Recovery from './Recovery';
+import Split from './Split';
+import {
+  History,
+  Columns2,
+  ArrowLeft,
+  FolderSync,
+  MessagesSquare,
+  NotebookText,
+  Blocks,
+} from 'lucide-react';
 import Assistant from './Assistant';
 import Live from './Live';
 import Sync from './Sync';
@@ -10,17 +21,20 @@ const tabs = [
   ['notes', 'Live notes', MessagesSquare],
   ['sync', 'Folder sync', FolderSync],
   ['extensions', 'Extensions', Blocks],
+  ['recovery', 'Recovery', History],
+  ['split', 'Split view', Columns2],
 ] as const;
 export default function Workbench() {
+  const t = useWords();
   const [params] = useSearchParams();
   const active = tabs.find((t) => t[0] === params.get('tools')) ?? tabs[0];
   const [text, set] = useState('');
   return (
     <div className="content desk-tools">
       <Link to="/">
-        <ArrowLeft size={16} /> Back to files
+        <ArrowLeft size={16} /> {t('Back to files')}
       </Link>
-      <h1>Workbench</h1>
+      <h1>{t('Workbench')}</h1>
       <nav aria-label="Workbench tools">
         {tabs.map(([key, label, Icon]) => (
           <Link
@@ -29,13 +43,17 @@ export default function Workbench() {
             to={'/?tools=' + key}
           >
             <Icon size={19} />
-            {label}
+            {t(label)}
           </Link>
         ))}
       </nav>
       <section>
-        <h2>{active[1]}</h2>
-        {active[0] === 'notes' ? (
+        <h2>{t(active[1])}</h2>
+        {active[0] === 'recovery' ? (
+          <Recovery />
+        ) : active[0] === 'split' ? (
+          <Split />
+        ) : active[0] === 'notes' ? (
           <Live />
         ) : active[0] === 'sync' ? (
           <Sync />

@@ -98,19 +98,29 @@ export function positionedText(element: HTMLElement): OcrLine[] {
 export function printGroups(root: HTMLElement, lines: OcrLine[]): PageSlice[] {
   const origin = root.getBoundingClientRect().top;
   const groups: PageSlice[] = lines.map((l) => ({ start: l.box.y0, end: l.box.y1 }));
-  for (const el of root.querySelectorAll('h1,h2,h3,h4,h5,h6,tr,img,p')) {
+  for (const el of root.querySelectorAll(
+    'h1,h2,h3,h4,h5,h6,tr,img,p,li,blockquote,pre,figure,figcaption',
+  )) {
     const b = el.getBoundingClientRect(),
       start = b.top - origin,
       end = b.bottom - origin;
-    if (el.matches('p')) {
-      const h = parseFloat(getComputedStyle(el).lineHeight);
+    if (el.matches('p,li,blockquote,pre')) {
+      const style = getComputedStyle(el);
+      const h = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+      if (end - start <= h * 3.2 || style.breakInside === 'avoid') groups.push({ start, end });
       if (h > 0)
         groups.push(
-          { start, end: Math.min(end, start + h * 1.6) },
-          { start: Math.max(start, end - h * 1.6), end },
+          {
+            start,
+            end: Math.min(end, start + h * Math.max(1.6, (Number(style.orphans) || 2) - 0.35)),
+          },
+          {
+            start: Math.max(start, end - h * Math.max(1.6, (Number(style.widows) || 2) - 0.35)),
+            end,
+          },
         );
     } else {
-      const next = el.matches('h1,h2,h3,h4,h5,h6') ? el.nextElementSibling : null;
+      const next = el.matches('h1,h2,h3,h4,h5,h6,img') ? el.nextElementSibling : null;
       groups.push({
         start,
         end: next
@@ -118,7 +128,10 @@ export function printGroups(root: HTMLElement, lines: OcrLine[]): PageSlice[] {
               end,
               next.getBoundingClientRect().top -
                 origin +
-                (parseFloat(getComputedStyle(next).lineHeight) || 20),
+                Math.min(
+                  next.getBoundingClientRect().height,
+                  (parseFloat(getComputedStyle(next).lineHeight) || 20) * 1.65,
+                ),
             )
           : end,
       });

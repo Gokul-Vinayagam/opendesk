@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { listCards, importFiles, type FileInfo } from '../../lib/storage';
 import { extract, readable } from './source';
 import { analyze, model, generate } from './analysis';
+import { languages, proof, translator, translate } from './language';
 import Extensions from './Extensions';
 export default function Assistant({
   text,
@@ -13,6 +14,9 @@ export default function Assistant({
   set: (s: string) => void;
   extensions: boolean;
 }) {
+  const [download, offer] = useState(false),
+    [from, source] = useState('en'),
+    [to, target] = useState('ta');
   const [list, files] = useState<FileInfo[]>([]),
     [selected, select] = useState(''),
     [ready, enable] = useState(false),
@@ -28,7 +32,10 @@ export default function Assistant({
       .catch(() => say('File list unavailable. Paste a selection below.'));
     void model
       ?.availability()
-      .then((s) => enable(s === 'available'))
+      .then((s) => {
+        enable(s === 'available');
+        offer(s === 'downloadable' || s === 'downloading');
+      })
       .catch(() => enable(false));
     return () => controller.current?.abort();
   }, []);
@@ -125,6 +132,27 @@ export default function Assistant({
                     {label}
                   </button>
                 ))}
+                <button disabled={busy || !text.trim()} onClick={() => output(proof(text))}>
+                  Suggest English corrections
+                </button>
+                {download && model && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async (signal) => {
+                        say('Preparing device AI. The browser may download a large model.');
+                        if (!model) return;
+                        const session = await model.create({ signal });
+                        session.destroy();
+                        enable(true);
+                        offer(false);
+                        say('Device AI ready.');
+                      })
+                    }
+                  >
+                    Download browser AI model
+                  </button>
+                )}
                 {ready && (
                   <button
                     disabled={busy || !text.trim()}
@@ -138,9 +166,38 @@ export default function Assistant({
                   </button>
                 )}
               </div>
+              {translator && (
+                <details>
+                  <summary>Translate on device</summary>
+                  <p>Your browser may download language packs. Supported pairs vary by device.</p>
+                  <div className="actions">
+                    {[from, to].map((v, i) => (
+                      <label key={i}>
+                        {i ? 'To' : 'From'}
+                        <select value={v} onChange={(e) => (i ? target : source)(e.target.value)}>
+                          {Object.entries(languages).map(([code, label]) => (
+                            <option value={code} key={code}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                    <button
+                      disabled={busy || !text.trim() || from === to}
+                      onClick={() =>
+                        void run(async (signal) => output(await translate(text, from, to, signal)))
+                      }
+                    >
+                      Translate
+                    </button>
+                  </div>
+                </details>
+              )}
               <p>
-                Offline ranking selects sentences. Brackets give their position in the source.
-                Action items use English cues.{' '}
+                Review suggested corrections. They use simple English rules. Offline ranking selects
+                sentences. Brackets give their position in the source. Action items use English
+                cues.{' '}
                 {ready
                   ? 'Device AI runs locally. Check its answers.'
                   : 'Generative answers require an installed browser model.'}

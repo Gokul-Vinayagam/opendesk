@@ -16,6 +16,11 @@ export const metrics = [
   'min',
   'max',
   'median',
+  'lower quartile',
+  'upper quartile',
+  '90th percentile',
+  'range',
+  'product',
   'distinct',
   'stdev',
   'variance',
@@ -67,6 +72,22 @@ function aggregate(values: Bucket, metric: PivotSpec['metric']): number | undefi
       return Math.min(...nums);
     case 'max':
       return Math.max(...nums);
+    case 'product': {
+      const p = nums.reduce((a, b) => a * b, 1);
+      return Number.isFinite(p) ? p : undefined;
+    }
+    case 'range':
+      return Math.max(...nums) - Math.min(...nums);
+    case 'lower quartile':
+    case 'upper quartile':
+    case '90th percentile': {
+      nums.sort((a, b) => a - b);
+      const p =
+        (nums.length - 1) *
+        (metric === 'lower quartile' ? 0.25 : metric === 'upper quartile' ? 0.75 : 0.9);
+      const i = Math.floor(p);
+      return nums[i] + (nums[Math.ceil(p)] - nums[i]) * (p - i);
+    }
     case 'median': {
       nums.sort((a, b) => a - b);
       const n = Math.floor(nums.length / 2);

@@ -1,6 +1,6 @@
 import type { OcrLine, OcrWord } from './types';
 const middle = (w: OcrWord) => (w.box.y0 + w.box.y1) / 2;
-export function detectRows(lines: OcrLine[], spacing = 1.6) {
+export function detectRows(lines: OcrLine[], spacing = 1.6, cuts: number[] = []) {
   const items = lines
     .flatMap((l) =>
       l.text !== l.original || !l.words.length
@@ -17,6 +17,24 @@ export function detectRows(lines: OcrLine[], spacing = 1.6) {
     const row = rows.at(-1);
     if (!row || middle(w) - middle(row[0]) > unit * 0.6) rows.push([w]);
     else row.push(w);
+  }
+  if (cuts.length) {
+    if (
+      cuts.length > 79 ||
+      rows.length * (cuts.length + 1) > 25000 ||
+      cuts.some((x, i) => !Number.isFinite(x) || x <= 0 || (i && x <= cuts[i - 1]))
+    )
+      throw Error('Use increasing positive column boundaries and at most 25,000 cells.');
+    return rows.map((row) => {
+      const cells = Array<string>(cuts.length + 1).fill('');
+      for (const word of row.sort((a, b) => a.box.x0 - b.box.x0)) {
+        const middle = (word.box.x0 + word.box.x1) / 2;
+        const index = cuts.findIndex((x) => middle < x);
+        const k = index < 0 ? cuts.length : index;
+        cells[k] = (cells[k] + ' ' + word.text).trim();
+      }
+      return cells;
+    });
   }
   const groups = rows.map((row) => {
     const cells: OcrWord[] = [];

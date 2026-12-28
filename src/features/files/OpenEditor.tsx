@@ -1,3 +1,4 @@
+import { useWords } from '../../lib/locale';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FilePenLine } from 'lucide-react';
@@ -9,6 +10,7 @@ const formats =
   '.docx,.xlsx,.xls,.ods,.csv,.tsv,.ppt,.pptx,.odp,.pdf,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.opendoc,.opensheet,.openslides';
 
 export default function OpenEditor({ refresh }: { refresh: () => Promise<void> }) {
+  const t = useWords();
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const [office, setOffice] = useState<Source>();
@@ -69,7 +71,7 @@ export default function OpenEditor({ refresh }: { refresh: () => Promise<void> }
       />
       <button className="primary-button" disabled={busy} onClick={() => input.current?.click()}>
         <FilePenLine size={18} />
-        {busy ? 'Opening…' : 'Open and edit'}
+        {busy ? 'Opening…' : t('Open and edit')}
       </button>
       {busy && <button onClick={() => controller.current?.abort()}>Cancel</button>}
       {error && (

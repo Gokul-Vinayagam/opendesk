@@ -1,63 +1,14 @@
-import { openDB, type DBSchema } from 'idb';
-
-export interface StoredFile {
-  id: string;
-  name: string;
-  type: string;
-  size: number;
-  updatedAt: number;
-  starred: boolean;
-  blob: Blob;
-}
-
-export type FileInfo = Omit<StoredFile, 'blob'>;
-const metaKey = (id: string) => 'file-index-v1:' + id;
-function info({ id, name, type, size, updatedAt, starred }: FileInfo): FileInfo {
-  return { id, name, type, size, updatedAt, starred };
-}
-type StoredRecord = Omit<StoredFile, 'blob'> & { blob?: Blob; data?: ArrayBuffer };
-const encode = async ({ blob, ...file }: StoredFile): Promise<StoredRecord> => ({
-  ...file,
-  data: await blob.arrayBuffer(),
-});
-const decode = ({ data, blob, ...file }: StoredRecord): StoredFile => ({
-  ...file,
-  blob: blob ?? new Blob(data ? [data] : [], { type: file.type }),
-});
-
-interface DeskDB extends DBSchema {
-  files: { key: string; value: StoredRecord; indexes: { 'by-updated': number } };
-  settings: { key: string; value: string };
-  versions: { key: string; value: StoredRecord };
-}
-
-let connection: ReturnType<typeof openDB<DeskDB>> | undefined;
-function database() {
-  if (connection) return connection;
-  const pending = openDB<DeskDB>('opendesk', 2, {
-    blocking(_old, _next, event) {
-      (event.target as IDBDatabase).close();
-      if (connection === pending) connection = undefined;
-    },
-    terminated() {
-      if (connection === pending) connection = undefined;
-    },
-    upgrade(db, oldVersion) {
-      if (oldVersion < 1) {
-        db.createObjectStore('files', { keyPath: 'id' }).createIndex('by-updated', 'updatedAt');
-        db.createObjectStore('settings');
-      }
-      if (oldVersion < 2) db.createObjectStore('versions', { keyPath: 'id' });
-    },
-  });
-
-  connection = pending;
-  void pending.catch(() => {
-    if (connection === pending) connection = undefined;
-  });
-  return pending;
-}
-
+import {
+  database,
+  info,
+  encode,
+  decode,
+  metaKey,
+  type StoredFile,
+  type FileInfo,
+} from './database';
+export type { StoredFile, FileInfo } from './database';
+import { checkpoint, purgeHistory } from './recovery';
 // Backfill pre-index workspaces lazily, one missing file at a time. Keep the
 // existing database version so older installations can still open their data.
 export async function listCards(): Promise<FileInfo[]> {
@@ -122,10 +73,29 @@ export async function getFile(id: string): Promise<StoredFile | undefined> {
 
 export async function putFile(file: StoredFile): Promise<void> {
   const record = await encode(file);
-  const tx = (await database()).transaction(['files', 'settings'], 'readwrite');
-  await tx.objectStore('files').put(record);
-  await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
-  await tx.done;
+  const save = async (history: boolean) => {
+    const tx = (await database()).transaction(['files', 'settings', 'versions'], 'readwrite');
+    try {
+      if (history) await checkpoint(tx, file.id);
+      await tx.objectStore('files').put(record);
+      await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
+      await tx.done;
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        /* already closed */
+      }
+      await tx.done.catch(() => {});
+      throw error;
+    }
+  };
+  try {
+    await save(true);
+  } catch (e) {
+    if (e instanceof Error && e.name === 'QuotaExceededError') await save(false);
+    else throw e;
+  }
   void requestPersistence().catch(() => {
     /* Persistence is optional and must never block a completed save. */
   });
@@ -150,6 +120,7 @@ export async function removeFile(id: string): Promise<void> {
     ['files', 'versions', 'settings'],
     'readwrite',
   );
+  await purgeHistory(transaction, id);
   await Promise.all([
     transaction.objectStore('settings').delete(metaKey(id)),
     transaction.objectStore('files').delete(id),

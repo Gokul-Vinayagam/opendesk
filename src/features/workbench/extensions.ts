@@ -7,6 +7,11 @@ export const operations = [
   'uppercase',
   'lowercase',
   'number lines',
+  'reverse lines',
+  'remove numbering',
+  'normalize Unicode',
+  'quote CSV fields',
+  'sentence case',
 ] as const;
 type Operation = (typeof operations)[number];
 export interface Extension {
@@ -40,6 +45,21 @@ export function applyExtension(source: string, ext: Extension) {
   let lines = source.split(/\r?\n/);
   for (const step of ext.steps) {
     switch (step) {
+      case 'reverse lines':
+        lines.reverse();
+        break;
+      case 'remove numbering':
+        lines = lines.map((s) => s.replace(/^\s*\d+[.)]\s+/u, ''));
+        break;
+      case 'normalize Unicode':
+        lines = lines.map((s) => s.normalize('NFC'));
+        break;
+      case 'quote CSV fields':
+        lines = lines.map((s) => '"' + s.replaceAll('"', '""') + '"');
+        break;
+      case 'sentence case':
+        lines = lines.map((s) => s.replace(/\p{L}/u, (c) => c.toUpperCase()));
+        break;
       case 'trim':
         lines = lines.map((s) => s.trim());
         break;

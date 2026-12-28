@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { arrangeSlide } from './AutoGrid';
 import { themes, applyTheme } from './templates';
 import { promoteToMaster } from './master';
 import MasterEditor from './MasterEditor';
@@ -32,6 +33,32 @@ export default function DeckDesign({
             ))}
           </select>
         </label>
+        {s.items.length >= 2 && s.items.length <= 12 && (
+          <label>
+            Arrange all objects
+            <select
+              value=""
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                change((d) => ({
+                  ...d,
+                  slides: d.slides.map((v) => (v.id === s.id ? arrangeSlide(v, n) : v)),
+                }));
+              }}
+            >
+              <option value="" disabled>
+                Grid · reset rotations
+              </option>
+              {[1, 2, 3, 4]
+                .filter((n) => n <= s.items.length && Math.ceil(s.items.length / n) <= 7)
+                .map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'column' : 'columns'}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         <button className="deck-master-btn" onClick={() => setOpen(true)}>
           Edit presentation master
         </button>
