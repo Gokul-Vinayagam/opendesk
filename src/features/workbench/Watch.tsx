@@ -81,7 +81,8 @@ export default function Watch({
             say('');
           }}
         />{' '}
-        Automatically back up selected files every 15 seconds while this panel stays open
+        Automatically back up {extra.length ? extra.length + 1 + ' files' : 'this file'} every 15
+        seconds while this panel stays open
       </label>
       <p>
         Only changed versions are copied. A cloud-linked folder may upload them. Switching file or
