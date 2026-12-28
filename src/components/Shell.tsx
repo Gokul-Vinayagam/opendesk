@@ -119,7 +119,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           </div>
           <AppearanceButton />
           <span className="topbar-badge">
-            <span className="status-dot" /> On this device
+            <span className="status-dot" /> <span className="device-label">On this device</span>
           </span>
         </header>
         <main>{children}</main>

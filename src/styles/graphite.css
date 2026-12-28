@@ -173,3 +173,22 @@
     transition: none;
   }
 }
+
+@media (max-width: 767px) {
+  .app-shell .topbar-badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+  }
+  .topbar-badge .device-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .app-shell .topbar .breadcrumbs {
+    font-size: 11px;
+  }
+}
