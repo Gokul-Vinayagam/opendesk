@@ -1,0 +1,140 @@
+import { getAsset, restoreAsset } from '../features/ocr/assets';
+import { projectType, type OcrProject } from '../features/ocr/types';
+const assetPrefix = 'ocr-asset.';
+import {
+  database,
+  info,
+  decode,
+  encode,
+  metaKey,
+  type FileInfo,
+  type StoredFile,
+} from './database';
+const limit = 128 * 1024 * 1024;
+const invalid = () => Error('Invalid or damaged OpenDesk backup. Keep your original files.');
+const digest = async (blob: Blob) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (v) =>
+    v.toString(16).padStart(2, '0'),
+  ).join('');
+export async function exportLibrary() {
+  const tx = (await database()).transaction('files', 'readonly');
+  const files: StoredFile[] = [];
+  let bytes = 0;
+  let cursor = await tx.store.openCursor();
+  while (cursor) {
+    const file = decode(cursor.value);
+    bytes += file.blob.size;
+    if (files.length >= 1000 || bytes > limit)
+      throw Error('Workspace exceeds 1,000 files or 128 MiB. Export smaller collections instead.');
+    files.push(file);
+    cursor = await cursor.continue();
+  }
+  if (!files.length) throw Error('No files to back up.');
+  const assets = new Set<string>();
+  for (const project of files.filter((f) => f.type === projectType)) {
+    const content = JSON.parse(await project.blob.text()) as OcrProject;
+    for (const page of content.pages)
+      for (const id of [page.source, page.image])
+        if (id && !assets.has(id)) {
+          const blob = await getAsset(id);
+          bytes += blob.size;
+          if (files.length >= 1000 || bytes > limit)
+            throw Error('Workspace including OCR assets exceeds the backup limit.');
+          assets.add(id);
+          files.push({
+            id: assetPrefix + id,
+            name: 'OCR source',
+            blob,
+            type: blob.type,
+            updatedAt: project.updatedAt,
+            size: blob.size,
+            starred: false,
+          });
+        }
+  }
+  const index = [];
+  for (const file of files)
+    index.push({ ...info(file), size: file.blob.size, digest: await digest(file.blob) });
+  const manifest = new TextEncoder().encode(JSON.stringify(index));
+  if (manifest.length > 2000000) throw Error('File index too large.');
+  const header = new Uint8Array(8);
+  header.set([79, 68, 66, 49]);
+  new DataView(header.buffer).setUint32(4, manifest.length);
+  return new Blob([header, manifest, ...files.map((f) => f.blob)], {
+    type: 'application/octet-stream',
+  });
+}
+export async function unpackLibrary(archive: Blob) {
+  if (archive.size > limit + 2000008 || archive.size < 10) throw invalid();
+  const header = new DataView(await archive.slice(0, 8).arrayBuffer());
+  const size = header.getUint32(4);
+  if (header.getUint32(0) !== 0x4f444231 || size > 2000000) throw invalid();
+  const index = JSON.parse(await archive.slice(8, 8 + size).text()) as (FileInfo & {
+    digest: string;
+  })[];
+  if (!Array.isArray(index) || index.length > 1000 || !index.length) throw invalid();
+  let cursor = size + 8;
+  const ids = new Set<string>(),
+    files: StoredFile[] = [];
+  for (const entry of index) {
+    if (
+      !entry ||
+      typeof entry.id !== 'string' ||
+      !/^[-\w.]{1,200}$/.test(entry.id) ||
+      ids.has(entry.id) ||
+      typeof entry.name !== 'string' ||
+      !entry.name ||
+      entry.name.length > 1024 ||
+      typeof entry.type !== 'string' ||
+      entry.type.length > 256 ||
+      !Number.isSafeInteger(entry.size) ||
+      entry.size < 0 ||
+      !Number.isFinite(entry.updatedAt) ||
+      Math.abs(entry.updatedAt) > 8640000000000000 ||
+      typeof entry.starred !== 'boolean'
+    )
+      throw invalid();
+    ids.add(entry.id);
+    const blob = archive.slice(cursor, cursor + entry.size, entry.type);
+    if (blob.size !== entry.size || (await digest(blob)) !== entry.digest) throw invalid();
+    cursor += entry.size;
+    files.push({ ...info(entry), blob });
+  }
+  if (cursor !== archive.size) throw invalid();
+  return files;
+}
+export async function restoreLibrary(files: StoredFile[]) {
+  const records = await Promise.all(files.filter((f) => !f.id.startsWith(assetPrefix)).map(encode));
+  let assets = 0;
+  for (const file of files.filter((f) => f.id.startsWith(assetPrefix))) {
+    if (await restoreAsset(file.id.slice(assetPrefix.length), file.blob)) assets++;
+  }
+  const tx = (await database()).transaction(['files', 'settings'], 'readwrite');
+  let added = assets;
+  try {
+    const current = new Set(await tx.objectStore('files').getAllKeys());
+    const deleted = await tx
+      .objectStore('settings')
+      .getAll(IDBKeyRange.bound('recovery-v1:', 'recovery-v1:\uffff'));
+    for (const row of deleted) {
+      const item = JSON.parse(row);
+      if (item.bin) current.add(item.id);
+    }
+    for (const record of records) {
+      if (current.has(record.id)) continue;
+      await tx.objectStore('files').add(record);
+      await tx.objectStore('settings').put(JSON.stringify(info(record)), metaKey(record.id));
+      added++;
+    }
+    await tx.done;
+    return added;
+  } catch (e) {
+    try {
+      tx.abort();
+    } catch {
+      /* transaction closed */
+    }
+    await tx.done.catch(() => {});
+    throw e;
+  }
+}

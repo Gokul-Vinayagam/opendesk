@@ -11,6 +11,8 @@ export const templates = {
   'Product launch': ['Open day', 'Audience', 'Launch sequence', 'Measures'],
   'Field report': ['River watch', 'Site comparison', 'Data quality', 'Next visit'],
   'Budget request': ['Workshop funding', 'Demand', 'Cost breakdown', 'Approval'],
+  'Training workshop': ['Safer cycling', 'Route planning', 'Practice', 'Reflection'],
+  'Project retrospective': ['Library launch', 'Strengths', 'Obstacles', 'Next sprint'],
 };
 export const themes = {
   Graphite: ['#161616', '#fafafa', '#4a272a'],
@@ -114,6 +116,18 @@ const content: Record<Template, string[]> = {
     'Tools cost 480. Materials cost 320. Volunteers will cover staffing.',
     'Approve 800 by Friday. Review cost per repair at week three.',
   ],
+  'Training workshop': [
+    'Build confidence on short city trips',
+    'Compare two routes to the station. Mark crossings, protected lanes and difficult turns.',
+    'Ride in pairs on the closed course. Swap roles after the second lap.',
+    'Name one route you will try this week and one skill to practise first.',
+  ],
+  'Project retrospective': [
+    'The first month at the pop-up library',
+    'Volunteers opened on time for all 12 sessions. Saturday visits doubled.',
+    'Manual checkout took six minutes per family at peak times.',
+    'Test a second checkout desk next Saturday and measure the longest wait.',
+  ],
 };
 const palettes = [
   ['#153e37', '#bbf16b', '#64b797'],
@@ -127,6 +141,8 @@ const palettes = [
   ['#76254c', '#ffc0ab', '#df714f'],
   ['#103734', '#99ebce', '#5bb597'],
   ['#24242c', '#ffcc96', '#ea845c'],
+  ['#4b2917', '#ffebaa', '#d29e55'],
+  ['#181952', '#c2d5ff', '#8a8fde'],
 ];
 export function fromTemplate(name: Template): Deck {
   const d = deck(name);

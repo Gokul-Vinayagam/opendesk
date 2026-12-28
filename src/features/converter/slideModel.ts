@@ -1,4 +1,5 @@
 export interface SlideItem {
+  runs?: import('./richText').Run[];
   animation?: import('../slides/model').Item['animation'];
   kind: 'text' | 'image' | 'rect' | 'ellipse' | 'table' | 'chart' | 'audio' | 'video';
   poster?: string;

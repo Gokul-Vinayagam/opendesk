@@ -1,7 +1,10 @@
+import { useWords } from '../../lib/locale';
+import Backup from './Backup';
 import { useEffect, useState } from 'react';
 import { snapshots, restore, retrieve, forget, type Snapshot } from '../../lib/recovery';
 import { downloadFile } from '../../lib/storage';
 export default function Recovery() {
+  const t = useWords();
   const [items, set] = useState<Snapshot[]>([]),
     [msg, say] = useState('Loading…'),
     [busy, lock] = useState(false);
@@ -32,11 +35,12 @@ export default function Recovery() {
         previous nonempty versions per file, at most once per minute, up to 8 MB each when space
         permits. PDF Studio has separate undo. Download important copies before clearing site data.
       </p>
+      <Backup />
       <p role="status">{msg}</p>
       {[true, false].map((bin) => (
         <div key={String(bin)}>
-          <h3>{bin ? 'Recycle bin' : 'Previous versions'}</h3>
-          {!items.some((x) => x.bin === bin) && <p>Empty</p>}
+          <h3>{t(bin ? 'Recycle bin' : 'Previous versions')}</h3>
+          {!items.some((x) => x.bin === bin) && <p>{t('Empty')}</p>}
           {items
             .filter((x) => x.bin === bin)
             .map((x) => (
@@ -57,7 +61,7 @@ export default function Recovery() {
                         void run(() => restore(x.key), 'Restored to All files.');
                     }}
                   >
-                    Restore
+                    {t('Restore')}
                   </button>
                   <button
                     disabled={busy}
@@ -68,7 +72,7 @@ export default function Recovery() {
                       )
                     }
                   >
-                    Download
+                    {t('Download')}
                   </button>
                   <button
                     disabled={busy}
@@ -83,7 +87,7 @@ export default function Recovery() {
                         void run(() => forget(x.key), 'Deleted.');
                     }}
                   >
-                    Delete permanently
+                    {t('Delete permanently')}
                   </button>
                 </div>
               </div>

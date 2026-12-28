@@ -1,0 +1,35 @@
+// Recognize complete, isolated PDF string-drawing operators. Nonzero TJ
+// adjustments affect positioning and cannot be flattened safely.
+export function textOperator(line: string): string | undefined {
+  const array = line.startsWith('[') && /\]\s+TJ$/.test(line);
+  if (!array && !/\s+Tj$/.test(line)) return;
+  const source = line.slice(array ? 1 : 0, array ? line.lastIndexOf(']') : -2).trim();
+  const token = /<(?:[a-f\d]{2})*>|\((?:[^()\\]|\\(?:[()\\]|[0-7]{1,3}))*\)|[+-]?0+(?:\.0+)?/iy;
+  let i = 0,
+    parts = 0;
+  const bytes: number[] = [];
+  while (i < source.length) {
+    if (/\s/.test(source[i])) {
+      i++;
+      continue;
+    }
+    token.lastIndex = i;
+    const value = token.exec(source)?.[0];
+    if (!value) return;
+    i = token.lastIndex;
+    if (value.startsWith('<')) {
+      for (let j = 1; j < value.length - 1; j += 2) bytes.push(parseInt(value.slice(j, j + 2), 16));
+    } else if (value.startsWith('(')) {
+      const text = value
+        .slice(1, -1)
+        .replace(/\\([()\\]|[0-7]{1,3})/g, (_, escape: string) =>
+          /^[0-7]/.test(escape) ? String.fromCharCode(parseInt(escape, 8)) : escape,
+        );
+      for (const char of text) bytes.push(char.charCodeAt(0));
+    } else if (array) continue;
+    else return;
+    if (++parts > 5000 || bytes.length > 32767 || (!array && parts > 1)) return;
+  }
+  if (!parts || bytes.some((x) => x > 255)) return;
+  return new TextDecoder('windows-1252').decode(new Uint8Array(bytes));
+}

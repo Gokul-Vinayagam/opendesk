@@ -1,3 +1,4 @@
+import Batch from './Batch';
 import { useState, useEffect, useRef } from 'react';
 import { downloadFile, createTextFile, getSetting, updateSetting } from '../../lib/storage';
 import { sample, parseExtension, operations, type Extension } from './extensions';
@@ -110,6 +111,7 @@ export default function Extensions({
         (issue !== 'Running…' || (requested.text === text && requested.draft === draft)) && (
           <p role="alert">{issue}</p>
         )}
+      <Batch draft={draft} />
       {list.map((ext) => (
         <div className="item" key={ext.name}>
           <strong>{ext.name}</strong>

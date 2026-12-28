@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useBlocker, useBeforeUnload } from 'react-router-dom';
-import { listCards, type FileInfo } from '../../lib/storage';
+import { getSetting, putSetting, listCards, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 const message = 'Close the editors? Save changes in every tab first. Unsaved edits may be lost.';
 export default function Split() {
@@ -9,6 +9,16 @@ export default function Split() {
     [active, focus] = useState(''),
     [dual, split] = useState(true),
     [error, say] = useState('');
+  const [layout, remember] = useState<{ ids: string[]; active: string; dual: boolean }>();
+  useEffect(() => {
+    void getSetting('saved-split')
+      .then((raw) => {
+        if (!raw) return;
+        const group = JSON.parse(raw);
+        if (Array.isArray(group.ids) && group.ids.length <= 4) remember(group);
+      })
+      .catch(() => say('Could not read saved tabs.'));
+  }, []);
   const blocker = useBlocker(!!open.length);
   useEffect(() => {
     if (blocker.state === 'blocked') {
@@ -35,6 +45,46 @@ export default function Split() {
         closing or switching files inside a pane.
       </p>
       <div className="actions">
+        {open.length > 0 ? (
+          <button
+            onClick={() => {
+              const saved = { ids: open.map((o) => o.id), active, dual };
+              void putSetting('saved-split', JSON.stringify(saved))
+                .then(() => {
+                  remember(saved);
+                  say('Tab layout saved. Save changes in each editor separately.');
+                })
+                .catch(() => say('Unable to save layout.'));
+            }}
+          >
+            Save tab layout
+          </button>
+        ) : (
+          layout && (
+            <button
+              disabled={!list.length}
+              onClick={() => {
+                const restored = [...new Set(layout.ids)]
+                  .map((id) => list.find((f) => f.id === id))
+                  .filter((f): f is FileInfo => !!f);
+                tabs(restored);
+                focus(
+                  restored.some((f) => f.id === layout.active)
+                    ? layout.active
+                    : (restored[0]?.id ?? ''),
+                );
+                split(layout.dual);
+                say(
+                  restored.length === layout.ids.length
+                    ? ''
+                    : 'Some files are no longer available.',
+                );
+              }}
+            >
+              Reopen saved tabs
+            </button>
+          )
+        )}
         <select
           aria-label="Open a file in a tab"
           disabled={open.length >= 4}

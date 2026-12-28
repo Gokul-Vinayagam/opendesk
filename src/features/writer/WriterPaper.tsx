@@ -1,3 +1,4 @@
+import PageMap from './PageMap';
 import { paperDesign, surface } from './desk/layout';
 import { EditorContent, type Editor } from '@tiptap/react';
 import type { RefObject } from 'react';
@@ -45,6 +46,7 @@ export default function WriterPaper({
             if (event.target === event.currentTarget) editor.commands.focus('end');
           }}
           style={{
+            position: 'relative',
             width: '100%',
             minHeight: height + 'mm',
             ...surface(doc.setup),
@@ -57,6 +59,7 @@ export default function WriterPaper({
               {d.watermark}
             </div>
           )}
+          {ruler && <PageMap paper={paper} setup={doc.setup} zoom={zoom} />}
           <div className="w-corners" aria-hidden />
           <div className="writer-page-header">{doc.setup.header}</div>
           <EditorContent editor={editor} />

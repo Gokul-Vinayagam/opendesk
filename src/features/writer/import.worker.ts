@@ -29,17 +29,30 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
       );
     if (Object.keys(entries).some((key) => /header|footer/.test(key)))
       warnings.push(
-        'Source headers/footers are not imported. Recreate them in Layout; the original DOCX is retained.',
+        'Review headers and footers in Layout. Only simple single-section text can be imported.',
       );
     if (/<w:(drawing|pict|sdt|fldChar|commentRangeStart)\b/.test(xml))
       warnings.push(
         'Floating shapes, fields, controls, comments or unsupported drawing layouts may be simplified.',
       );
+    function part(kind: string) {
+      const parts = Object.entries(entries).filter(
+        ([name]) => name.startsWith('word/' + kind) && name.endsWith('.xml'),
+      );
+      if (
+        parts.length === 1 &&
+        parts[0][1].length <= 100000 &&
+        xml.includes('w:' + kind + 'Reference')
+      )
+        return strFromU8(parts[0][1]);
+    }
     const result = await mammoth.convertToHtml(
       { arrayBuffer: data },
       { includeDefaultStyleMap: true },
     );
     self.postMessage({
+      header: part('header'),
+      footer: part('footer'),
       html: result.value,
       source: xml.length <= 2000000 ? xml : '',
       warnings: [...warnings, ...result.messages.map((m) => m.message)],

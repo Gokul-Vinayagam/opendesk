@@ -1,3 +1,4 @@
+import { textOperator } from './textOperator';
 import {
   PDFArray,
   PDFDict,
@@ -18,10 +19,11 @@ function decode(stream: PDFRawStream) {
   const data = decodePDFRawStream(stream).decode();
   if (data.length > 4_000_000 || data.some((byte) => byte > 126)) refuse();
   const content = new TextDecoder().decode(data);
-  // Accept only a narrow, unambiguous subset. Exclude inline images,
-  // comments, escaped strings, arrays, nested resources, and dictionaries.
-  if (/[[\]{}%\\]|<<|>>|\b(?:BI|ID|EI|BDC|EMC)\b/.test(content.replace(/^\[\] 0 d$/gm, '')))
-    refuse();
+  const operators = content
+    .split(/\r?\n/)
+    .filter((line) => line !== '[] 0 d' && textOperator(line.trim()) === undefined)
+    .join('\n');
+  if (/[[\]{}%\\]|<<|>>|\b(?:BI|ID|EI|BDC|EMC)\b/.test(operators)) refuse();
   return content;
 }
 export async function replaceContent(input: ArrayBuffer, change: Replacement) {
@@ -40,7 +42,12 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
   if (change.kind === 'image') {
     const objects = res.lookup(name('XObject'), PDFDict).clone();
     const entries = objects.entries();
-    const uses = source.join('\n').match(/\/[A-Za-z0-9_-]+\s+Do\b/g);
+    const uses = source
+      .join('\n')
+      .split(/\r?\n/)
+      .filter((line) => textOperator(line.trim()) === undefined)
+      .join('\n')
+      .match(/\/[A-Za-z0-9_-]+\s+Do\b/g);
     if (!uses || (!change.ordinal && (entries.length !== 1 || uses.length !== 1))) refuse();
     const selected = uses[(change.ordinal ?? 1) - 1]?.split(/\s/)[0];
     const target = entries.find(([k]) => k.toString() === selected);
@@ -89,13 +96,8 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
           fontKey = font[1];
           continue;
         }
-        const match = op.match(/^(?:<((?:[a-fA-F\d]{2})+)>|\(([^()]*)\)) Tj$/);
-        if (inside && match) {
-          const string =
-            match[2] ??
-            new TextDecoder('windows-1252').decode(
-              Uint8Array.from(match[1].match(/../g) ?? [], (h) => parseInt(h, 16)),
-            );
+        const string = inside ? textOperator(op) : undefined;
+        if (string !== undefined) {
           if (change.partial ? !string.includes(find) : string !== find) continue;
           if (
             !/^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(string) ||

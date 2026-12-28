@@ -20,6 +20,8 @@ export default function PivotPanel({
   act: (fn: () => void) => void;
   create: (spec: PivotSpec) => void;
 }) {
+  const [top, limit] = useState(initial?.top?.toString() ?? ''),
+    [groupBy, groupKey] = useState<NonNullable<PivotSpec['groupBy']>>(initial?.groupBy ?? 'value');
   const [range, setRange] = useState(selection);
   const [group, setGroup] = useState(initial ? utils.encode_col(initial.row) : 'A'),
     [value, setValue] = useState(initial ? utils.encode_col(initial.value) : 'B'),
@@ -95,8 +97,33 @@ export default function PivotPanel({
           />
         </label>
         <label>
+          Group rows by
+          <select value={groupBy} onChange={(e) => groupKey(e.target.value as typeof groupBy)}>
+            <option value="value">Original value</option>
+            <option value="year">Year</option>
+            <option value="quarter">Quarter</option>
+            <option value="month">Month</option>
+          </select>
+        </label>
+        <label>
+          Top groups by value
+          <input
+            type="number"
+            min={1}
+            max={50000}
+            placeholder="All"
+            value={top}
+            onChange={(e) => limit(e.target.value)}
+          />
+        </label>
+        {top && <p>Results rank highest first. Remaining rows are combined into Other groups.</p>}
+        <label>
           Row order
-          <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+          <select
+            disabled={!!top}
+            value={order}
+            onChange={(e) => setOrder(e.target.value as typeof order)}
+          >
             <option value="source">Source order</option>
             <option value="label">A to Z</option>
             <option value="descending">Largest first</option>
@@ -136,6 +163,8 @@ export default function PivotPanel({
               value: column(value),
               column: split.trim() ? column(split) : undefined,
               metric,
+              top: top ? Number(top) : undefined,
+              groupBy,
               filtered,
               totals,
               order,

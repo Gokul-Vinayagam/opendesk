@@ -9,6 +9,7 @@ export function pageSlices(
   boundaries: number[],
   breaks: number[],
   keep: PageSlice[] = [],
+  limit = 150,
 ): PageSlice[] {
   const pages: PageSlice[] = [];
   if (!(available > 0)) throw Error('Increase the printable area.');
@@ -42,9 +43,11 @@ export function pageSlices(
     }
     pages.push({ start, end });
     start = end;
-    if (pages.length > 50)
+    if (pages.length > limit)
       throw new Error(
-        'PDF/print export is limited to 50 pages per document. Split a larger document into copies.',
+        'This view is limited to ' +
+          limit +
+          ' pages per document. Split a larger document into copies.',
       );
   }
   return pages.length ? pages : [{ start: 0, end: 1 }];

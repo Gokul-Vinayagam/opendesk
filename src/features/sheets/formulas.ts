@@ -45,12 +45,16 @@ for (const name of blocked)
 export const functionNames = [...new Set([...arrayNames, ...[...supported], ...Object.keys(added)])]
   .filter((n) => !blocked.includes(n))
   .sort();
-export function calculate(book: Book): Results {
+export function calculate(
+  book: Book,
+  register?: (id: string, key: string, height: number, width: number) => void,
+): Results {
   let remaining = 200000;
   const charge = (n: number) => {
     remaining -= n;
     if (remaining < 0 || n > 50000) throw Error('#LIMIT!');
   };
+  const arrays = new Map<string, Value[][]>();
   const bounds = new Map(book.sheets.map((s) => [s, extent(s)]));
   const results: Results = Object.fromEntries(book.sheets.map((s) => [s.id, {}]));
   const visiting = new Set<string>(),
@@ -126,14 +130,43 @@ export function calculate(book: Book): Results {
         value = match
           ? spill(
               match,
-              (row, col) => get(sheet.name, row, col),
-              charge,
+              {
+                charge,
+                read: (row, col, tab) => get(tab ?? sheet.name, row, col),
+                lookup: (row, col, tab) => {
+                  const src = find(tab ?? sheet.name);
+                  if (!src) throw Error('#REF!');
+                  const value = get(src.name, row, col);
+                  const matrix = arrays.get(src.id + '!' + address(row - 1, col - 1));
+                  if (!matrix)
+                    throw Error(
+                      typeof value === 'string' && value.startsWith('#') ? value : '#REF!',
+                    );
+                  return matrix;
+                },
+              },
+              (rows) => {
+                register?.(sheet.id, key, rows.length, rows[0].length);
+                arrays.set(id, rows);
+                const end = bounds.get(sheet)!;
+                end.r = Math.max(end.r, r + rows.length - 2);
+                end.c = Math.max(end.c, c + rows[0].length - 2);
+              },
               sheet,
               r,
               c,
               results[sheet.id],
             )
-          : parser.parse(input.slice(1), { sheet: sheet.name, row: r, col: c }, true);
+          : parser.parse(
+              resolveSpills(
+                input.slice(1),
+                sheet.id,
+                (row, col) => get(sheet.name, row, col),
+                arrays,
+              ),
+              { sheet: sheet.name, row: r, col: c },
+              true,
+            );
       } finally {
         depth--;
       }
@@ -176,4 +209,25 @@ export function calculate(book: Book): Results {
       results[sheet.id][ref] = get(sheet.name, p.r + 1, p.c + 1);
     }
   return results;
+}
+
+function resolveSpills(
+  expression: string,
+  sheet: string,
+  read: (r: number, c: number) => Value,
+  arrays: Map<string, Value[][]>,
+) {
+  if (!expression.includes('#')) return expression;
+  return expression.replace(
+    /"(?:[^"]|"")*"|(?<![\w.!])(\$?[A-Z]{1,3}\$?\d+)#/gi,
+    (token, ref?: string) => {
+      if (!ref) return token;
+      const start = position(ref.toUpperCase());
+      const base = address(start.r, start.c);
+      const value = read(start.r + 1, start.c + 1);
+      const rows = arrays.get(sheet + '!' + base);
+      if (!rows) throw Error(typeof value === 'string' && value.startsWith('#') ? value : '#REF!');
+      return base + ':' + address(start.r + rows.length - 1, start.c + rows[0].length - 1);
+    },
+  );
 }

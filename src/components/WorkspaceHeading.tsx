@@ -47,7 +47,25 @@ function sphere() {
   return paths.map((d, i) => <path key={i} d={d} strokeWidth={i * 0.43} />);
 }
 const globe = sphere();
+import { useWords } from '../lib/locale';
+import { usePreferences } from '../lib/store';
 export function WorkspaceHeading({ starred }: { starred: boolean }) {
+  const t = useWords(),
+    language = usePreferences((s) => s.locale);
+  if (language !== 'en')
+    return (
+      <h1
+        lang={language}
+        style={{
+          fontSize: 'clamp(18px,3vw,30px)',
+          lineHeight: 1.5,
+          whiteSpace: 'normal',
+          height: 'auto',
+        }}
+      >
+        {t(starred ? 'Starred files' : 'Make room for ideas.')}
+      </h1>
+    );
   const title = starred ? 'Starred files' : 'Make room for ideas.';
   const { dots, width } = starred ? favorites : regular;
   return (

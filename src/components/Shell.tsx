@@ -52,8 +52,8 @@ export default function Shell({ children }: { children: ReactNode }) {
           <button
             ref={close}
             className="icon-button mobile-close"
-            aria-label="Close menu"
-            title="Close menu"
+            aria-label={t('Close menu')}
+            title={t('Close menu')}
             onClick={() => setMenuOpen(false)}
           >
             <X size={20} />
@@ -106,16 +106,16 @@ export default function Shell({ children }: { children: ReactNode }) {
             aria-expanded={menuOpen}
             aria-controls="workspace-menu"
             className="icon-button menu-button"
-            aria-label="Open menu"
-            title="Open menu"
+            aria-label={t('Open menu')}
+            title={t('Open menu')}
             onClick={() => setMenuOpen(true)}
           >
             <Menu size={21} />
           </button>
           <button
             className="icon-button navigation-toggle"
-            aria-label="Toggle sidebar"
-            title="Toggle sidebar"
+            aria-label={t('Toggle sidebar')}
+            title={t('Toggle sidebar')}
             aria-pressed={compact}
             onClick={() => setCompact(!compact)}
           >
@@ -152,7 +152,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       {menuOpen && (
         <button
           className="menu-overlay"
-          aria-label="Close menu"
+          aria-label={t('Close menu')}
           onClick={() => setMenuOpen(false)}
         />
       )}

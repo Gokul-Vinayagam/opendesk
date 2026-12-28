@@ -33,3 +33,22 @@ export function docxSetup(source: string): PageSetup | undefined {
   }
   return setup;
 }
+export function runningText(xml?: string) {
+  if (!xml || xml.length > 100000) return '';
+  const doc = xmlDocument(xml);
+  if (
+    ['fldChar', 'instrText', 'fldSimple', 'drawing', 'pict', 'del', 'sdt', 'tbl', 'ins'].some(
+      (name) => descendants(doc, name).length,
+    )
+  )
+    return '';
+  return descendants(doc, 'p')
+    .map((p) =>
+      descendants(p, 't')
+        .map((t) => t.textContent)
+        .join(''),
+    )
+    .join(' · ')
+    .trim()
+    .slice(0, 250);
+}

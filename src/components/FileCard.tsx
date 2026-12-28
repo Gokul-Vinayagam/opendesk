@@ -1,3 +1,4 @@
+import { useWords } from '../lib/locale';
 import { fileIntent } from '../app/intent';
 import { StudioMark } from './Suite';
 import { studios, studioKeys } from './studios';
@@ -26,6 +27,7 @@ export default function FileCard({
   onStar: () => void;
   onDelete: () => void;
 }) {
+  const t = useWords();
   const route = fileRoute(file);
   const app = studioKeys.find((key) => route.startsWith('/' + key + '/'));
   const description =
@@ -91,8 +93,8 @@ export default function FileCard({
         <button
           className={`icon-button ${file.starred ? 'is-starred' : ''}`}
           onClick={onStar}
-          aria-label={file.starred ? `Unstar ${file.name}` : `Star ${file.name}`}
-          title={file.starred ? 'Remove star' : 'Star'}
+          aria-label={t(file.starred ? 'Unstar' : 'Star') + ' ' + file.name}
+          title={t(file.starred ? 'Unstar' : 'Star')}
         >
           <Star size={17} fill={file.starred ? 'currentColor' : 'none'} />
         </button>
@@ -102,16 +104,16 @@ export default function FileCard({
             const stored = await getFile(file.id);
             if (stored) downloadFile(stored);
           }}
-          aria-label={`Download ${file.name}`}
-          title="Download"
+          aria-label={t('Download') + ' ' + file.name}
+          title={t('Download')}
         >
           <ArrowDownToLine size={17} />
         </button>
         <button
           className="icon-button"
           onClick={onDelete}
-          aria-label={`Delete ${file.name}`}
-          title="Delete"
+          aria-label={t('Delete') + ' ' + file.name}
+          title={t('Delete')}
         >
           <Trash2 size={17} />
         </button>

@@ -16,6 +16,19 @@ export const templates: Record<string, (string | number)[][]> = {
     ['Brake pad', 8, 7, 2, 4, '=MAX(0,C4*D4+E4-B4)', 5, '=F4*G4'],
     ['Total', '', '', '', '', '=SUM(F2:F4)', '', '=SUM(H2:H4)'],
   ],
+  'Workshop budget': [
+    ['Item', 'Attendees', 'Unit cost', 'Planned', 'Actual', 'Remaining'],
+    ['Lunch', 30, 180, '=B2*C2', 5100, '=D2-E2'],
+    ['Materials', 30, 75, '=B3*C3', 2400, '=D3-E3'],
+    ['Venue', 1, 3000, '=B4*C4', 3000, '=D4-E4'],
+    ['Total', '', '', '=SUM(D2:D4)', '=SUM(E2:E4)', '=D5-E5'],
+  ],
+  'Study planner': [
+    ['Topic', 'Target hours', 'Completed hours', 'Hours left', 'Complete (%)'],
+    ['Mathematics', 12, 8, '=MAX(0,B2-C2)', '=IFERROR(100*C2/B2,0)'],
+    ['Science', 8, 4, '=MAX(0,B3-C3)', '=IFERROR(100*C3/B3,0)'],
+    ['Languages', 6, 3, '=MAX(0,B4-C4)', '=IFERROR(100*C4/B4,0)'],
+  ],
   'Cash runway': [
     ['Month', 'Opening', 'Receipts', 'Payments', 'Closing'],
     ['April', 50000, 7000, 11200, '=B2+C2-D2'],
