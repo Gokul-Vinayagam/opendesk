@@ -1,3 +1,4 @@
+import { useMarks } from './desk/useMarks';
 import { useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { putFile, type StoredFile } from '../../lib/storage';
@@ -13,6 +14,7 @@ import {
   type Replacement,
 } from './studioTypes';
 
+import { useReader, type Navigation } from './desk/reader';
 export type CopyMode = Quality | 'replace' | 'protect' | 'unlock' | 'lossless';
 export function useStudio(
   file: StoredFile,
@@ -20,8 +22,10 @@ export function useStudio(
   locked: boolean,
   password: string,
   pageDirty: boolean,
+  nav: Navigation,
 ) {
-  const [marks, setMarks] = useState<Mark[]>([]);
+  const reader = useReader(nav);
+  const { marks, setMarks, clear, history, canUndo, canRedo } = useMarks();
   const [active, select] = useState('');
   const [fields, setFields] = useState<FormField[]>();
   const [values, setValues] = useState<FormValue[]>([]);
@@ -35,7 +39,7 @@ export function useStudio(
   const sanitizing = marks.some((m) => m.kind === 'redact');
   const pending = marks.length > 0 || values.length > 0;
   function reset() {
-    setMarks([]);
+    clear();
     setFields(undefined);
     setValues([]);
     select('');
@@ -45,6 +49,8 @@ export function useStudio(
   }
   function add(kind: MarkKind, page: number, init: Partial<Mark> = {}) {
     if (locked || progress) return;
+    reader.hideMarks(false);
+    reader.setPan(false);
     if (
       (kind === 'redact' &&
         (pageDirty || values.length || marks.some((m) => m.kind !== 'redact'))) ||
@@ -82,7 +88,9 @@ export function useStudio(
         controller.signal.aborted
           ? 'Operation cancelled.'
           : e instanceof Error &&
-              /^(Could not|Page exceeds|The image|Invalid redaction|Choose valid)/.test(e.message)
+              /^(PDF: |Could not|Page exceeds|The image|Invalid redaction|Choose valid)/.test(
+                e.message,
+              )
             ? e.message
             : 'Export failed. Your original is unchanged. Try a smaller or standard PDF.',
       );
@@ -155,14 +163,47 @@ export function useStudio(
       };
       await putFile(result);
       if (mode === 'sanitize') {
-        setMarks([]);
+        clear();
         select('');
         show('');
       }
       setOutput(result);
     });
   }
+  function produce(
+    label: string,
+    create: (signal: AbortSignal, progress: (s: string) => void) => Promise<ArrayBuffer>,
+  ) {
+    if (locked || pending || pageDirty) {
+      report('Save edits or open an unlocked copy first.');
+      return;
+    }
+    void run(async (signal) => {
+      const data = await create(signal, status);
+      signal.throwIfAborted();
+      const result = {
+        ...file,
+        id: crypto.randomUUID(),
+        name: file.name.replace(/\.pdf$/i, '') + '-' + label + '.pdf',
+        starred: false,
+        blob: new Blob([data], { type: 'application/pdf' }),
+        size: data.byteLength,
+        updatedAt: Date.now(),
+      };
+      await putFile(result);
+      setOutput(result);
+    });
+  }
   return {
+    reader,
+    history,
+    canUndo,
+    canRedo,
+    produce,
+    run,
+    status,
+    blob: file.blob,
+    setMarks,
     pdf,
     fileId: file.id,
     fileName: file.name,

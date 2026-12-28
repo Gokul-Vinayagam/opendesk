@@ -1,4 +1,6 @@
-import { tools } from './toolIcons';
+import Ribbon from './desk/Ribbon';
+import Extras from './desk/Extras';
+import './desk/desk.css';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { documentUrl } from '../../lib/documentUrl';
@@ -18,6 +20,19 @@ function Fields({ s }: { s: Studio }) {
   if (!s.fields.length) return <p>No supported AcroForm fields found.</p>;
   return (
     <>
+      <strong>
+        {
+          s.fields.filter(
+            (f) =>
+              f.kind !== 'unsupported' &&
+              String(s.values.find((v) => v.name === f.name)?.value ?? f.value).trim() &&
+              !['false'].includes(
+                String(s.values.find((v) => v.name === f.name)?.value ?? f.value),
+              ),
+          ).length
+        }{' '}
+        filled · {s.fields.length} fields
+      </strong>
       {s.fields.map((f) => {
         const value = s.values.find((v) => v.name === f.name)?.value ?? f.value;
         return (
@@ -171,30 +186,22 @@ export default function StudioTools({
   return (
     <section aria-label="PDF Studio tools" className="studio-tools">
       <fieldset disabled={!!s.progress || busy}>
-        <div className="studio-tabs">
-          {tabs.map((name) => {
-            const Icon = tools[name];
-            return (
-              <button
-                key={name}
-                aria-expanded={current === name}
-                onClick={() => {
-                  s.report('');
-                  s.show(current === name ? '' : name);
-                  if (name === 'Forms') s.inspect();
-                }}
-              >
-                <Icon size={16} aria-hidden />
-                {name}
-              </button>
-            );
-          })}
-        </div>
+        <Ribbon s={s} home={tabs} />
         {current && (
           <div className="studio-panel">
             <button aria-label="Close tool panel" onClick={() => s.show('')}>
               Close
             </button>
+            {![
+              'Markup',
+              'Sign',
+              'Draw',
+              'Forms',
+              'Redact',
+              'Edit',
+              'Security',
+              'Compress',
+            ].includes(current) && <Extras key={current + '-' + page} s={s} />}
             {current === 'Markup' && <Markup studio={s} page={page} redact={false} />}
             {current === 'Sign' && <Signature studio={s} page={page} />}
             {current === 'Draw' && (

@@ -57,7 +57,8 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     rotate,
     remove,
   } = usePdfPages(pdf, () => setDirty(true));
-  const studio = useStudio(file, pdf, encrypted.current, password.current, pageDirty);
+  const nav = { view, pages, selected, selectPage, checked };
+  const studio = useStudio(file, pdf, encrypted.current, password.current, pageDirty, nav);
   const dirty = pageDirty || studio.pending;
   const { blocker, undoAvailable, setUndoAvailable } = useProtection(
     initialFile.id,
@@ -129,7 +130,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     );
   if (!pdf || source !== file.blob) return <Opening openError={openError} />;
   return (
-    <div className="pdf-studio">
+    <div className="pdf-studio" data-tab={studio.reader.tab} data-present={studio.reader.present}>
       <PdfControls
         name={file.name}
         count={pages.length}
