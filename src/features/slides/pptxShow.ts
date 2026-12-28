@@ -1,0 +1,104 @@
+import { pptxTiming } from './timingExport';
+import { strFromU8, strToU8, zipSync } from 'fflate';
+import { unpack } from '../converter/archive';
+import { attribute, descendants, escapeXml } from '../converter/xml';
+import type { Slide } from './model';
+import type { Transition } from './transitions';
+
+// Standard PresentationML transitions. Unmapped visual effects degrade to fade.
+const effects: Partial<Record<Transition, string>> = {
+  none: '',
+  fade: 'fade',
+  push: 'push dir="l"',
+  'push right': 'push dir="r"',
+  'push up': 'push dir="u"',
+  'push down': 'push dir="d"',
+  'wipe left': 'wipe dir="l"',
+  'wipe right': 'wipe dir="r"',
+  'wipe up': 'wipe dir="u"',
+  'wipe down': 'wipe dir="d"',
+  'split vertical': 'split orient="vert" dir="out"',
+  'split horizontal': 'split orient="horz" dir="out"',
+  'box open': 'zoom dir="out"',
+  iris: 'circle',
+  'diagonal up left': 'cover dir="lu"',
+  'diagonal up right': 'cover dir="ru"',
+  'diagonal down left': 'cover dir="ld"',
+  'diagonal down right': 'cover dir="rd"',
+};
+export const approximated = (name: Transition) => !Object.hasOwn(effects, name);
+function transitionXml(s: Slide) {
+  const xml = effects[s.transition] ?? 'fade';
+  if (!xml && !s.advance) return '';
+  const ms = Math.round((s.duration ?? 0.4) * 1000);
+  const time = s.advance ? ` advTm="${Math.round(s.advance * 1000)}"` : '';
+  const speed = ms < 700 ? 'fast' : ms < 1500 ? 'med' : 'slow';
+  const body = (duration: string) =>
+    `<p:transition spd="${speed}" advClick="1"${time}${duration}>${xml ? '<p:' + xml + '/>' : ''}</p:transition>`;
+  return (
+    '<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main">' +
+    '<mc:Choice Requires="p14">' +
+    body(` p14:dur="${ms}"`) +
+    '</mc:Choice><mc:Fallback>' +
+    body('') +
+    '</mc:Fallback></mc:AlternateContent>'
+  );
+}
+export function writeShow(bytes: ArrayBuffer, slides: Slide[]): ArrayBuffer {
+  // Only rewrite our own known generator output, never arbitrary user-supplied XML.
+  const parts = unpack(bytes, 4000, 60_000_000);
+  for (const [i, s] of slides.entries()) {
+    const path = `ppt/slides/slide${i + 1}.xml`;
+    const source = strFromU8(parts[path]);
+    if (!source.includes('</p:clrMapOvr>') || !/<p:cSld(?: name="[^"]*")?>/.test(source))
+      throw new Error('Cannot safely write slide timing. Save a native copy.');
+    const name = escapeXml(s.name).replaceAll('\n', '&#10;').replaceAll('\r', '&#13;');
+    parts[path] = strToU8(
+      source
+        .replace(/<p:cSld(?: name="[^"]*")?>/, () => `<p:cSld name="${name}">`)
+        .replace(
+          '</p:clrMapOvr>',
+          () => '</p:clrMapOvr>' + transitionXml(s) + pptxTiming(s, source),
+        ),
+    );
+  }
+  return zipSync(parts, { level: 1 }).buffer as ArrayBuffer;
+}
+function readEffect(el: Element): Transition {
+  const tag = el.localName;
+  const dir = attribute(el, 'dir');
+  if (tag === 'fade') return 'fade';
+  if (tag === 'circle') return 'iris';
+  if (tag === 'zoom' && dir === 'out') return 'box open';
+  if (tag === 'split' && dir === 'out')
+    return attribute(el, 'orient') === 'vert' ? 'split vertical' : 'split horizontal';
+  if (['wipe', 'push', 'cover'].includes(tag)) {
+    const entry = Object.entries(effects).find(
+      ([, value]) => value === `${tag} dir="${dir || 'l'}"`,
+    );
+    if (entry) return entry[0] as Transition;
+  }
+  return 'none';
+}
+export function readShow(doc: Document) {
+  const sld = doc.documentElement;
+  const name = descendants(doc, 'cSld')[0]?.getAttribute('name');
+  const t = descendants(doc, 'transition')[0];
+  const effect =
+    t && Array.from(t.children).find((e) => !['sndAc', 'extLst'].includes(e.localName));
+  const ms = t ? Number(attribute(t, 'dur')) : 0;
+  const seconds = Number(t?.getAttribute('advTm')) / 1000;
+  const speed = t?.getAttribute('spd');
+  return {
+    ...(name ? { name } : {}),
+    hidden: ['0', 'false', 'off'].includes(sld.getAttribute('show') ?? ''),
+    transition: effect ? readEffect(effect) : ('none' as Transition),
+    ...(effect
+      ? {
+          duration:
+            ms >= 100 && ms <= 3000 ? ms / 1000 : speed === 'slow' ? 2 : speed === 'med' ? 1 : 0.4,
+        }
+      : {}),
+    ...(seconds >= 1 && seconds <= 3600 ? { advance: seconds } : {}),
+  };
+}
