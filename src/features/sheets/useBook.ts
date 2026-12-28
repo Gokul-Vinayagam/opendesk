@@ -3,6 +3,7 @@ import { getFile, type StoredFile } from '../../lib/storage';
 import { saveBook, type Book } from './model';
 import { readNative } from './validate';
 export function useBook(id: string) {
+  const [automatic, setAutomatic] = useState(true);
   const [value, setValue] = useState<Book>();
   const [status, setStatus] = useState('Opening…');
   const [error, setError] = useState('');
@@ -93,13 +94,17 @@ export function useBook(id: string) {
     latest.current = doc;
     revision.current++;
     setValue(doc);
-    setStatus('Saving…');
+    setStatus(automatic ? 'Saving…' : 'Unsaved changes');
     try {
       localStorage.setItem('sheets-draft-' + id, JSON.stringify({ doc, time: Date.now() }));
     } catch {
       /* Large drafts still save immediately to IndexedDB; the unload guard stays active. */
     }
-    void flush();
+    if (automatic) void flush();
   };
-  return { value, latest, status, error, change, flush };
+  const toggle = () => {
+    setAutomatic(!automatic);
+    if (!automatic) void flush();
+  };
+  return { automatic, toggle, value, latest, status, error, change, flush };
 }

@@ -218,6 +218,7 @@ export function buildPivot(book: Book, spec: PivotSpec, results: Results, id?: s
   output.name = target?.name ?? 'Pivot ' + number;
   output.id = target?.id ?? output.id;
   output.pivot = spec;
+  output.charts = target?.charts ?? [];
   output.protected = true;
   const next = {
     ...book,

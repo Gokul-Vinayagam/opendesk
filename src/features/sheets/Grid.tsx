@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { utils, SSF } from 'xlsx';
+import { utils } from 'xlsx';
 import { address, rangeOf, type Sheet, type Results } from './model';
 import { visibleRows, conditionColor } from './analysis';
-import Sparkline from './Sparkline';
+import { useRangeDrag } from './desk/useRangeDrag';
+import { GridCell } from './desk/GridCell';
+import { useStudio } from './desk/studio';
 export default function Grid({
   sheet,
   values,
@@ -22,6 +24,9 @@ export default function Grid({
   clear: () => void;
   copy: () => string;
 }) {
+  const { view: options, patch } = useStudio();
+  const scale = options.zoom / 100;
+  const drag = useRangeDrag(select);
   const ref = useRef<HTMLDivElement>(null),
     [view, setView] = useState({ top: 0, left: 0, width: 800, height: 480 });
   useEffect(() => {
@@ -33,13 +38,14 @@ export default function Grid({
     return () => observer.disconnect();
   }, []);
   const rows = useMemo(() => visibleRows(sheet, values), [sheet, values]),
-    rowHeight = 44,
+    rowHeight = Math.round(38 * scale),
     header = 36;
   const offsets = useMemo(() => {
     const out = [52];
-    for (let c = 0; c < sheet.cols; c++) out.push(out[c] + (sheet.widths[c] ?? 120));
+    for (let c = 0; c < sheet.cols; c++)
+      out.push(out[c] + Math.round((sheet.widths[c] ?? 120) * scale));
     return out;
-  }, [sheet.cols, sheet.widths]);
+  }, [sheet.cols, sheet.widths, scale]);
   useEffect(() => {
     const el = ref.current!,
       p = rangeOf(selection).s,
@@ -53,7 +59,7 @@ export default function Grid({
     }
     if (left < el.scrollLeft + 52) el.scrollLeft = left - 52;
     if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
-  }, [selection, rows, offsets]);
+  }, [selection, rows, offsets, rowHeight]);
   const first = Math.max(sheet.freeze, Math.floor(view.top / rowHeight) - 2),
     last = Math.min(rows.length, first + Math.ceil(view.height / rowHeight) + 5);
   const renderedRows = [...new Set([...rows.slice(0, sheet.freeze), ...rows.slice(first, last)])];
@@ -64,7 +70,7 @@ export default function Grid({
   );
   const selected = rangeOf(selection),
     merges = sheet.merges.map(rangeOf);
-  const active = selection.split(':')[0];
+
   const move = (dr: number, dc: number, extend: boolean) => {
     const end = rangeOf(selection).e;
     const r = Math.max(0, Math.min(sheet.rows - 1, end.r + dr)),
@@ -80,16 +86,23 @@ export default function Grid({
   };
   return (
     <div
+      {...drag}
       ref={ref}
       className="sheets-grid"
+      data-grid={options.grid}
+      data-headings={options.headings}
+      data-eye={options.eye}
       role="grid"
       aria-label={sheet.name + ' worksheet'}
       aria-rowcount={sheet.rows + 1}
       aria-colcount={sheet.cols + 1}
       tabIndex={0}
-      onScroll={(e) =>
-        setView((v) => ({ ...v, top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft }))
-      }
+      onScroll={(e) => {
+        const { scrollTop: top, scrollLeft: left } = e.currentTarget;
+        setView((v) => ({ ...v, top, left }));
+        if (options.sync)
+          e.currentTarget.parentElement?.querySelector('.sh-mirror')?.scrollTo(left, top);
+      }}
       onCopy={(e) => {
         e.preventDefault();
         e.clipboardData.setData('text/plain', copy());
@@ -104,6 +117,7 @@ export default function Grid({
         paste(e.clipboardData.getData('text/plain'));
       }}
       onKeyDown={(e) => {
+        if (!options.formula) patch({ formula: true });
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const moves: Record<string, [number, number]> = {
           ArrowDown: [1, 0],
@@ -124,7 +138,11 @@ export default function Grid({
           edit();
         } else if (e.key.length === 1) {
           e.preventDefault();
-          edit(e.key);
+          if (options.formula) edit(e.key);
+          else {
+            const key = e.key;
+            requestAnimationFrame(() => edit(key));
+          }
         }
       }}
     >
@@ -140,12 +158,13 @@ export default function Grid({
         {columns.map((c) => (
           <div
             role="columnheader"
+            onClick={() => select(address(0, c) + ':' + address(sheet.rows - 1, c))}
             key={'h' + c}
             className="sheet-column"
             style={{
               left: offsets[c] + (c < sheet.freezeCols ? view.left : 0),
               top: view.top,
-              width: sheet.widths[c] ?? 120,
+              width: offsets[c + 1] - offsets[c],
               zIndex: c < sheet.freezeCols ? 15 : 10,
             }}
           >
@@ -160,7 +179,13 @@ export default function Grid({
               <div
                 className="sheet-row-number"
                 role="rowheader"
-                style={{ left: view.left, top, zIndex: index < sheet.freeze ? 14 : 8 }}
+                onClick={() => select(address(r, 0) + ':' + address(r, sheet.cols - 1))}
+                style={{
+                  left: view.left,
+                  top,
+                  height: rowHeight,
+                  zIndex: index < sheet.freeze ? 14 : 8,
+                }}
               >
                 {r + 1}
               </div>
@@ -170,13 +195,6 @@ export default function Grid({
                   value = values[sheet.id]?.[key] ?? '',
                   merged = merges.find((m) => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c);
                 if (merged && (r !== merged.s.r || c !== merged.s.c)) return null;
-                let text = String(value);
-                try {
-                  if (cell?.style?.format && typeof value === 'number')
-                    text = SSF.format(cell.style.format, value);
-                } catch {
-                  /* Display the raw value for unrecognized custom formats. */
-                }
                 const isSelected =
                     r >= selected.s.r &&
                     r <= selected.e.r &&
@@ -185,51 +203,40 @@ export default function Grid({
                   style: CSSProperties = {
                     left: offsets[c] + (c < sheet.freezeCols ? view.left : 0),
                     top,
-                    width: merged ? offsets[merged.e.c + 1] - offsets[c] : (sheet.widths[c] ?? 120),
+                    width: merged
+                      ? offsets[merged.e.c + 1] - offsets[c]
+                      : Math.round((sheet.widths[c] ?? 120) * scale),
                     height: merged ? (merged.e.r - r + 1) * rowHeight : rowHeight,
                     zIndex: index < sheet.freeze || c < sheet.freezeCols ? 6 : 1,
                     fontWeight: cell?.style?.bold ? 700 : 400,
                     fontStyle: cell?.style?.italic ? 'italic' : undefined,
                     textDecoration: cell?.style?.underline ? 'underline' : undefined,
-                    fontSize: cell?.style?.size,
+                    fontSize: (cell?.style?.size ?? 13) * scale,
                     color: cell?.style?.color,
-                    background: conditionColor(sheet, key, value) ?? cell?.style?.background,
+                    background:
+                      conditionColor(sheet, key, value) ??
+                      cell?.style?.background ??
+                      (isSelected ? undefined : sheet.paper?.background),
+                    borderTop:
+                      options.breaks &&
+                      (sheet.paper?.breaks?.includes(r) || (r > 0 && r % 35 === 0))
+                        ? '2px dashed #3875dc'
+                        : undefined,
                     textAlign: cell?.style?.align ?? (typeof value === 'number' ? 'right' : 'left'),
                     whiteSpace: cell?.style?.wrap ? 'normal' : 'nowrap',
                     border: cell?.style?.border ? '1px solid #77877e' : undefined,
                   };
                 return (
-                  <div
-                    role="gridcell"
-                    aria-colindex={c + 2}
-                    aria-selected={isSelected}
-                    aria-label={key + (text ? ': ' + text : '')}
+                  <GridCell
                     key={key}
-                    className={
-                      'sheet-cell' +
-                      (isSelected ? ' selected' : '') +
-                      (key === active ? ' active' : '')
-                    }
+                    code={key}
+                    cell={cell}
+                    value={value}
+                    selected={isSelected}
+                    axis={r === selected.s.r || c === selected.s.c}
                     style={style}
-                    title={cell?.comment ?? text}
-                    onClick={(e) => {
-                      select(key, e.shiftKey);
-                      ref.current?.focus();
-                    }}
-                    onDoubleClick={() => {
-                      select(key);
-                      edit();
-                    }}
-                  >
-                    {cell?.spark ? (
-                      <Sparkline range={cell.spark} sheet={sheet} values={values} />
-                    ) : (
-                      text
-                    )}
-                    {cell?.comment && (
-                      <span className="cell-comment" aria-label={'Comment: ' + cell.comment} />
-                    )}
-                  </div>
+                    focus={() => ref.current?.focus({ preventScroll: true })}
+                  />
                 );
               })}
             </div>

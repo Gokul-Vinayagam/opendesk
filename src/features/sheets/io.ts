@@ -1,3 +1,4 @@
+import { safeLink } from './desk/properties';
 import { matchesCell, dateSerial, restoreDates } from './cellRules';
 import * as XLSX from 'xlsx';
 import { readBook, inspectBook, compareBooks, toJson } from '../converter/sheetData';
@@ -51,7 +52,12 @@ export function importBook(data: ArrayBuffer, name: string): Book {
         input = "'" + input;
       const style: Style = {};
       if (typeof c.z === 'string') style.format = c.z;
-      sheet.cells[key] = { input, style, comment: c.c?.map((c) => c.t).join('\n') };
+      sheet.cells[key] = {
+        input,
+        style,
+        link: c.l && safeLink(c.l.Target) ? c.l.Target : undefined,
+        comment: c.c?.map((c) => c.t).join('\n'),
+      };
     }
     const end = extent(sheet);
     sheet.rows = Math.max(100, end.r + 1);
@@ -63,6 +69,13 @@ export function importBook(data: ArrayBuffer, name: string): Book {
     book.sheets.push(sheet);
   }
   for (const n of source.Workbook?.Names ?? []) {
+    if (
+      n.Name.toLowerCase() === '_xlnm.print_titles' &&
+      n.Sheet !== undefined &&
+      book.sheets[n.Sheet] &&
+      n.Ref.endsWith('!$1:$1')
+    )
+      book.sheets[n.Sheet].paper = { titles: true };
     const match = n.Ref.match(/^'?(.+?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
     if (!match) continue;
     const sheet = book.sheets.find((s) => s.name === match[1].replaceAll("''", "'"));
@@ -115,6 +128,7 @@ export function workbook(book: Book, results: Results, excel = false): XLSX.Work
           : value,
         f: cell.input.startsWith('=') ? cell.input.slice(1) : undefined,
         z: date ? 'yyyy-mm-dd' : cell.style?.format,
+        l: cell.link ? { Target: cell.link } : undefined,
         c: cell.comment ? [{ a: 'OpenDesk', t: cell.comment }] : undefined,
       };
     }
@@ -137,6 +151,12 @@ export function workbook(book: Book, results: Results, excel = false): XLSX.Work
   };
   if (excel)
     book.sheets.forEach((sheet, i) => {
+      if (sheet.paper?.titles)
+        out.Workbook!.Names!.push({
+          Name: '_xlnm.Print_Titles',
+          Sheet: i,
+          Ref: "'" + sheet.name.replaceAll("'", "''") + "'!$1:$1",
+        });
       if (!sheet.printArea) return;
       rangeOf(sheet.printArea);
       const area = sheet.printArea.replace(

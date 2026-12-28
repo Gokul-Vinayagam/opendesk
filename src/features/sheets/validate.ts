@@ -1,3 +1,4 @@
+import { extraCell, extraSheet } from './desk/properties';
 import { checkSpec } from './pivot';
 import { rangeOf, type Book } from './model';
 export function readNative(text: string): Book {
@@ -36,6 +37,7 @@ export function readNative(text: string): Book {
       !sheet.widths
     )
       throw new Error('Invalid worksheet structure.');
+    extraSheet(sheet);
     names.add(sheet.name.toLowerCase());
     if (sheet.pivot) {
       checkSpec(sheet.pivot);
@@ -61,6 +63,7 @@ export function readNative(text: string): Book {
     )
       throw new Error('Invalid frozen panes.');
     for (const [key, cell] of Object.entries(sheet.cells)) {
+      extraCell(cell);
       rangeOf(key);
       if (++count > 200000 || typeof cell.input !== 'string' || cell.input.length > 32767)
         throw new Error('Workbook exceeds safe cell limits.');

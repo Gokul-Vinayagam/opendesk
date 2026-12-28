@@ -135,6 +135,14 @@ export function alterStructure(
           .map((r) => ({ ...r, range: range(r.range) }))
           .filter((r) => r.range),
         charts: sheet.charts.map((r) => ({ ...r, range: range(r.range) })).filter((r) => r.range),
+        groups: sheet.groups?.map((g) => ({ ...g, range: range(g.range) })).filter((g) => g.range),
+        paper:
+          axis === 'row' && sheet.paper
+            ? {
+                ...sheet.paper,
+                breaks: sheet.paper.breaks?.map((n) => coordinate(n - 1) + 1).filter((n) => n > 0),
+              }
+            : sheet.paper,
         printArea: sheet.printArea ? range(sheet.printArea) : '',
         widths: axis === 'column' ? (maps(sheet.widths) as Record<string, number>) : sheet.widths,
         filters:

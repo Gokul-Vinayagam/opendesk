@@ -25,15 +25,17 @@ export function pivot(
   );
 }
 export function visibleRows(sheet: Sheet, results: Results) {
+  const hidden = sheet.groups?.filter((g) => g.hidden).map((g) => rangeOf(g.range)) ?? [];
   const filters = Object.entries(sheet.filters).filter(([, v]) => v);
   return Array.from({ length: sheet.rows }, (_, r) => r).filter(
     (r) =>
-      r === 0 ||
-      filters.every(([c, v]) =>
-        String(results[sheet.id]?.[address(r, Number(c))] ?? '')
-          .toLowerCase()
-          .includes(v.toLowerCase()),
-      ),
+      !hidden.some(({ s, e }) => r >= s.r && r <= e.r) &&
+      (r === 0 ||
+        filters.every(([c, v]) =>
+          String(results[sheet.id]?.[address(r, Number(c))] ?? '')
+            .toLowerCase()
+            .includes(v.toLowerCase()),
+        )),
   );
 }
 export function conditionColor(sheet: Sheet, ref: string, value: Value) {

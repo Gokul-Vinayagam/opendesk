@@ -1,3 +1,4 @@
+import { editable } from './desk/properties';
 import { choiceInput, listChoices } from './cellRules';
 import { setCells } from './operations';
 import type { useSheetEditor } from './useSheetEditor';
@@ -10,12 +11,12 @@ export default function CellChoices({ editor: e }: { editor: ReturnType<typeof u
       List
       <select
         aria-label={'Choose value for ' + ref}
-        disabled={e.sheet?.protected || e.busy}
+        disabled={!editable(e.sheet!, ref) || e.busy}
         value=""
         onChange={(event) => {
           const value = event.target.value;
           e.act(() => {
-            e.update((s) => setCells(s, { [ref]: choiceInput(value) }));
+            e.write((s) => setCells(s, { [ref]: choiceInput(value) }));
             e.select(e.selection);
           });
         }}

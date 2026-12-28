@@ -10,10 +10,9 @@ import {
   uniqueSheetName,
   type Book,
   type Sheet,
-  type Results,
 } from './model';
 import { setCells, changeCells, pasteCells, fillRange } from './operations';
-import { sheetTask } from './client';
+import { useCalculation } from './desk/useCalculation';
 export function useSheetEditor(id: string) {
   const [recovery] = useState(() => readEdit(id));
   const state = useBook(id),
@@ -22,35 +21,15 @@ export function useSheetEditor(id: string) {
     [draft, setInput] = useState<string | undefined>(recovery?.text),
     [error, setError] = useState(''),
     [tab, setTab] = useState('Home');
-  const [values, setValues] = useState<Results>({}),
-    [functions, setFunctions] = useState<string[]>([]),
-    [calculated, setCalculated] = useState<Book>(),
-    [counts, setCounts] = useState({ undo: 0, redo: 0 }),
-    [busy, setBusy] = useState(false),
-    [revision, setRevision] = useState(0);
+  const [counts, setCounts] = useState({ undo: 0, redo: 0 }),
+    [busy, setBusy] = useState(false);
   const undo = useRef<Book[]>([]),
     redo = useRef<Book[]>([]),
     controller = useRef<AbortController>();
   const book = state.value,
     sheet = book?.sheets.find((s) => s.id === active) ?? book?.sheets[0];
-  const input = draft ?? sheet?.cells[selection.split(':')[0]]?.input ?? '',
-    calculating = book !== calculated;
-  useEffect(() => {
-    if (!book) return;
-    const c = new AbortController();
-    void sheetTask<{ values: Results; functions: string[] }>({ mode: 'calculate', book }, c.signal)
-      .then((r) => {
-        setValues(r.values);
-        setFunctions(r.functions);
-      })
-      .catch((e: unknown) => {
-        if (!c.signal.aborted) setError(e instanceof Error ? e.message : 'Calculation failed.');
-      })
-      .finally(() => {
-        if (!c.signal.aborted) setCalculated(book);
-      });
-    return () => c.abort();
-  }, [book, revision]);
+  const input = draft ?? sheet?.cells[selection.split(':')[0]]?.input ?? '';
+  const calculation = useCalculation(book, setError);
   useEffect(() => () => controller.current?.abort(), []);
   const act = (fn: () => void) => {
     try {
@@ -64,23 +43,36 @@ export function useSheetEditor(id: string) {
     state.change((b) => {
       const next = fn(b);
       if (next === b) return b;
+      if (
+        b.structureLocked &&
+        (next.sheets.length !== b.sheets.length ||
+          next.sheets.some((s, i) => s.id !== b.sheets[i].id || s.name !== b.sheets[i].name))
+      )
+        throw Error('Unprotect workbook structure first.');
+      if (
+        next.sheets.reduce((n, s) => n + Object.keys(s.cells).length, 0) > 200000 ||
+        JSON.stringify(next).length > 30000000
+      )
+        throw Error('Change exceeds the 30 MB or 200,000 cell workbook limit.');
       if (next.sheets.length > 100) throw new Error('A workbook can contain up to 100 sheets.');
       undo.current = [...undo.current.slice(-19), b];
       redo.current = [];
       setCounts({ undo: undo.current.length, redo: 0 });
       return next;
     });
-  const update = (fn: (s: Sheet) => Sheet) => {
+  const update = (fn: (s: Sheet) => Sheet, inputOnly = false) => {
     if (!sheet) return;
     change((b) => {
       const current = b.sheets.find((s) => s.id === sheet.id)!;
-      if (current.protected) throw new Error('Unprotect the sheet before changing it.');
+      if (current.protected && !inputOnly)
+        throw new Error('Unprotect the sheet before changing it.');
       const next = fn(current);
       return next === current
         ? b
         : { ...b, sheets: b.sheets.map((s) => (s.id === sheet.id ? next : s)) };
     });
   };
+  const write = (fn: (s: Sheet) => Sheet) => update(fn, true);
   const select = (ref: string, extend = false) =>
     act(() => {
       const r = rangeOf(ref.toUpperCase());
@@ -98,7 +90,7 @@ export function useSheetEditor(id: string) {
   const commit = () =>
     act(() => {
       if (input !== (sheet?.cells[selection.split(':')[0]]?.input ?? ''))
-        update((s) =>
+        write((s) =>
           s.cells[selection.split(':')[0]]?.input === input
             ? s
             : setCells(s, { [selection.split(':')[0]]: input }),
@@ -108,7 +100,7 @@ export function useSheetEditor(id: string) {
     });
   const clear = () =>
     act(() =>
-      update((s) => setCells(s, Object.fromEntries(addresses(selection).map((k) => [k, ''])))),
+      write((s) => setCells(s, Object.fromEntries(addresses(selection).map((k) => [k, ''])))),
     );
   const copy = () => {
     if (!sheet) return '';
@@ -134,7 +126,7 @@ export function useSheetEditor(id: string) {
         defval: '',
         raw: false,
       });
-      update((s) => pasteCells(s, selection.split(':')[0], rows));
+      write((s) => pasteCells(s, selection.split(':')[0], rows));
     });
   const history = (back: boolean) =>
     act(() => {
@@ -188,13 +180,12 @@ export function useSheetEditor(id: string) {
     setError,
     tab,
     setTab,
-    values,
-    functions,
-    calculating,
+    ...calculation,
     busy,
     act,
     change,
     update,
+    write,
     clear,
     copy,
     paste,
@@ -244,7 +235,7 @@ export function useSheetEditor(id: string) {
         setActive(s.id);
         setSelection('A1');
       }),
-    recalculate: () => setRevision((r) => r + 1),
+
     cancel: () => controller.current?.abort(),
   };
 }
