@@ -1,0 +1,150 @@
+@media (min-width: 768px) {
+  .home .library-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .app-shell .home .library-controls :is(.desk-utilities, .section-heading) {
+    display: contents;
+  }
+  .home .desk-utilities span {
+    display: none;
+  }
+  .home .desk-utilities a {
+    order: 1;
+    margin-right: 4px;
+  }
+  .home .library-controls select {
+    order: 3;
+    margin: 0;
+  }
+  .home .section-heading > div {
+    margin-right: auto;
+  }
+  .home .search-box {
+    order: 2;
+  }
+}
+@media (max-width: 1200px) {
+  .home .welcome-head {
+    min-height: 174px;
+    padding: 24px;
+  }
+  .welcome-head .orbit {
+    width: 37%;
+    right: -2%;
+  }
+  .welcome-head h1 {
+    width: 58%;
+  }
+  .home .suite-grid a {
+    padding: 14px 10px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1140px) {
+  .home .suite-grid a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 12px;
+  }
+  .home .suite-grid .studio-mark {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .home .suite-grid .launch-arrow {
+    display: none;
+  }
+  .home .suite-grid strong {
+    align-self: center;
+  }
+}
+@media (min-width: 768px) and (max-width: 980px) {
+  .welcome-head .orbit {
+    width: 31%;
+    top: -28%;
+  }
+  .welcome-head h1 {
+    width: 70%;
+  }
+  .app-shell .home .welcome-head {
+    padding: 20px 14px;
+    min-height: 156px;
+  }
+  .app-shell .home .home-actions button {
+    padding-inline: 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .home .suite-grid strong {
+    font-size: 14px;
+  }
+  .home .section-heading > div {
+    width: 100%;
+  }
+  .home .search-box {
+    flex: 1;
+    min-width: 110px;
+  }
+}
+@media (max-width: 767px) {
+  .app-shell .home {
+    padding: 14px 12px 24px;
+  }
+  .app-shell .home .welcome-head {
+    border: 0;
+    border-radius: 0;
+    padding: 6px 0 0;
+    min-height: 0;
+    background: transparent;
+    gap: 18px;
+  }
+  .welcome-head h1 {
+    width: min(76%, 360px);
+    margin: 0;
+  }
+  .welcome-head .orbit {
+    width: 27%;
+    right: -3%;
+    height: auto;
+    top: -2px;
+  }
+  .app-shell .home .suite-grid a {
+    align-items: center;
+    border-radius: 16px;
+    font-size: 13px;
+  }
+  .home .suite-grid .studio-mark {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+  }
+  .home .suite-grid strong {
+    font-size: 13px;
+  }
+  .home .suite-grid .launch-arrow,
+  .search-box kbd {
+    display: none;
+  }
+  .home .desk-utilities a {
+    padding-inline: 10px;
+  }
+  .app-shell .home .section-heading h2 {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .home .search-box input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  .app-shell .home .desk-utilities a {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .app-shell .home .home-actions > button {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}

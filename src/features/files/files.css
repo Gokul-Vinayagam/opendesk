@@ -389,7 +389,7 @@
   color: var(--muted);
   font-size: 13px;
 }
-.desk-utilities select {
+.library-controls select {
   margin-left: auto;
   background: var(--surface);
   border: 1px solid var(--rim);
@@ -429,7 +429,7 @@
     min-width: 0;
     width: 100%;
   }
-  .home .library-controls .desk-utilities select {
+  .home .library-controls select {
     grid-area: 2/2;
     width: 100%;
     min-height: 44px;

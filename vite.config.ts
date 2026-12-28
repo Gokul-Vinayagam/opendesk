@@ -54,8 +54,8 @@ export default defineConfig({
         name: 'OpenDesk',
         short_name: 'OpenDesk',
         description: 'Your local, private office workspace',
-        theme_color: '#f7f7f5',
-        background_color: '#f7f7f5',
+        theme_color: '#0e0e0e',
+        background_color: '#0e0e0e',
         display: 'standalone',
         start_url: '.',
         icons: [

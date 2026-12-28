@@ -7,6 +7,7 @@ const themes: { value: Theme; label: string }[] = [
   { value: 'contrast', label: 'High contrast' },
 ];
 const accents: { value: Accent; label: string; hex: string }[] = [
+  { value: 'signal', label: 'Signal red', hex: '#ed382e' },
   { value: 'forest', label: 'Forest', hex: '#254d41' },
   { value: 'blue', label: 'Blue', hex: '#315da8' },
   { value: 'violet', label: 'Violet', hex: '#7150a0' },

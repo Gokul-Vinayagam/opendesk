@@ -1,0 +1,146 @@
+.app-shell .home {
+  padding-top: clamp(18px, 2.2vw, 32px);
+}
+.home .welcome-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  border-radius: 26px;
+  min-height: 208px;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  gap: 30px;
+  padding: 32px clamp(20px, 3vw, 44px);
+}
+.welcome-head .orbit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.welcome-head h1 {
+  width: min(51%, 490px);
+}
+.welcome-head h1 svg {
+  display: block;
+  width: 100%;
+}
+.home-actions .secondary-button {
+  background: var(--raised);
+  border: 1px solid transparent;
+}
+.home-actions .secondary-button:hover,
+.desk-utilities a:hover {
+  border-color: var(--quiet-text);
+}
+.home .suite-grid {
+  margin: 16px 0 28px;
+}
+.home .suite-grid a {
+  align-items: flex-start;
+  position: relative;
+  border-radius: 20px;
+  padding: 18px 15px 16px;
+  transition: background-color 0.15s;
+}
+.home .suite-grid a:hover,
+.home .suite-grid a:focus-visible {
+  background: var(--raised);
+  border-color: var(--quiet-text);
+  box-shadow: none;
+}
+.home .suite-grid strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.home .suite-grid .studio-mark {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 14px;
+  color: var(--surface);
+  background: var(--ink);
+}
+.suite-grid .launch-arrow {
+  position: absolute;
+  top: 17px;
+  right: 14px;
+  color: var(--quiet-text);
+}
+.suite-grid a:is(:hover, :focus-visible) .launch-arrow {
+  color: var(--ui-accent);
+}
+.home .library-controls {
+  margin: 0 0 14px;
+}
+.home .desk-utilities a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.home .library-controls select,
+.home .search-box {
+  border-radius: 24px;
+  min-height: 44px;
+}
+.home .search-box input {
+  font-size: 14px;
+}
+.search-box kbd {
+  white-space: nowrap;
+  font: 11px var(--mono);
+  border: 1px solid var(--border);
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.home .search-box:focus-within {
+  outline: 2px solid var(--ui-accent);
+}
+.app-shell .home .section-heading .count {
+  border-radius: 20px;
+  letter-spacing: 0;
+}
+.home .table-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-shell .home .file-panel {
+  border-radius: 20px;
+  min-height: 0;
+}
+.home .file-actions .icon-button:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+.home .empty-state {
+  padding: 28px 12px 20px;
+}
+.home .empty-state h3 {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.home .empty-icon {
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--raised);
+}
+.home .empty-state p,
+.home .text-button {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.home .text-button {
+  color: var(--ui-accent);
+}
+.home .bottom-note {
+  font-size: 12px;
+  margin-top: 16px;
+}
+.bottom-note svg {
+  flex: none;
+}

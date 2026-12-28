@@ -1,5 +1,11 @@
 # OpenDesk
 
+### Workspace appearance
+
+New workspaces start in graphite Dark mode with the Signal red accent. Open Appearance from the palette icon to choose Light, Dark, AMOLED or High contrast and one of seven accent colors. High contrast uses a fixed palette for legibility. Preferences stay on this device. Changing the interface leaves document colors and exports alone.
+
+Use Ctrl+K (⌘K on Mac) to search local files. On phones, Escape closes the navigation menu and returns focus to its button. The workspace includes original dot lettering and halftone artwork rendered locally without extra font downloads.
+
 A free, local-first workspace for files in your browser. Phase 1 is complete. PDF Studio includes local page, markup, form, security and export tools. OCR Studio provides local multilingual recognition, corrections and searchable exports. Writer adds local rich-text documents, original templates and DOCX/HTML/TXT/PDF exports. Converter adds local document, spreadsheet, image, presentation and structured-data conversions. Sheets adds local workbook editing and calculation. The Slides review branch adds local presentation editing; see its scope below.
 
 ![OpenDesk app launcher and recent files](docs/screenshots/suite-library-1440.png)
