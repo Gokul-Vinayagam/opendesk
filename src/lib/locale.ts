@@ -1,5 +1,6 @@
 import { usePreferences } from './store';
 const words = {
+  'Batch records': ['தொகுப்பு பதிவுகள்', 'बैच रिकॉर्ड'],
   'Compare reported numbers': ['குறிப்பிட்ட எண்களை ஒப்பிடு', 'दिए गए आँकड़ों की तुलना करें'],
   'Check translated values': ['மொழிபெயர்த்த மதிப்புகளைச் சரிபார்', 'अनूदित मान जाँचें'],
   'Create answers workbook': ['பதில்களுக்கான பணிப்புத்தகத்தை உருவாக்கு', 'उत्तर कार्यपुस्तिका बनाएँ'],

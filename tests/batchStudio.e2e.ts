@@ -15,7 +15,7 @@ test('generate two editable workbooks from shared rows and keep the original fil
   await page.getByLabel('Template source').selectOption({ label: 'Shared table.opensheet' });
   await page.getByLabel('New project name').fill('Team');
   await page.getByText('Create a batch from rows', { exact: true }).click();
-  const records = page.getByLabel('Batch records', { exact: true });
+  const records = page.getByRole('textbox', { name: 'Batch records', exact: true });
   await records.fill('Name\nAda\nLin');
   await page.getByRole('button', { name: 'Prepare batch', exact: true }).click();
   const download = page.getByRole('button', { name: 'Download projects', exact: true });
@@ -36,7 +36,7 @@ test('generate two editable workbooks from shared rows and keep the original fil
   }
   await records.fill('Name\nNew');
   await expect(download).toHaveCount(0);
-  await expect(page.getByLabel('Template source').locator('option:checked')).toHaveText(
-    'Shared table.opensheet',
-  );
+  await expect(
+    page.getByRole('combobox', { name: 'Template source', exact: true }).locator('option:checked'),
+  ).toHaveText('Shared table.opensheet');
 });

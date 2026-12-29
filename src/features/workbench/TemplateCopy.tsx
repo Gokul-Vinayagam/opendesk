@@ -31,6 +31,7 @@ export default function TemplateCopy({
       <label>
         {t('Template source')}
         <select
+          aria-label={t('Template source')}
           disabled={busy}
           value={id}
           onChange={(e) => {

@@ -85,8 +85,9 @@ export default function MergeProjects({
           }}
         />
         <label>
-          Batch records
+          {t('Batch records')}
           <textarea
+            aria-label={t('Batch records')}
             rows={5}
             maxLength={200000}
             value={text}
