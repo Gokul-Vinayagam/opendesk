@@ -1,3 +1,4 @@
+import { workerRequest } from '../converter/worker';
 import { runningFooter } from './pageNumber';
 import html2canvas from 'html2canvas';
 import { dimensions, type WriterDocument } from './model';
@@ -7,6 +8,8 @@ import type { OcrLine } from '../ocr/types';
 import { abortable } from '../ocr/cancel';
 export interface PrintPages {
   spread?: boolean;
+  title: string;
+  lines: OcrLine[][];
   pages: Blob[];
   width: number;
   height: number;
@@ -18,12 +21,12 @@ const png = (canvas: HTMLCanvasElement) =>
       'image/png',
     ),
   );
-export async function renderDocument(
+async function layoutDocument(
   doc: WriterDocument,
   html: string,
   signal: AbortSignal,
   progress: (text: string) => void,
-): Promise<{ preview: PrintPages; blob: Blob }> {
+): Promise<PrintPages> {
   const [mmW, mmH] = dimensions(doc.setup);
   const d = paperDesign(doc.setup),
     mm = 96 / 25.4,
@@ -45,7 +48,7 @@ export async function renderDocument(
   host.innerHTML = html;
   document.body.append(host);
   const pages: Blob[] = [];
-  const encoded: { bytes: ArrayBuffer; lines: OcrLine[] }[] = [];
+  const perPage: OcrLine[][] = [];
   try {
     await document.fonts.ready;
     await Promise.all(Array.from(host.querySelectorAll('img')).map((img) => img.decode()));
@@ -168,43 +171,51 @@ export async function renderDocument(
       if (bytes > 96 * 1024 * 1024)
         throw new Error('Rendered pages exceed the 96 MB export limit. Use a smaller document.');
       pages.push(blob);
-      encoded.push({ bytes: await blob.arrayBuffer(), lines: textLines });
+      perPage.push(textLines);
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
     signal.throwIfAborted();
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      const worker = new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' });
-      const done = () => {
-        worker.terminate();
-        signal.removeEventListener('abort', cancel);
-      };
-      const cancel = () => {
-        done();
-        reject(new DOMException('Cancelled', 'AbortError'));
-      };
-      signal.addEventListener('abort', cancel, { once: true });
-      worker.onmessage = ({ data }: MessageEvent<{ blob?: Blob; error?: string }>) => {
-        done();
-        if (data.blob) resolve(data.blob);
-        else reject(new Error(data.error));
-      };
-      worker.onerror = () => {
-        done();
-        reject(new Error('PDF assembly failed. Your document is unchanged.'));
-      };
-      worker.postMessage(
-        { pages: encoded, width, height, title: doc.name },
-        encoded.map((p) => p.bytes),
-      );
-    });
-    return { preview: { pages, width, height }, blob };
+    return { title: doc.name, pages, width, height, lines: perPage };
   } finally {
     host.remove();
   }
 }
-export const renderCancelable = (
+export const renderPreview = (
   doc: WriterDocument,
   html: string,
   signal: AbortSignal,
-  progress: (text: string) => void,
-) => abortable(renderDocument(doc, html, signal, progress), signal);
+  progress: (s: string) => void,
+) => abortable(layoutDocument(doc, html, signal, progress), signal);
+export function selectedPdf(
+  preview: PrintPages,
+  selected: number[],
+  perSheet: number,
+  signal: AbortSignal,
+  progress: (s: string) => void,
+) {
+  const { width, height, title } = preview;
+  const pages = selected.map((n) => ({ image: preview.pages[n - 1], lines: preview.lines[n - 1] }));
+  return workerRequest<Blob>(
+    () => new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' }),
+    { width, height, title, pages, perSheet },
+    signal,
+    progress,
+  );
+}
+export async function renderDocument(
+  doc: WriterDocument,
+  html: string,
+  signal: AbortSignal,
+  progress: (s: string) => void,
+) {
+  const preview = await renderPreview(doc, html, signal, progress);
+  const blob = await selectedPdf(
+    preview,
+    preview.pages.map((_, i) => i + 1),
+    1,
+    signal,
+    progress,
+  );
+  return { preview, blob };
+}
+export const renderCancelable = renderDocument;

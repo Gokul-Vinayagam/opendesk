@@ -1,6 +1,7 @@
 import { DOMParser } from '@xmldom/xmldom';
 import { strFromU8 } from 'fflate';
-import { aggregates, sameReport } from './pivotPackage';
+import { readMetric, reportOrder } from './pivotExchange';
+import { sameReport } from './pivotPackage';
 import { calculate } from './formulas';
 import { rangeOf, type Book, type Results } from './model';
 import type { PivotSpec } from './pivotMetrics';
@@ -42,7 +43,8 @@ export function readPivots(book: Book, files: Files) {
     if (!files['xl/' + part]) continue;
     try {
       const table = read(files, part);
-      if (table.documentElement.getAttribute('name') !== 'OpenDeskPivot' + n) continue;
+      const order = reportOrder(n, table.documentElement.getAttribute('name'));
+      if (!order) continue;
       const cache = 'pivotCache/pivotCacheDefinition' + n + '.xml';
       if (
         target(files, 'worksheets/_rels/sheet' + n + '.xml.rels', 'pivotTable') !== '../' + part ||
@@ -67,7 +69,7 @@ export function readPivots(book: Book, files: Files) {
       if (remaining < 0) throw Error('Too many rows.');
       const measure = only(table, 'dataField'),
         operation = measure.getAttribute('subtotal');
-      const metric = aggregates.find((m) => (m === 'stdev' ? 'stdDev' : m) === operation);
+      const metric = readMetric(operation);
       if (!metric) throw Error('Unsupported aggregation.');
       const spec: PivotSpec = {
         source: source.id,
@@ -76,7 +78,7 @@ export function readPivots(book: Book, files: Files) {
         value: s.c + Number(measure.getAttribute('fld')),
         metric,
         totals: table.documentElement.getAttribute('rowGrandTotals') === '1',
-        order: 'source',
+        order,
         share: 'value',
         filtered: false,
       };

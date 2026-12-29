@@ -4,7 +4,7 @@ import { usePicture } from './picture';
 import { useTools } from './context';
 import { exportDocx } from '../export';
 import { exportHtml } from '../exportHtml';
-import { renderCancelable } from '../pdfExport';
+import { renderPreview } from '../pdfExport';
 import { importFiles, getFile } from '../../../lib/storage';
 import { download } from '../../pdf/desk/convert';
 import { saveDeck } from '../../slides/model';
@@ -40,7 +40,7 @@ export function Output() {
       return;
     }
     if (panel === 'Export images') {
-      const { preview } = await renderCancelable(doc, exportHtml(e), job.signal, say);
+      const preview = await renderPreview(doc, exportHtml(e), job.signal, say);
       const files = await Promise.all(
         preview.pages.map(async (b, i) => ({
           name: 'page-' + (i + 1) + (b.type === 'image/png' ? '.png' : '.jpg'),

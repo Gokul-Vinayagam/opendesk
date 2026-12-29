@@ -2,7 +2,7 @@ import { append, relationship, part, ns, type Files } from './pivotParts';
 import { escapeXml } from '../converter/xml';
 import { address, rangeOf, type Book, type Sheet, type Results, type Value } from './model';
 import { summarize } from './pivot';
-export const aggregates = ['sum', 'count', 'average', 'min', 'max', 'product', 'stdev'] as const;
+import { subtotalCode, reportName, labelItems } from './pivotExchange';
 export function sameReport(source: Sheet, target: Sheet, results: Results) {
   if (!target.pivot) return false;
   const expected = summarize(source, target.pivot, results);
@@ -38,12 +38,11 @@ export function writePivots(files: Files, book: Book, results: Results) {
       p.filtered ||
       p.share !== 'value' ||
       (p.groupBy && p.groupBy !== 'value') ||
-      p.order !== 'source' ||
-      !aggregates.some((a) => a === p.metric)
+      !subtotalCode(p.metric)
     )
       throw Error(
         problem +
-          'Use one row field in source order and a separate numeric value field without filters or grouping.',
+          'Use one row field and a separate numeric value field without filters or grouping.',
       );
     const { s, e } = rangeOf(p.range);
     const width = e.c - s.c + 1;
@@ -122,8 +121,8 @@ export function writePivots(files: Files, book: Book, results: Results) {
           '</cacheField>',
       )
       .join('');
-    const subtotal = p.metric === 'stdev' ? 'stdDev' : p.metric;
-    const items = shared.map((_, i) => '<item x="' + i + '"/>').join('');
+    const subtotal = subtotalCode(p.metric);
+    const items = labelItems(labels, sheet, results);
     const pivots = headers
       .map((_, j) =>
         j === group
@@ -150,8 +149,8 @@ export function writePivots(files: Files, book: Book, results: Results) {
       'pivotTable',
       '<pivotTableDefinition' +
         ns +
-        ' name="OpenDeskPivot' +
-        n +
+        ' name="' +
+        reportName(n, p.order) +
         '" cacheId="' +
         n +
         '" dataCaption="Values" grandTotalCaption="Grand total" rowHeaderCaption="' +

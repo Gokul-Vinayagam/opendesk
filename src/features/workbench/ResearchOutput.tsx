@@ -1,3 +1,4 @@
+import Passages from './Passages';
 import NumberReview from './NumberReview';
 import Phrases from './Phrases';
 import { useState } from 'react';
@@ -29,6 +30,7 @@ export default function ResearchOutput({ rows }: { rows: SourceResult[] }) {
         Save the displayed results from {rows.length} readable sources. Presentations include the
         full text in speaker notes.
       </p>
+      <Passages rows={rows} />
       {rows.length > 1 && (
         <>
           <Phrases rows={rows} />
