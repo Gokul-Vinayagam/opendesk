@@ -1,3 +1,4 @@
+import RowAudit from './RowAudit';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { type FileInfo, downloadFile, getFile, createTextFile } from '../../lib/storage';
 import { useWords } from '../../lib/locale';
@@ -127,6 +128,14 @@ export default function MergeProjects({
             <p role="alert">{preview}</p>
           ) : (
             <>
+              <RowAudit
+                rows={text
+                  .replace(/\r\n?/g, '\n')
+                  .replace(/\n+$/, '')
+                  .split(/\r?\n/)
+                  .map((line) => line.split('\t'))}
+                header={1}
+              />
               <p>{preview.length} records · Preview of the first three</p>
               {preview.slice(0, 3).map((row, i) => (
                 <details key={i}>

@@ -72,6 +72,8 @@ export default defineConfig({
               'application/pdf': ['.pdf'],
               'text/plain': ['.txt'],
               'text/csv': ['.csv'],
+              'application/rtf': ['.rtf'],
+              'application/vnd.oasis.opendocument.text': ['.odt'],
               'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
               'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
               'application/vnd.openxmlformats-officedocument.presentationml.presentation': [

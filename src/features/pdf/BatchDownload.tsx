@@ -1,3 +1,4 @@
+import RowAudit from '../workbench/RowAudit';
 import { useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { studioBytes } from './studioClient';
@@ -18,6 +19,19 @@ export default function BatchDownload({
   const t = useWords(),
     [combined, join] = useState(false),
     [flatten, setFlatten] = useState(false);
+  const names = [...new Set(batch.flatMap((record) => record.map((v) => v.name)))];
+  const answers = [
+    names,
+    ...batch.map((record) => {
+      const values = new Map(
+        record.map(({ name, value }) => [
+          name,
+          Array.isArray(value) ? JSON.stringify(value) : String(value),
+        ]),
+      );
+      return names.map((name) => values.get(name) ?? '');
+    }),
+  ];
   return (
     <>
       <div style={{ maxHeight: 240, overflow: 'auto' }}>
@@ -36,6 +50,7 @@ export default function BatchDownload({
           </details>
         ))}
       </div>
+      <RowAudit rows={answers} header={1} offset={row - 2} />
       {(s.pending || s.pageDirty) && <p>Save or discard current edits first.</p>}
       <label>
         <input

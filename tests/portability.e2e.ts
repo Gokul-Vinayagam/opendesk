@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 test('local translation memory matches complete cells and works in both directions', async ({
   page,
@@ -57,4 +58,42 @@ test('shared export filters leave the original text intact', async ({ page }) =>
   await page.getByRole('button', { name: 'Save filtered workbook' }).click();
   await expect(page.getByRole('link', { name: 'Open saved copy' })).toBeVisible();
   await expect(source).toHaveValue(text);
+});
+
+test('inspect conflicting keys and download selected rows without changing the draft', async ({
+  page,
+}) => {
+  await page.goto('/?tools=draft');
+  await page.getByRole('button', { name: 'Open shared draft' }).click();
+  const source = page.getByLabel('Shared text'),
+    value = 'Name\tCity\nAda\tPune\nAda\tYork\nBob\tYork';
+  await source.fill(value);
+  for (const label of ['Shared table', 'Filter export rows', 'Check rows before export'])
+    await page.getByText(label, { exact: true }).click();
+  await expect(page.getByText(/Row 3 · Key conflicts with row 2/)).toBeVisible();
+  await page.getByRole('combobox', { name: 'Key column', exact: true }).selectOption('1');
+  await expect(page.getByText(/Row 4 · Key conflicts with row 3/)).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search flagged rows' }).fill('York');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download flagged rows' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^Flagged[ _]rows\.csv$/);
+  const csv = await readFile(await file.path(), 'utf8');
+  expect(csv).toContain('"4","Key conflicts with row 3","Bob","York"');
+  expect(csv).not.toContain('Ada');
+  await expect(source).toHaveValue(value);
+});
+
+test('Writer warns about RTF extraction and creates an editable copy', async ({ page }) => {
+  await page.goto('/writer/');
+  await page.getByLabel('Import Writer document').setInputFiles({
+    name: 'work.rtf',
+    mimeType: 'application/rtf',
+    buffer: Buffer.from('{\\rtf1\\ansi Daily report\\par Final notes}'),
+  });
+  await expect(page.getByText(/RTF is extracted as text only/)).toBeVisible();
+  await page.getByRole('button', { name: 'Create imported copy' }).click();
+  await expect(page.getByRole('textbox', { name: 'Document content' })).toContainText(
+    'Final notes',
+  );
 });

@@ -1,0 +1,65 @@
+import { expect, it } from 'vitest';
+import { blankBook } from '../src/features/sheets/model';
+import { exportBook, importBook } from '../src/features/sheets/io';
+import { calculate } from '../src/features/sheets/formulas';
+import { buildPivot } from '../src/features/sheets/pivot';
+import { unzipSync, strFromU8, zipSync, strToU8 } from 'fflate';
+function sample() {
+  const b = blankBook(),
+    s = b.sheets[0];
+  s.name = 'Sales & returns';
+  s.cells = {
+    B2: { input: 'Team' },
+    C2: { input: 'Sales' },
+    B3: { input: 'East' },
+    C3: { input: '5' },
+    B4: { input: 'West' },
+    C4: { input: '7' },
+    B5: { input: 'East' },
+    C5: { input: '4' },
+  };
+  const spec = {
+    source: s.id,
+    range: 'B2:C5',
+    row: 1,
+    value: 2,
+    metric: 'sum' as const,
+    order: 'source' as const,
+    share: 'value' as const,
+    totals: true,
+    filtered: false,
+  };
+  b.sheets.push(buildPivot(b, spec, calculate(b)));
+  return b;
+}
+it('exports linked XLSX cache relationships and restores the native source id', async () => {
+  const b = sample(),
+    values = calculate(b);
+  const data = await exportBook(b, values, 'xlsx', false, false, true)[0].blob.arrayBuffer();
+  const parts = unzipSync(new Uint8Array(data));
+  expect(strFromU8(parts['xl/pivotCache/pivotCacheRecords2.xml'])).toContain('count="3"');
+  const imported = importBook(data, 'linked.xlsx');
+  expect(imported.sheets[1].pivot).toMatchObject({
+    source: imported.sheets[0].id,
+    row: 1,
+    value: 2,
+    range: 'B2:C5',
+  });
+  expect(imported.sheets[1].cells.B2.input).toBe('9');
+  const path = 'xl/worksheets/sheet2.xml';
+  parts[path] = strToU8(strFromU8(parts[path]).replace('<v>9</v>', '<v>12</v>'));
+  const edited = importBook(zipSync(parts).slice().buffer, 'changed.xlsx');
+  expect(edited.sheets[1].pivot).toBeUndefined();
+  expect(edited.sheets[1].cells.B2.input).toBe('12');
+});
+it('keeps caches out of static exports and refuses stale or unsupported reports', async () => {
+  const b = sample();
+  const bytes = await exportBook(b, calculate(b), 'xlsx')[0].blob.arrayBuffer();
+  expect(Object.keys(unzipSync(new Uint8Array(bytes))).some((k) => k.includes('/pivot'))).toBe(
+    false,
+  );
+  b.sheets[0].cells.C3.input = '8';
+  expect(() => exportBook(b, calculate(b), 'xlsx', false, false, true)).toThrow(/Refresh/);
+  b.sheets[1].pivot!.metric = 'median';
+  expect(() => exportBook(b, calculate(b), 'xlsx', false, false, true)).toThrow(/numeric/);
+});

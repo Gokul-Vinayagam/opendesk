@@ -9,7 +9,8 @@ export function fileRoute(file: FileInfo) {
     return '/sheets/?source=' + encodeURIComponent(file.id);
   if (file.type === 'application/x-opendesk-writer+json' || /\.opendoc$/i.test(file.name))
     return '/writer/?id=' + encodeURIComponent(file.id);
-  if (/\.(docx|html?)$/i.test(file.name)) return '/writer/?source=' + encodeURIComponent(file.id);
+  if (/\.(docx|odt|rtf|html?)$/i.test(file.name))
+    return '/writer/?source=' + encodeURIComponent(file.id);
   if (file.type === 'application/x-opendesk-ocr+json')
     return '/ocr/?id=' + encodeURIComponent(file.id);
   return documentUrl(

@@ -57,6 +57,8 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
           })),
           src: o.src ?? '',
           crop: o.crop,
+          flipH: o.flipH,
+          flipV: o.flipV,
           ...(o.poster ? { poster: o.poster } : {}),
           fill: o.fill && o.fill !== 'transparent' ? o.fill : (p.background ?? '#ffffff'),
           color: o.color ?? '#202824',

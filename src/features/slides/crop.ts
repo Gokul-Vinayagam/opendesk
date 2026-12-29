@@ -1,4 +1,13 @@
 import type { Slide } from './model';
+export interface PictureFlip {
+  flipH?: boolean;
+  flipV?: boolean;
+}
+export function validFlips(o: PictureFlip & { kind: string }) {
+  return [o.flipH, o.flipV].every(
+    (v) => v === undefined || (o.kind === 'image' && typeof v === 'boolean'),
+  );
+}
 export const sides = ['l', 't', 'r', 'b'] as const;
 export type Crop = Record<(typeof sides)[number], number>;
 export const emptyCrop: Crop = { l: 0, t: 0, r: 0, b: 0 };

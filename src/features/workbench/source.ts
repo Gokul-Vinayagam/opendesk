@@ -3,7 +3,7 @@ import { projectType, pageText, type OcrProject } from '../ocr/types';
 export function readable(f: FileInfo) {
   return (
     f.type === projectType ||
-    /\.(txt|csv|tsv|md|pdf|opendoc|opensheet|openslides|docx|xlsx|pptx)$/i.test(f.name)
+    /\.(txt|csv|tsv|md|pdf|opendoc|opensheet|openslides|rtf|odt|docx|xlsx|pptx)$/i.test(f.name)
   );
 }
 export async function extract(id: string, signal: AbortSignal, locations?: string[]) {
@@ -46,6 +46,11 @@ export async function extract(id: string, signal: AbortSignal, locations?: strin
       signal.removeEventListener('abort', stop);
       await task.destroy();
     }
+  } else if (/\.(odt|rtf)$/i.test(name)) {
+    const { importWriter } = await import('../writer/import');
+    const { plainText } = await import('../writer/model');
+    const { body } = await importWriter(new File([blob], name), signal);
+    body.content?.forEach((block, i) => append(plainText(block), 'Block ' + (i + 1)));
   } else if (/\.(docx|xlsx|pptx)$/i.test(name)) {
     const { loadOffice } = await import('../files/officeCopy');
     const { textRuns } = await import('../slides/preserve');

@@ -148,10 +148,11 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         if (!emptyPrompt(element)) slide.unsupported.push('unresolved placeholder position');
         continue;
       }
+      const flipH = ['1', 'true', 'on'].includes(attribute(transform, 'flipH')),
+        flipV = ['1', 'true', 'on'].includes(attribute(transform, 'flipV'));
       if (
         (!editable && Number(attribute(transform, 'rot'))) ||
-        attribute(transform, 'flipH') === '1' ||
-        attribute(transform, 'flipV') === '1'
+        ((flipH || flipV) && (element.localName !== 'pic' || media))
       ) {
         slide.unsupported.push('rotated/flipped object');
         continue;
@@ -178,6 +179,8 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
           slide.unsupported.push('external image');
           continue;
         }
+        if (flipH) item.flipH = true;
+        if (flipV) item.flipV = true;
         const rect = descendants(element, 'srcRect')[0];
         if (rect) {
           const crop = parseCrop(rect);

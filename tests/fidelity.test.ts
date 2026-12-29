@@ -21,9 +21,11 @@ it('keeps the crop with the right picture after PPTX export and reopening', asyn
       src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
     };
   const crop = { l: 20000, t: 5000, r: 30000, b: 0 };
-  d.slides[0].items = [img, { ...img, id: crypto.randomUUID(), crop }];
+  d.slides[0].items = [img, { ...img, id: crypto.randomUUID(), flipH: true, flipV: true, crop }];
   const result = fromPptx(unzipSync(new Uint8Array(await pptxExport(d))), 'Crop.pptx');
   expect(result.slides[0].items.map((o) => o.crop)).toEqual([undefined, crop]);
+  expect(result.slides[0].items[1]).toMatchObject({ flipH: true, flipV: true });
+  expect(result.slides[0].items[0].flipH).toBeFalsy();
   expect(cropStyle(crop)).toMatchObject({ width: '200%', left: '-40%' });
   expect(validCrop({ ...crop, r: 80000 })).toBe(false);
 });

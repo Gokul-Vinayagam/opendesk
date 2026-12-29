@@ -111,6 +111,8 @@ it('preserves project IDs, stars and source images through a portable backup', a
   await deleteAsset(id);
 });
 it('combines only supported PDF glyph runs and validates all answers first', () => {
+  expect(textOperator('<4 1 4\t2 5> Tj')).toBe('ABP');
+  expect(textOperator('<4Z> Tj')).toBeUndefined();
   expect(textOperator('[(New) 0 <20596F726B>] TJ')).toBe('New York');
   expect(textOperator('[(New) 50 (York)] TJ')).toBeUndefined();
   expect(textOperator(String.raw`(Jo \(staff\)) Tj`)).toBe('Jo (staff)');

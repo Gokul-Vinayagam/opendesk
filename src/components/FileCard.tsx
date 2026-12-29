@@ -68,7 +68,7 @@ export default function FileCard({
         >
           <Repeat2 size={17} />
         </Link>
-        {/\.(txt|md|html?|docx)$/i.test(file.name) && (
+        {/\.(txt|md|html?|odt|rtf|docx)$/i.test(file.name) && (
           <Link
             className="icon-button"
             title="Edit a copy in Writer"

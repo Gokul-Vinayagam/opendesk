@@ -45,6 +45,7 @@ export const operations = [
   'normalize Unicode',
   'quote CSV fields',
   'sentence case',
+  'audit TSV by first column (with header)',
 ] as const;
 type Operation = (typeof operations)[number];
 export interface Extension {

@@ -33,7 +33,10 @@ export function useWriterExports(
           return;
         }
       } else if (format === 'docx') blob = await exportDocx(doc, job.signal);
-      else blob = format === 'html' ? htmlExport(doc, html) : textExport(doc);
+      else if (format === 'md' || format === 'odt' || format === 'rtf') {
+        const { documentOutput } = await import('../converter/documents');
+        blob = await documentOutput(doc.body, format, doc.name, job.signal, setBusy);
+      } else blob = format === 'html' ? htmlExport(doc, html) : textExport(doc);
       job.signal.throwIfAborted();
       await deliver(doc, format, blob);
       setNotice('Exported ' + format.toUpperCase() + ' copy. Original document unchanged.');

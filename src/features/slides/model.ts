@@ -1,4 +1,4 @@
-import { validCrop, type Crop } from './crop';
+import { validCrop, validFlips, type Crop, type PictureFlip } from './crop';
 import { validateRuns, type Run } from '../converter/richText';
 import {
   validateExtras,
@@ -14,7 +14,7 @@ import { isMedia, validateMedia } from './media';
 import { validateRows, chartKinds } from './dataObjects';
 import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
-export interface Item extends Appearance {
+export interface Item extends Appearance, PictureFlip {
   runs?: Run[];
   crop?: Crop;
   animation?: {
@@ -158,6 +158,7 @@ export function readDeck(text: string): Deck {
         ) ||
         typeof o.text !== 'string' ||
         o.text.length > 32767 ||
+        !validFlips(o) ||
         (o.crop !== undefined && (o.kind !== 'image' || !validCrop(o.crop))) ||
         typeof o.src !== 'string' ||
         !color(o.color) ||

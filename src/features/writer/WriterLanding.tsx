@@ -123,7 +123,7 @@ export default function WriterLanding({ source }: { source: string | null }) {
         ref={input}
         className="sr-only"
         type="file"
-        accept=".docx,.html,.htm,.txt,.md"
+        accept=".docx,.odt,.rtf,.html,.htm,.txt,.md"
         aria-label="Import Writer document"
         onChange={(e) => {
           const f = e.target.files?.[0];

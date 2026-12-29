@@ -1,4 +1,4 @@
-import { orderPages } from './printOrder';
+import { orderPages, printSheets } from './printOrder';
 import { useEffect, useState } from 'react';
 import { pageSelection } from './pagination';
 import WriterDialog from './WriterDialog';
@@ -20,22 +20,44 @@ export default function PrintPreview({
   const [side, choose] = useState('all'),
     [reverse, flip] = useState(false);
   const chosen = orderPages(pageSelection(range, urls.length), side, reverse);
+  const [perSheet, layout] = useState(1);
+  const { sheets, width, height, columns, rows } = printSheets(
+    chosen,
+    perSheet,
+    preview.width,
+    preview.height,
+  );
+  const grid = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(' + columns + ',minmax(0,1fr))',
+    gridTemplateRows: 'repeat(' + rows + ',minmax(0,1fr))',
+    aspectRatio: width + '/' + height,
+    background: 'white',
+  };
   const print = () => {
     const popup = window.open('', '_blank');
     if (!popup) return warn('Allow pop-ups to open the print window.');
     warn('');
     popup.document.title = 'OpenDesk print';
     const style = popup.document.createElement('style');
-    style.textContent = `@page{size:${preview.width}px ${preview.height}px;margin:0}body{margin:0}img{display:block;width:100%;break-after:page}`;
+    style.textContent =
+      '@page{size:' +
+      width +
+      'px ' +
+      height +
+      'px;margin:0}body{margin:0}section{break-inside:avoid;width:100%}section+section{break-before:page}img{display:block;object-fit:contain;width:100%;height:100%}';
     popup.document.head.append(style);
-    const images = chosen
-      .map((i) => urls[i - 1])
-      .map((src) => {
+    const images = sheets.flatMap((sheet) => {
+      const block = popup.document.createElement('section');
+      Object.assign(block.style, grid);
+      popup.document.body.append(block);
+      return sheet.map((n) => {
         const img = popup.document.createElement('img');
-        img.src = src;
-        popup.document.body.append(img);
+        img.src = urls[n - 1];
+        block.append(img);
         return img;
       });
+    });
     void Promise.all(images.map((img) => img.decode()))
       .then(() => {
         popup.focus();
@@ -69,6 +91,22 @@ export default function PrintPreview({
         <input type="checkbox" checked={reverse} onChange={(e) => flip(e.target.checked)} />
         Reverse page order
       </label>
+      <label>
+        Pages per sheet
+        <select value={perSheet} onChange={(e) => layout(Number(e.target.value))}>
+          {[1, 2, 4].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      {perSheet > 1 && (
+        <p role="status">
+          {sheets.length} {sheets.length === 1 ? 'sheet' : 'sheets'} · Use one page per sheet in the
+          system print dialog.
+        </p>
+      )}
       {!chosen.length ? (
         <p role="alert">Choose pages between 1 and {urls.length}.</p>
       ) : (
@@ -80,8 +118,19 @@ export default function PrintPreview({
       </button>
       <button onClick={() => toggle(!spread)}>{spread ? 'Single page' : 'Multiple pages'}</button>
       <div className="writer-print-pages" data-spread={spread}>
-        {chosen.map((n) => (
-          <img loading="lazy" decoding="async" key={n} src={urls[n - 1]} alt={'Print page ' + n} />
+        {sheets.map((sheet, i) => (
+          <div key={i} style={grid}>
+            {sheet.map((n) => (
+              <img
+                style={{ height: '100%', objectFit: 'contain' }}
+                loading="lazy"
+                decoding="async"
+                key={n}
+                src={urls[n - 1]}
+                alt={'Print page ' + n}
+              />
+            ))}
+          </div>
         ))}
       </div>
     </WriterDialog>

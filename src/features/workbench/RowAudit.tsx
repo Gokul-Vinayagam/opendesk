@@ -1,0 +1,111 @@
+import { useState, useMemo } from 'react';
+import { useWords } from '../../lib/locale';
+import { downloadRows } from '../../lib/csvCopy';
+import { auditRows } from './audit';
+export default function RowAudit({
+  rows,
+  header,
+  offset = 0,
+}: {
+  rows: string[][];
+  header: number;
+  offset?: number;
+}) {
+  const t = useWords(),
+    [open, setOpen] = useState(false),
+    [key, choose] = useState(0),
+    [search, find] = useState(''),
+    [count, show] = useState(20);
+  const width = rows.reduce((n, r) => Math.max(n, r.length), 0);
+
+  const index = key < width ? key : 0;
+  const names = Array.from(
+    { length: width },
+    (_, i) => (header ? rows[header - 1]?.[i] : null) || 'Column ' + (i + 1),
+  );
+  const issues = useMemo(
+    () => (open ? auditRows(rows, index, header, offset) : []),
+    [open, rows, index, header, offset],
+  );
+  if (!width || rows.length <= header) return null;
+  const q = search.trim().toLowerCase();
+  const matches = q
+    ? issues.filter((f) =>
+        [String(f.row), f.issue, ...f.values].some((v) => v.toLowerCase().includes(q)),
+      )
+    : issues;
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{t('Check rows before export')}</summary>
+      {open && (
+        <>
+          <p>
+            Check for duplicate rows, unexpected column counts and missing or conflicting keys. Keys
+            ignore outer spaces and match case. Row numbers refer to this selection in its current
+            order.
+          </p>
+          <label>
+            {t('Key column')}
+            <select
+              aria-label={t('Key column')}
+              value={index}
+              onChange={(e) => {
+                choose(Number(e.target.value));
+                show(20);
+              }}
+            >
+              {names.map((name, i) => (
+                <option key={i} value={i}>
+                  {i + 1} · {name.slice(0, 60)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('Search flagged rows')}
+            <input
+              type="search"
+              maxLength={150}
+              value={search}
+              onChange={(e) => {
+                find(e.target.value);
+                show(20);
+              }}
+            />
+          </label>
+          <p role="status">
+            {matches.length} of {issues.length} flagged rows shown by this filter
+          </p>
+          <ul style={{ maxHeight: 220, overflow: 'auto', overflowWrap: 'anywhere' }}>
+            {matches.slice(0, count).map((f) => (
+              <li key={f.row}>
+                Row {f.row} · {f.issue} · {(f.values[index] ?? '').slice(0, 100)}
+              </li>
+            ))}
+          </ul>
+          {count < matches.length && (
+            <button type="button" onClick={() => show(count + 20)}>
+              Show more rows
+            </button>
+          )}
+          {matches.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                downloadRows(
+                  [
+                    ['Row', 'Issue', ...names],
+                    ...matches.map((f) => [String(f.row), f.issue, ...f.values]),
+                  ],
+                  'Flagged rows',
+                )
+              }
+            >
+              {t('Download flagged rows')}
+            </button>
+          )}
+        </>
+      )}
+    </details>
+  );
+}

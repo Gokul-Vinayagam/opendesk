@@ -34,7 +34,7 @@ export async function pushUpdate(binding: Binding) {
 }
 
 export function supportsPull(name: string) {
-  return /\.(txt|md|csv|tsv|opendoc|opensheet|openslides)$/i.test(name);
+  return /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name);
 }
 export async function pullUpdate(binding: Binding, reviewed: string) {
   const { state, local, device, file } = await compare(binding);
@@ -47,7 +47,14 @@ export async function pullUpdate(binding: Binding, reviewed: string) {
     throw Error('Use a separate copy for different file types.');
   const blob = new Blob([await file.arrayBuffer()], { type: local.type });
   if ((await digest(blob)) !== device) throw Error('Device changed while reading.');
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(await blob.arrayBuffer());
+  const binary = /\.(rtf|odt)$/i.test(local.name);
+  if (binary) {
+    const { importWriter } = await import('../writer/import');
+    await importWriter(new File([blob], local.name), new AbortController().signal);
+  }
+  const text = binary
+    ? ''
+    : new TextDecoder('utf-8', { fatal: true }).decode(await blob.arrayBuffer());
   const project = /\.opendoc$/i.test(local.name)
     ? (await import('../writer/model')).readWriter(text)
     : /\.opensheet$/i.test(local.name)

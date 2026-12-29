@@ -1,3 +1,4 @@
+import { useWords } from '../../lib/locale';
 import { escapeXml } from '../converter/xml';
 import { useState, useMemo } from 'react';
 import { downloadFile, putFile } from '../../lib/storage';
@@ -27,6 +28,8 @@ export default function FilePanel({
     [valuesOnly, setValuesOnly] = useState(false),
     [message, setMessage] = useState(''),
     [visible, setVisible] = useState(!!showPreview);
+  const t = useWords(),
+    [linked, enable] = useState(false);
   const [draft, setDraft] = useState<string>();
   const { preview, error } = useMemo(() => {
     if (!visible || busy || draft !== undefined) return {};
@@ -54,7 +57,14 @@ export default function FilePanel({
         outputs = [{ name: book.name + '-' + sheet.name + '.pdf', blob: result.blob }];
       } else
         outputs = await sheetTask<Output[]>(
-          { mode: 'export', book, format, formulaText: formulas, valuesOnly },
+          {
+            mode: 'export',
+            book,
+            format,
+            formulaText: formulas,
+            valuesOnly: format === 'xlsx' && linked ? false : valuesOnly,
+            linked: format === 'xlsx' && linked,
+          },
           signal,
         );
       for (const output of outputs) {
@@ -85,6 +95,20 @@ export default function FilePanel({
             ))}
           </select>
         </label>
+        {format === 'xlsx' && book.sheets.some((s) => s.pivot) && (
+          <>
+            <label>
+              <input type="checkbox" checked={linked} onChange={(e) => enable(e.target.checked)} />
+              {t('Export refreshable PivotTables')}
+            </label>
+            <p>
+              Includes cached source rows in the file. Use one text row field in source order and a
+              separate numeric field with sum, count, average, minimum, maximum, product or sample
+              standard deviation. Remove filters and groupings first. Leave unchecked for static
+              summaries.
+            </p>
+          </>
+        )}
         {format === 'xls' && (
           <label>
             <input
@@ -112,10 +136,10 @@ export default function FilePanel({
         <p>
           OpenDesk and JSON retain all editor features. XLSX exports values, formulas, cell styles,
           comments, merges, validation, comparison fills, print setup and frozen panes. Pivot sheets
-          export as values. Keep the native file for pivot links, attachments, images, grouping and
-          charts. XLS/ODS retain supported cell data/formulas with reduced formatting. CSV/TSV
-          creates one file per sheet and escapes potentially executable text. PDF exports the active
-          sheet's print area.
+          export as values unless refreshable PivotTables are selected. Keep the native file for
+          pivot links, attachments, images, grouping and charts. XLS/ODS retain supported cell
+          data/formulas with reduced formatting. CSV/TSV creates one file per sheet and escapes
+          potentially executable text. PDF exports the active sheet's print area.
         </p>
       </section>
       <section>

@@ -1,3 +1,4 @@
+import { auditLines } from './audit';
 import { joinSplit, removeExtraSpaces } from './ocrLines';
 import { translationChecks, translateSentences, auditTranslations, translateSaved } from './memory';
 import { topics } from './query';
@@ -167,6 +168,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
         break;
       case 'quote CSV fields':
         lines = lines.map((s) => '"' + s.replaceAll('"', '""') + '"');
+        break;
+      case 'audit TSV by first column (with header)':
+        lines = auditLines(lines);
         break;
       case 'sentence case':
         lines = lines.map((s) => s.replace(/\p{L}/u, (c) => c.toUpperCase()));

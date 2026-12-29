@@ -1,3 +1,4 @@
+import RowAudit from '../workbench/RowAudit';
 import { downloadRows } from '../../lib/csvCopy';
 import SpanReview from './SpanReview';
 import { nestedSpans, headerSpans } from './headerSpans';
@@ -220,6 +221,7 @@ export default function TableReview({
                 </tbody>
               </table>
             </div>
+            {!excessive && <RowAudit rows={rows} header={depth} />}
             <p>{rows.length} rows · Check the first 60 against the scan.</p>
             <button
               disabled={excessive || !value.trim()}
