@@ -92,19 +92,20 @@ test('List markers and the formatting brush apply to actual selected text', asyn
   await page.goto('/writer/');
   await button(page, 'Blank document').click();
   const editor = page.getByRole('textbox', { name: 'Document content' });
+  // Make both paragraphs plain first. A new line can inherit stored marks
+  // differently when the selection was moved by a touch toolbar.
   await editor.fill('Garden');
-  await editor.selectText();
+  await editor.press('ControlOrMeta+End');
+  await editor.press('Enter');
+  await editor.pressSequentially('Window');
+  const line = editor.locator('p').last();
+  await expect(line).toHaveText('Window');
+  await editor.locator('p').first().selectText();
   await button(page, 'Bold').click();
   await expect(editor.locator('strong')).toHaveText('Garden');
   const more = button(page, 'More formatting');
   if (await more.isVisible()) await more.click();
   await button(page, 'Copy formatting').click();
-  await editor.press('ControlOrMeta+End');
-  await editor.press('Enter');
-  await editor.press('ControlOrMeta+b');
-  await editor.pressSequentially('Window');
-  const line = editor.locator('p').last();
-  await expect(line).toHaveText('Window');
   await expect(line.locator('strong')).toHaveCount(0);
   await line.selectText();
   await button(page, 'Apply copied formatting').click();
@@ -112,4 +113,9 @@ test('List markers and the formatting brush apply to actual selected text', asyn
   await button(page, 'Bullets').click();
   await expect(editor.locator('ul')).toHaveCSS('list-style-type', 'disc');
   await expect(editor.locator('li strong')).toHaveText('Window');
+  await editor.locator('li p').selectText();
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(editor.locator('li strong')).toHaveCount(0);
+  await expect(editor.locator('li')).toHaveText('Window');
+  await expect(editor.locator('strong')).toHaveText('Garden');
 });
