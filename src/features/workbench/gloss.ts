@@ -93,5 +93,6 @@ export function gloss(text: string, from: number, to: number, extra: string) {
     cursor = matches[best].index + matches[best][0].length;
     i = best;
   }
+  if (out.length + text.length - cursor > 200000) throw Error('Reduce the input or glossary.');
   return { text: out + text.slice(cursor), count };
 }

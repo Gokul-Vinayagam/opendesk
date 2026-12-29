@@ -1,3 +1,4 @@
+import Conflict from '../projects/Conflict';
 import { useToolCache } from '../../app/useToolCache';
 import { useState } from 'react';
 import CellChoices from './CellChoices';
@@ -43,6 +44,10 @@ export default function SheetEditor({ id }: { id: string }) {
   return (
     <Context.Provider value={studio}>
       <section className="sheets-studio" data-pivot={!!sheet.pivot} data-collapsed={collapsed}>
+        <Conflict
+          fork={e.state.fork}
+          ready={e.state.status === 'Saved' && !(e.busy || e.draftDirty)}
+        />
         <SheetHeader e={e} collapsed={collapsed} setCollapsed={setCollapsed} />
         {!!book.importWarnings?.length && (
           <details className="sheet-notices">

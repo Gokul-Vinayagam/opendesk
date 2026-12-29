@@ -1,4 +1,5 @@
 import { useWords } from '../../lib/locale';
+import Interrupted from '../projects/Interrupted';
 import Backup from './Backup';
 import { useEffect, useState } from 'react';
 import { snapshots, restore, retrieve, forget, type Snapshot } from '../../lib/recovery';
@@ -36,6 +37,7 @@ export default function Recovery() {
         permits. PDF Studio has separate undo. Download important copies before clearing site data.
       </p>
       <Backup />
+      <Interrupted />
       <p role="status">{msg}</p>
       {[true, false].map((bin) => (
         <div key={String(bin)}>

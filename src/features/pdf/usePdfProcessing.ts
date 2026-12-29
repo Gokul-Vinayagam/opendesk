@@ -104,7 +104,7 @@ export function usePdfProcessing({
           size: arranged.byteLength,
           updatedAt: Date.now(),
         };
-        await overwriteFile(updated);
+        await overwriteFile(updated, file);
         onFile(updated);
         onSaved();
       } else if (action === 'copy') {
@@ -143,6 +143,8 @@ export function usePdfProcessing({
     process,
     busy,
     error,
+    undoFailed: () =>
+      setError('Cannot undo. The saved version may have changed. Reopen this PDF to check it.'),
     rejectEncrypted: () =>
       setError(
         'This password-protected PDF can be viewed, but direct editing is locked. Choose Security to save an unlocked copy. The original is unchanged.',

@@ -236,8 +236,9 @@ export async function saveDeck(d: Deck, previous?: StoredFile) {
     type: mime,
     size: blob.size,
     updatedAt: Date.now(),
+    revision: crypto.randomUUID(),
     starred: previous?.starred ?? false,
   };
-  await putFile(f);
+  await putFile(f, previous);
   return f;
 }

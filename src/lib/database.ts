@@ -1,6 +1,7 @@
 import { openDB, type DBSchema } from 'idb';
 
 export interface StoredFile {
+  revision?: string;
   id: string;
   name: string;
   type: string;
@@ -12,8 +13,8 @@ export interface StoredFile {
 
 export type FileInfo = Omit<StoredFile, 'blob'>;
 export const metaKey = (id: string) => 'file-index-v1:' + id;
-export function info({ id, name, type, size, updatedAt, starred }: FileInfo): FileInfo {
-  return { id, name, type, size, updatedAt, starred };
+export function info({ id, name, type, size, updatedAt, starred, revision }: FileInfo): FileInfo {
+  return { id, name, type, size, updatedAt, starred, ...(revision ? { revision } : {}) };
 }
 export type StoredRecord = Omit<StoredFile, 'blob'> & { blob?: Blob; data?: ArrayBuffer };
 export const encode = async ({ blob, ...file }: StoredFile): Promise<StoredRecord> => ({
@@ -57,3 +58,4 @@ export function database() {
   });
   return pending;
 }
+export class ChangedProject extends Error {}

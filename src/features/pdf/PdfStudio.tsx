@@ -69,6 +69,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     process,
     busy,
     error,
+    undoFailed,
     rejectEncrypted,
     cancel: cancelOperation,
   } = usePdfProcessing({
@@ -102,7 +103,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
     return succeeded;
   };
   const undo = async () => {
-    const previous = await undoOverwrite(file.id);
+    const previous = await undoOverwrite(file.id, file);
     if (previous) {
       studio.reset();
       setFile(previous);
@@ -189,7 +190,7 @@ export default function PdfStudio({ initialFile }: { initialFile: StoredFile }) 
           void save();
         }}
         onUndo={() => {
-          void undo();
+          void undo().catch(undoFailed);
         }}
       />
       {splitOpen && (

@@ -6,7 +6,7 @@ export function readable(f: FileInfo) {
     /\.(txt|csv|tsv|md|pdf|opendoc|opensheet|openslides|docx|xlsx|pptx)$/i.test(f.name)
   );
 }
-export async function extract(id: string, signal: AbortSignal) {
+export async function extract(id: string, signal: AbortSignal, locations?: string[]) {
   signal.throwIfAborted();
   const file = await getFile(id);
   signal.throwIfAborted();
@@ -14,15 +14,18 @@ export async function extract(id: string, signal: AbortSignal) {
     throw Error('Choose an available text source up to 30 MB.');
   const { name, blob } = file;
   let text = '';
-  const append = (part: string) => {
+  const append = (part: string, location = '') => {
     signal.throwIfAborted();
     if (text.length + part.length > 200000)
       throw Error('This source exceeds 200,000 characters. Paste a shorter selection.');
+    if (locations)
+      for (const sentence of part.split(/\r?\n+|(?<=[.!?。！？।])\s+/u))
+        if (sentence.trim()) locations.push(location);
     text += part + '\n';
   };
   if (file.type === projectType) {
     const project = JSON.parse(await blob.text()) as OcrProject;
-    for (const page of project.pages) append(pageText(page));
+    for (const page of project.pages) append(pageText(page), 'Page ' + page.number);
   } else if (/\.pdf$/i.test(name)) {
     const { getDocument } = await import('../../lib/pdfRenderer');
     const data = await blob.arrayBuffer();
@@ -36,7 +39,7 @@ export async function extract(id: string, signal: AbortSignal) {
         signal.throwIfAborted();
         const page = await doc.getPage(i);
         const data = await page.getTextContent();
-        append(data.items.map((it) => ('str' in it ? it.str : '')).join(' '));
+        append(data.items.map((it) => ('str' in it ? it.str : '')).join(' '), 'Page ' + i);
         page.cleanup();
       }
     } finally {
@@ -52,6 +55,7 @@ export async function extract(id: string, signal: AbortSignal) {
         textRuns(src, i)
           .map((r) => r.text)
           .join(' '),
+        src.paths[i],
       );
       await new Promise((r) => setTimeout(r, 0));
     }
@@ -60,19 +64,21 @@ export async function extract(id: string, signal: AbortSignal) {
     append(plainText(readWriter(await blob.text()).body));
   } else if (/\.openslides$/i.test(name)) {
     const { readDeck } = await import('../slides/model');
-    for (const slide of readDeck(await blob.text()).slides)
+    for (const [index, slide] of readDeck(await blob.text()).slides.entries())
       append(
         [
           slide.name,
           ...slide.items.flatMap((o) => [o.text, ...(o.rows ?? []).map((row) => row.join(' '))]),
           slide.notes,
         ].join('\n'),
+        'Slide ' + (index + 1),
       );
   } else if (/\.opensheet$/i.test(name)) {
     const { readNative } = await import('../sheets/validate');
     for (const sheet of readNative(await blob.text()).sheets) {
       append(sheet.name);
-      for (const [k, c] of Object.entries(sheet.cells)) if (c.input) append(k + ' ' + c.input);
+      for (const [k, c] of Object.entries(sheet.cells))
+        if (c.input) append(k + ' ' + c.input, sheet.name + ' · ' + k);
     }
   } else append(await blob.text());
   if (!text.trim())

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Worker } from 'tesseract.js';
-import { deleteAsset } from './assets';
+
 import { importSource } from './import';
 import { ocrError, openEngine, recognizePage, type Progress } from './engine';
 import { exportProject, type ExportFormat } from './export';
@@ -80,7 +80,7 @@ export function useOcrJobs(
               ...p,
               pages: p.pages.map((item) => (item.id === page.id ? result : item)),
             }));
-            if (page.image && page.image !== result.image) await deleteAsset(page.image);
+            // The previous image can still be referenced by a saved revision or conflict copy.
           } catch (error) {
             if (signal.aborted) throw error;
             failures++;

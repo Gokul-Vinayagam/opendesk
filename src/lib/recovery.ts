@@ -89,6 +89,7 @@ export async function restore(key: string) {
   if (current) await retain(tx, current, false);
   await drop(tx, key);
   file.updatedAt = Date.now();
+  file.revision = crypto.randomUUID();
   await tx.objectStore('files').put(file);
   await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
   await tx.done;

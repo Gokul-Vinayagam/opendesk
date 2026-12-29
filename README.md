@@ -1,5 +1,9 @@
 # OpenDesk
 
+**Working in multiple tabs** · Writer, Sheets and Slides now check the saved revision before writing. If another window changed the file, the editor saves a separate copy. Choose **Compare versions** to review changes and save a third, combined file. Use **Open saved copy** before refreshing the current tab. Under **Workbench → Recovery → Interrupted drafts**, review pending native projects and recover a separate copy.
+
+**Research and batch tools** · In **Workbench → Research across files**, export results as Writer notes, a Sheets table or a presentation with speaker notes. Search results include locations for supported sources. Extensions can apply saved English, Tamil and Hindi glossary terms across files.
+
 Use **Workbench → Shared draft → Shared table** to enter data together and save a workbook or presentation. Reuse a native project as a template or save a named layout in the split editor. Recovery backups now carry collections. In PDF Studio, protect exported form answers with a passphrase. All of these features work locally without a subscription.
 
 The free suite includes an optional editable page view, selective Office replacements, protected backups, cross-file research, multi-page OCR tables and date pivots on both axes.

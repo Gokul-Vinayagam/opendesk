@@ -79,11 +79,30 @@ export async function getFile(id: string): Promise<StoredFile | undefined> {
   return file ? decode(file) : undefined;
 }
 
-export async function putFile(file: StoredFile): Promise<void> {
+import { ChangedProject } from './database';
+export { ChangedProject };
+export async function putFile(file: StoredFile, expected?: FileInfo): Promise<void> {
   const record = await encode(file);
   const save = async (history: boolean) => {
     const tx = (await database()).transaction(['files', 'settings', 'versions'], 'readwrite');
     try {
+      if (expected) {
+        const raw = await tx.objectStore('settings').get(metaKey(file.id));
+        const current: FileInfo | undefined = raw
+          ? JSON.parse(raw)
+          : await tx.objectStore('files').get(file.id);
+        if (
+          !current ||
+          expected.id !== file.id ||
+          current.revision !== expected.revision ||
+          current.updatedAt !== expected.updatedAt ||
+          current.size !== expected.size ||
+          current.name !== expected.name ||
+          current.type !== expected.type
+        )
+          throw new ChangedProject('The file changed in another window or was removed.');
+        record.starred = file.starred = current.starred;
+      }
       if (history) await checkpoint(tx, file.id);
       await tx.objectStore('files').put(record);
       await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
@@ -137,39 +156,7 @@ export async function removeFile(id: string): Promise<void> {
   await transaction.done;
 }
 
-export async function overwriteFile(file: StoredFile): Promise<void> {
-  const record = await encode(file);
-  const transaction = (await database()).transaction(
-    ['files', 'versions', 'settings'],
-    'readwrite',
-  );
-  const old = await transaction.objectStore('files').get(file.id);
-  if (!old) throw new Error('The original file is no longer in this workspace.');
-  await transaction.objectStore('versions').put(old);
-  await transaction.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
-  await transaction.objectStore('files').put(record);
-  await transaction.done;
-}
-
-export async function undoOverwrite(id: string): Promise<StoredFile | undefined> {
-  const transaction = (await database()).transaction(
-    ['files', 'versions', 'settings'],
-    'readwrite',
-  );
-  const prior = await transaction.objectStore('versions').get(id);
-  if (prior) {
-    await transaction.objectStore('versions').delete(id);
-    await transaction.objectStore('settings').put(JSON.stringify(info(prior)), metaKey(id));
-    await transaction.objectStore('files').put(prior);
-  }
-  await transaction.done;
-  return prior ? decode(prior) : undefined;
-}
-
-export async function hasUndoVersion(id: string): Promise<boolean> {
-  return Boolean(await (await database()).get('versions', id));
-}
-
+export { overwriteFile, undoOverwrite, hasUndoVersion } from './pdfStorage';
 export async function getSetting(key: string): Promise<string | undefined> {
   return (await database()).get('settings', key);
 }
