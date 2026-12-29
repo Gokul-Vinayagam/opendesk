@@ -48,8 +48,10 @@ test('shared export filters leave the original text intact', async ({ page }) =>
   await page.getByText('Filter export rows', { exact: true }).click();
   await page.getByLabel('Contains text', { exact: true }).fill('east');
   await expect(page.getByText('1 matching row', { exact: true })).toBeVisible();
-  await page.getByLabel('Match column', { exact: true }).selectOption('1');
-  await page.getByLabel('Filter shared rows', { exact: true }).selectOption('above');
+  await page.getByRole('combobox', { name: 'Match column', exact: true }).selectOption('1');
+  await page
+    .getByRole('combobox', { name: 'Filter shared rows', exact: true })
+    .selectOption('above');
   await page.getByLabel('Number to compare').fill('3');
   await expect(page.getByText('1 matching row', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save filtered workbook' }).click();

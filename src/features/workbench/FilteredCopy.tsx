@@ -29,8 +29,12 @@ export default function FilteredCopy({
         as text.
       </p>
       <label>
-        Match column
-        <select value={column} onChange={(e) => choose(Number(e.target.value))}>
+        {t('Match column')}
+        <select
+          aria-label={t('Match column')}
+          value={column}
+          onChange={(e) => choose(Number(e.target.value))}
+        >
           {Array.from({ length: cols }, (_, i) => (
             <option key={i} value={i}>
               {String.fromCharCode(65 + i)}
@@ -40,7 +44,11 @@ export default function FilteredCopy({
       </label>
       <label>
         {t('Filter shared rows')}
-        <select value={mode} onChange={(e) => setMode(e.target.value)}>
+        <select
+          aria-label={t('Filter shared rows')}
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+        >
           <option value="contains">Contains</option>
           <option value="equal">Equals</option>
           <option value="exclude">Does not contain</option>
@@ -58,8 +66,12 @@ export default function FilteredCopy({
         <input value={query} maxLength={2000} onChange={(e) => filter(e.target.value)} />
       </label>
       <label>
-        Sort by match column
-        <select value={order} onChange={(e) => sort(Number(e.target.value))}>
+        {t('Sort by match column')}
+        <select
+          aria-label={t('Sort by match column')}
+          value={order}
+          onChange={(e) => sort(Number(e.target.value))}
+        >
           <option value="0">Original order</option>
           <option value="1">Ascending</option>
           <option value="-1">Descending</option>
