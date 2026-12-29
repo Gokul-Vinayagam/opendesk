@@ -56,18 +56,37 @@ export async function filledArchive(
   rows: FormValue[][],
   start: number,
   flatten = false,
+  combined = false,
 ) {
   if (!rows.length || rows.length > 50 || input.byteLength * rows.length > 64000000)
     throw Error('Reduce batch size.');
   const { editTask } = await import('./studioOperations');
   const { zipSync } = await import('fflate');
   const entries: Record<string, Uint8Array> = {};
+  const { PDFDocument } = await import('pdf-lib');
+  const packet = combined ? await PDFDocument.create() : undefined;
   let total = 0;
   for (const [i, values] of rows.entries()) {
-    const result = await editTask({ kind: 'edit', input, marks: [], values, flatten });
+    const result = await editTask({
+      kind: 'edit',
+      input,
+      marks: [],
+      values,
+      flatten: flatten || combined,
+    });
     if (!(result instanceof ArrayBuffer) || (total += result.byteLength) > 64000000)
       throw Error('Reduce batch size.');
-    entries['form-row-' + (i + start) + '.pdf'] = new Uint8Array(result);
+    if (packet) {
+      const src = await PDFDocument.load(result);
+      if (packet.getPageCount() + src.getPageCount() > 500)
+        throw Error('Reduce the batch to 500 pages or fewer.');
+      for (const page of await packet.copyPages(src, src.getPageIndices())) packet.addPage(page);
+    } else entries['form-row-' + (i + start) + '.pdf'] = new Uint8Array(result);
+  }
+  if (packet) {
+    const data = await packet.save();
+    if (data.byteLength > 64000000) throw Error('Reduce batch size.');
+    return data.slice().buffer;
   }
   return zipSync(entries, { level: 0 }).slice().buffer;
 }

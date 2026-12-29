@@ -15,6 +15,9 @@ test('local translation memory matches complete cells and works in both directio
   await expect(result).toHaveValue('வணக்கம்\tनाम\nExample');
   await page.getByRole('button', { name: 'List untranslated text' }).click();
   await expect(result).toHaveValue(/Row 2, cell 1 · 1× · Example/);
+  await text.fill('Thanks. Hello');
+  await page.getByRole('button', { name: 'Translate matching sentences' }).click();
+  await expect(result).toHaveValue('Thanks. வணக்கம்');
   await text.fill('नाम');
   await page.getByLabel('Translate in reverse').check();
   await apply.click();
@@ -44,6 +47,10 @@ test('shared export filters leave the original text intact', async ({ page }) =>
   await page.getByText('Shared table', { exact: true }).click();
   await page.getByText('Filter export rows', { exact: true }).click();
   await page.getByLabel('Contains text', { exact: true }).fill('east');
+  await expect(page.getByText('1 matching row', { exact: true })).toBeVisible();
+  await page.getByLabel('Match column', { exact: true }).selectOption('1');
+  await page.getByLabel('Filter shared rows', { exact: true }).selectOption('above');
+  await page.getByLabel('Number to compare').fill('3');
   await expect(page.getByText('1 matching row', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save filtered workbook' }).click();
   await expect(page.getByRole('link', { name: 'Open saved copy' })).toBeVisible();

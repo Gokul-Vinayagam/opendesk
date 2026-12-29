@@ -70,11 +70,44 @@ export function footerInfo(xml?: string) {
   const doc = xmlDocument(xml);
   const fields = descendants(doc, 'fldSimple'),
     instructions = descendants(doc, 'instrText');
+  const fieldName = (v: string | null) =>
+    v
+      ?.trim()
+      .replace(/(?:\s+\\\*\s+(?:MERGEFORMAT|Arabic))+$/i, '')
+      .toUpperCase();
+  if (
+    fields.length === 2 &&
+    !instructions.length &&
+    fieldName(attribute(fields[0], 'instr')) === 'PAGE' &&
+    fieldName(attribute(fields[1], 'instr')) === 'NUMPAGES'
+  ) {
+    const p = fields[0].parentElement;
+    if (p?.localName === 'p' && p === fields[1].parentElement && fields[1] === p.lastElementChild) {
+      const nodes = Array.from(p.children).slice(Array.from(p.children).indexOf(fields[0]));
+      if (
+        nodes
+          .slice(1, -1)
+          .every(
+            (n) =>
+              n.localName === 'r' &&
+              /^[\s/]*$|^\s*of\s*$/i.test(n.textContent ?? '') &&
+              !descendants(n, 'drawing').length,
+          )
+      ) {
+        nodes.forEach((n) => n.remove());
+        return {
+          text: runningText(new XMLSerializer().serializeToString(doc)),
+          numbers: true,
+          totalPages: true,
+        };
+      }
+    }
+  }
   if (
     !fields.length &&
     instructions.length === 2 &&
-    instructions[0].textContent?.trim() === 'PAGE' &&
-    instructions[1].textContent?.trim() === 'NUMPAGES'
+    fieldName(instructions[0].textContent) === 'PAGE' &&
+    fieldName(instructions[1].textContent) === 'NUMPAGES'
   ) {
     const p = instructions[0].parentElement?.parentElement;
     if (p && p.localName === 'p' && instructions[1].parentElement?.parentElement === p) {

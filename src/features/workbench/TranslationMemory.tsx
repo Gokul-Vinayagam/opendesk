@@ -1,7 +1,7 @@
 import { useWords } from '../../lib/locale';
 import { getSetting, putSetting } from '../../lib/storage';
 import { useEffect, useState } from 'react';
-import { auditTranslations, memoryPairs, translateSaved } from './memory';
+import { translateSentences, auditTranslations, memoryPairs, translateSaved } from './memory';
 export default function TranslationMemory({
   text,
   output,
@@ -67,6 +67,20 @@ export default function TranslationMemory({
           }}
         >
           {t('Save translations')}
+        </button>
+        <button
+          disabled={!text.trim() || !raw.trim()}
+          onClick={() => {
+            try {
+              const next = translateSentences(text, raw, reverse);
+              output(next.result);
+              say(next.matched + ' sentences matched · ' + next.remaining + ' unchanged.');
+            } catch (e) {
+              say(e instanceof Error ? e.message : 'Review translations.');
+            }
+          }}
+        >
+          {t('Translate matching sentences')}
         </button>
         <button
           disabled={!text.trim() || !raw.trim()}

@@ -69,3 +69,41 @@ export function auditTranslations(text: string, raw: string, reverse = false) {
   if (result.length > 200000) throw Error('Report too large. Review fewer lines.');
   return { summary, result };
 }
+
+export function mergePairs(current: string, incoming: string) {
+  const entries = memoryPairs(current);
+  const extra: string[] = [];
+  for (const [key, value] of memoryPairs(incoming)) {
+    if (entries.has(key)) continue;
+    entries.set(key, value);
+    extra.push(key + '\t' + value);
+  }
+  const result = [current, ...extra].join('\n');
+  memoryPairs(result);
+  return result;
+}
+
+export function translateSentences(text: string, raw: string, reverse = false) {
+  const entries = memoryPairs(raw, reverse);
+  if (!entries.size) throw Error('Add translation pairs first.');
+  let matched = 0,
+    remaining = 0,
+    length = text.length;
+  const result = text
+    .split(/(\r?\n|\t|(?<=[.!?。！？।]) +)/u)
+    .map((part) => {
+      const key = part.trim();
+      if (!key) return part;
+      const value = entries.get(key.normalize('NFC'));
+      if (!value) {
+        remaining++;
+        return part;
+      }
+      matched++;
+      length += value.length - key.length;
+      if (length > 200000) throw Error('Translate fewer sentences.');
+      return part.replace(key, () => value);
+    })
+    .join('');
+  return { matched, remaining, result };
+}

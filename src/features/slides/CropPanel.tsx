@@ -1,5 +1,6 @@
 import { useWords } from '../../lib/locale';
-import { emptyCrop, sides, validCrop } from './crop';
+import { useState } from 'react';
+import { fillFrame, emptyCrop, sides, validCrop } from './crop';
 import type { Item } from './model';
 export default function CropPanel({
   object,
@@ -10,6 +11,9 @@ export default function CropPanel({
 }) {
   const t = useWords(),
     c = object.crop ?? emptyCrop;
+  const [image, read] = useState<{ src: string; ratio: number }>();
+  const crop =
+    image?.src === object.src ? fillFrame(image.ratio, object.width / object.height) : undefined;
   return (
     <details>
       <summary>{t('Crop picture')}</summary>
@@ -17,6 +21,23 @@ export default function CropPanel({
         Trim each edge by percentage. The frame stays in place. Keep at least 1% on both axes. The
         original pixels remain in the file.
       </p>
+      <img
+        hidden
+        alt=""
+        src={object.src}
+        onLoad={(e) =>
+          read({
+            src: object.src,
+            ratio: e.currentTarget.naturalWidth / e.currentTarget.naturalHeight,
+          })
+        }
+      />
+      <button
+        disabled={!crop}
+        onClick={() => update({ crop: crop && sides.some((k) => crop[k]) ? crop : undefined })}
+      >
+        {t('Fill frame proportionally')}
+      </button>
       {sides.map((k) => {
         const other = ({ l: 'r', r: 'l', t: 'b', b: 't' } as const)[k];
         return (

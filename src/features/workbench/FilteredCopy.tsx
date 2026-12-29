@@ -15,10 +15,11 @@ export default function FilteredCopy({
 }) {
   const t = useWords(),
     [column, choose] = useState(0),
+    [mode, setMode] = useState('contains'),
     [query, filter] = useState(''),
     [order, sort] = useState(0),
     [header, keep] = useState(true);
-  const subset = filterRows(rows, column, query, header, order);
+  const subset = filterRows(rows, column, query, header, order, mode);
   const matches = subset.length - Number(header);
   return (
     <details>
@@ -38,7 +39,22 @@ export default function FilteredCopy({
         </select>
       </label>
       <label>
-        Contains text
+        {t('Filter shared rows')}
+        <select value={mode} onChange={(e) => setMode(e.target.value)}>
+          <option value="contains">Contains</option>
+          <option value="equal">Equals</option>
+          <option value="exclude">Does not contain</option>
+          <option value="blank">Empty</option>
+          <option value="above">Greater than</option>
+          <option value="below">Less than</option>
+        </select>
+      </label>
+      <label hidden={mode === 'blank'}>
+        {mode === 'contains'
+          ? 'Contains text'
+          : mode === 'above' || mode === 'below'
+            ? 'Number to compare'
+            : 'Text to compare'}
         <input value={query} maxLength={2000} onChange={(e) => filter(e.target.value)} />
       </label>
       <label>

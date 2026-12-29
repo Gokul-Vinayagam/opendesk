@@ -1,3 +1,4 @@
+import CompareLink from './CompareLink';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { importFiles } from '../../lib/storage';
@@ -82,7 +83,14 @@ export default function LinkedFile({
         const { file, device } = await compare(binding);
         const copy = new File([await file.arrayBuffer()], file.name, { type: file.type });
         if ((await digest(copy)) !== device) throw Error('Source changed. Try again.');
-        const [f] = await importFiles([copy]);
+        const f = /\.(opendoc|opensheet|openslides)$/i.test(copy.name)
+          ? await (
+              await import('./templateFile')
+            ).copyProject(
+              { ...(await import('../../lib/storage')).createTextFile(copy.name), blob: copy },
+              ('Device ' + copy.name.replace(/\.[^.]+$/, '')).slice(0, 80),
+            )
+          : (await importFiles([copy]))[0];
         open(fileRoute(f));
       }
     } catch (e) {
@@ -109,6 +117,9 @@ export default function LinkedFile({
       >
         {t('Check now')}
       </button>
+      {reviewed && supportsPull(handle.name) && state.endsWith('changed') && (
+        <CompareLink binding={binding} key={reviewed + stamp + state} />
+      )}
       {state === 'Device changed' && reviewed && (
         <button onClick={() => void run('pull')}>{t('Update workspace file')}</button>
       )}

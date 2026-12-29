@@ -76,10 +76,11 @@ export type Replacement =
       y: number;
       rotation: 0 | 90 | 180 | 270;
     }
-  | { kind: 'image'; page: number; image: string; ordinal?: number };
+  | { kind: 'image'; page: number; image: string; ordinal?: number; allUses?: boolean };
 export type StudioTask =
   | {
       kind: 'batchForms';
+      combined?: boolean;
       flatten?: boolean;
       input: ArrayBuffer;
       rows: FormValue[][];

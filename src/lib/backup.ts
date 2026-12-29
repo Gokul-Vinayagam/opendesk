@@ -41,6 +41,7 @@ async function digests(files: StoredFile[]) {
 export async function exportLibrary(
   includeProfile: boolean | Profile = false,
   selection?: readonly string[],
+  includeTranslations = false,
 ) {
   const tx = (await database()).transaction('files', 'readonly');
   const files: StoredFile[] = [];
@@ -111,7 +112,7 @@ export async function exportLibrary(
     const ids = new Set(files.map((f) => f.id));
     const profile =
       includeProfile === true
-        ? await gatherProfile(getSetting, ids)
+        ? await gatherProfile(getSetting, ids, includeTranslations)
         : validateProfile(includeProfile, ids);
     if (Object.keys(profile).length)
       Object.assign(index[0], {

@@ -50,3 +50,12 @@ export function applyCrops(source: string, slide: Slide) {
   if (pending.size) throw Error('Unable to preserve picture crops. Save a native copy.');
   return result;
 }
+
+export function fillFrame(ratio: number, frame: number) {
+  if (!(ratio > 0 && frame > 0 && Number.isFinite(ratio + frame))) return;
+  const inset = Math.round(50000 * (1 - Math.min(frame / ratio, ratio / frame)));
+  if (inset > 49500) return;
+  const horizontal = ratio > frame ? inset : 0,
+    vertical = ratio < frame ? inset : 0;
+  return { l: horizontal, r: horizontal, t: vertical, b: vertical };
+}

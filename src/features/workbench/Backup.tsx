@@ -9,6 +9,7 @@ import { exportLibrary, unpackLibrary, restoreLibrary } from '../../lib/backup';
 export default function Backup() {
   const t = useWords(),
     [preview, inspect] = useState<StoredFile[]>();
+  const [pairs, allowPairs] = useState(false);
   const [selection, choose] = useState<string[]>();
   const [password, change] = useState(''),
     [repeat, confirmPassword] = useState('');
@@ -50,6 +51,7 @@ export default function Backup() {
           say('Cancelled.');
           return;
         }
+        if (!pairs && files.profile) delete files.profile['translation-pairs'];
         const n = await restoreLibrary(files, settings, merge);
         say(
           n +
@@ -59,7 +61,7 @@ export default function Backup() {
         );
       } else {
         if (password && password !== repeat) throw Error('Passphrases do not match.');
-        const data = await exportLibrary(settings, selection);
+        const data = await exportLibrary(settings, selection, pairs);
         const blob = password ? await protectBackup(data, password) : data;
         downloadFile({
           ...createTextFile('OpenDesk-' + new Date().toISOString().slice(0, 10) + '.odbackup'),
@@ -104,6 +106,23 @@ export default function Backup() {
         preferences. By default restore skips categories with content. Templates can contain private
         text. Use a passphrase for sensitive material.
       </p>
+      {settings && (
+        <>
+          <label>
+            <input
+              type="checkbox"
+              disabled={busy}
+              checked={pairs}
+              onChange={(e) => allowPairs(e.target.checked)}
+            />
+            {t('Include translation pairs')}
+          </label>
+          <p>
+            Applies to export and restore. Translation pairs can contain private text. Merging keeps
+            current translations for matching source text. Up to 1,000 pairs.
+          </p>
+        </>
+      )}
       {settings && (
         <label>
           <input type="checkbox" checked={merge} onChange={(e) => toggle(e.target.checked)} />{' '}

@@ -21,6 +21,13 @@ export const metrics = [
   'population variance',
   'population stdev',
   'numeric count',
+  'blank count',
+  'nonblank count',
+  'positive count',
+  'negative count',
+  'geometric mean',
+  'harmonic mean',
+  'root mean square',
   'mode',
   'mean absolute deviation',
 ] as const;
@@ -88,13 +95,29 @@ export function checkSpec(spec: PivotSpec) {
 export type Bucket = Value[];
 export function aggregate(values: Bucket, metric: PivotSpec['metric']): number | undefined {
   if (metric === 'count') return values.length;
+  if (metric === 'blank count' || metric === 'nonblank count')
+    return values.filter((v) => (v === '') === (metric === 'blank count')).length;
   if (metric === 'distinct') return new Set(values.filter((v) => v !== '')).size;
   const nums = values.filter((v): v is number => typeof v === 'number');
   if (metric === 'numeric count') return nums.length;
+  if (metric === 'positive count' || metric === 'negative count')
+    return nums.filter((n) => (metric === 'positive count' ? n > 0 : n < 0)).length;
   if (!nums.length) return;
   const sum = nums.reduce((a, b) => a + b, 0);
   const mean = sum / nums.length;
   switch (metric) {
+    case 'geometric mean':
+      return nums.every((n) => n > 0)
+        ? Math.exp(nums.reduce((s, n) => s + Math.log(n), 0) / nums.length)
+        : undefined;
+    case 'harmonic mean':
+      return nums.every((n) => n > 0)
+        ? nums.length / nums.reduce((s, n) => s + 1 / n, 0)
+        : undefined;
+    case 'root mean square': {
+      const max = nums.reduce((m, n) => Math.max(m, Math.abs(n)), 0);
+      return max ? max * Math.sqrt(nums.reduce((s, n) => s + (n / max) ** 2, 0) / nums.length) : 0;
+    }
     case 'mode': {
       const counts = new Map<number, number>();
       let best: number | undefined;

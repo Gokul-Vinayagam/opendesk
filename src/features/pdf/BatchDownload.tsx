@@ -16,6 +16,7 @@ export default function BatchDownload({
   say: (v: string) => void;
 }) {
   const t = useWords(),
+    [combined, join] = useState(false),
     [flatten, setFlatten] = useState(false);
   return (
     <>
@@ -37,10 +38,25 @@ export default function BatchDownload({
       </div>
       {(s.pending || s.pageDirty) && <p>Save or discard current edits first.</p>}
       <label>
-        <input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)} />
+        <input
+          type="checkbox"
+          disabled={combined}
+          checked={combined || flatten}
+          onChange={(e) => setFlatten(e.target.checked)}
+        />
         {t('Flatten filled copies')}
       </label>
-      {flatten && (
+      <label>
+        <input type="checkbox" checked={combined} onChange={(e) => join(e.target.checked)} />
+        {t('Combine as one PDF')}
+      </label>
+      {combined && (
+        <p>
+          Includes all selected records in one file in row order. Share only with people allowed to
+          see every answer.
+        </p>
+      )}
+      {(combined || flatten) && (
         <p>
           Answers become page content. This removes fillable fields from the copies. It does not
           prevent further PDF edits.
@@ -57,13 +73,22 @@ export default function BatchDownload({
                 rows: batch,
                 start: row,
                 flatten,
+                combined,
               },
               signal,
             );
             signal.throwIfAborted();
-            const blob = new Blob([result], { type: 'application/zip' });
+            const blob = new Blob([result], {
+              type: combined ? 'application/pdf' : 'application/zip',
+            });
             downloadFile({
-              ...createTextFile(flatten ? 'Flattened-forms.zip' : 'Filled-forms.zip'),
+              ...createTextFile(
+                combined
+                  ? 'Combined-forms.pdf'
+                  : flatten
+                    ? 'Flattened-forms.zip'
+                    : 'Filled-forms.zip',
+              ),
               blob,
               size: blob.size,
               type: blob.type,
@@ -72,7 +97,7 @@ export default function BatchDownload({
           })
         }
       >
-        {t('Download filled PDFs')}
+        {combined ? 'Download combined PDF' : t('Download filled PDFs')}
       </button>
     </>
   );

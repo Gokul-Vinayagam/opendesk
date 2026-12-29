@@ -1,9 +1,10 @@
 import { downloadRows } from '../../lib/csvCopy';
-import { headerSpans } from './headerSpans';
+import SpanReview from './SpanReview';
+import { bodySpans, headerSpans } from './headerSpans';
 import { useWords } from '../../lib/locale';
 import { inferCuts } from './boundaries';
 import Repair from './Repair';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { continuous } from './continuous';
 import { literal } from './table';
@@ -23,7 +24,10 @@ export default function TableReview({
   const [all, combine] = useState(false),
     [skip, omit] = useState(true),
     [trace, track] = useState(false);
+  const [selected, choose] = useState<number[]>([]),
+    [withPage, remember] = useState(false);
   function resetSpans() {
+    choose([]);
     setDepth(0);
     skipSpan([]);
     saved('');
@@ -41,17 +45,25 @@ export default function TableReview({
       const points = cuts.trim() ? cuts.split(',').map(Number) : [];
       if (points.some((n) => !(n > 0 && n < 100)))
         throw Error('Enter boundaries between 0 and 100 percent.');
+      remember(trace);
       set(continuous(all ? pages : [page], gap, points, all && skip, trace));
     } catch (e) {
       warn(e instanceof Error ? e.message : 'Check the source page.');
     }
   }
-  const rows = value.split('\n').map((line) => line.split('\t'));
+  const rows = useMemo(() => value.split('\n').map((line) => line.split('\t')), [value]);
   const excessive =
     rows.length > 8000 ||
     rows.some((r) => r.length > 80) ||
     rows.reduce((n, r) => n + r.length, 0) > 25000;
-  const spans = excessive ? [] : headerSpans(rows, depth, trace);
+  const spans = useMemo(
+    () => (excessive ? [] : headerSpans(rows, depth, withPage)),
+    [rows, depth, withPage, excessive],
+  );
+  const body = useMemo(
+    () => (excessive ? [] : bodySpans(rows, depth, withPage)),
+    [rows, depth, withPage, excessive],
+  );
   async function create() {
     working(true);
     warn('');
@@ -67,6 +79,10 @@ export default function TableReview({
       b.sheets[0].merges = spans.flatMap(({ r, first, last }, i) =>
         omitSpan.includes(i) ? [] : [address(r, first) + ':' + address(r, last)],
       );
+      for (const i of selected) {
+        const { r, column, end } = body[i];
+        b.sheets[0].merges.push(address(r, column) + ':' + address(end, column));
+      }
       b.sheets[0].freeze = depth < rows.length ? depth : 0;
       saved((await saveBook(b)).id);
     } catch (e) {
@@ -171,47 +187,18 @@ export default function TableReview({
               <p role="alert">Reduce the table to 8,000 rows, 80 columns and 25,000 cells.</p>
             )}
             {!excessive && rows.length > 1 && (
-              <details>
-                <summary>{t('Header rows and merged cells')}</summary>
-                <label>
-                  Freeze header rows
-                  <select
-                    value={depth}
-                    onChange={(e) => {
-                      setDepth(+e.target.value);
-                      skipSpan([]);
-                      saved('');
-                    }}
-                  >
-                    {Array.from({ length: Math.min(rows.length, 6) }, (_, i) => (
-                      <option key={i} value={i}>
-                        {i || 'None'}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {depth > 0 && (
-                  <>
-                    <p>Check each suggested merge. Only empty cells to the right are included.</p>
-                    {!spans.length && <p>No merge candidates.</p>}
-                    {spans.map(({ r, first, last }, i) => (
-                      <label key={i}>
-                        <input
-                          type="checkbox"
-                          checked={!omitSpan.includes(i)}
-                          onChange={(e) => {
-                            skipSpan(
-                              e.target.checked ? omitSpan.filter((j) => j !== i) : [...omitSpan, i],
-                            );
-                            saved('');
-                          }}
-                        />
-                        Row {r + 1}, columns {first + 1}–{last + 1} · {rows[r][first]}
-                      </label>
-                    ))}
-                  </>
-                )}
-              </details>
+              <SpanReview
+                rows={rows}
+                depth={depth}
+                setDepth={setDepth}
+                omitSpan={omitSpan}
+                skipSpan={skipSpan}
+                saved={saved}
+                spans={spans}
+                body={body}
+                selected={selected}
+                choose={choose}
+              />
             )}
             <div style={{ overflow: 'auto', maxHeight: 220 }}>
               <table>
