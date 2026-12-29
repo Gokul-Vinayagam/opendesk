@@ -1,3 +1,4 @@
+import FormulaReview from './FormulaReview';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWords } from '../../lib/locale';
@@ -89,6 +90,7 @@ export default function SharedTable({
                 </tbody>
               </table>
             </div>
+            {/(^|[\t\n])=/.test(text) && <FormulaReview key={text} text={text} />}
             <div className="actions">
               <button
                 disabled={rows.length >= 100}

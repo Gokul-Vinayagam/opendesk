@@ -8,13 +8,14 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
   const [ordinal, choose] = useState('');
   const [all, setAll] = useState(false),
     [partial, setPartial] = useState(false);
+  const [fit, scale] = useState(false);
   const [find, match] = useState(''),
     [text, replace] = useState('');
   const [scope, setScope] = useState('current'),
     [input, setInput] = useState('');
   const [preview, show] = useState<{ key: string; report: string }>();
   const size = s.pdf?.numPages ?? 0;
-  const key = JSON.stringify([scope, input, find, text, partial, all, page]);
+  const key = JSON.stringify([scope, input, find, text, partial, fit, all, page]);
   function submit(review: boolean) {
     let pages: number[];
     try {
@@ -30,7 +31,7 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       s.report(e instanceof Error ? e.message : 'Choose valid pages.');
       return;
     }
-    const change = { kind: 'text' as const, page, find, text, all, partial, pages };
+    const change = { kind: 'text' as const, page, find, text, all, partial, fit, pages };
     if (!review) {
       s.copy('replace', undefined, change);
       return;
@@ -98,6 +99,10 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       <label>
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Replace
         all supported matches {scope === 'current' ? 'on this page' : 'on selected pages'}
+      </label>
+      <label>
+        <input type="checkbox" checked={fit} onChange={(e) => scale(e.target.checked)} />
+        Fit longer runs by reducing horizontal scale to at least 75% (simple spacing only)
       </label>
       <button disabled={!find || !text || find === text} onClick={() => submit(true)}>
         Check replacements

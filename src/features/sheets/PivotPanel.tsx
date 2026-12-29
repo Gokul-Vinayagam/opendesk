@@ -21,6 +21,9 @@ export default function PivotPanel({
   act: (fn: () => void) => void;
   create: (spec: PivotSpec) => void;
 }) {
+  const [detail, subgroup] = useState(
+    initial?.detail === undefined ? '' : utils.encode_col(initial.detail),
+  );
   const [where, filter] = useState<NonNullable<PivotSpec['where']>>(initial?.where ?? []);
   const [top, limit] = useState(initial?.top?.toString() ?? ''),
     [groupBy, groupKey] = useState<NonNullable<PivotSpec['groupBy']>>(initial?.groupBy ?? 'value');
@@ -175,6 +178,15 @@ export default function PivotPanel({
           Use source filters
         </label>
       </details>
+      <label>
+        Subgroup column (optional)
+        <input
+          maxLength={3}
+          value={detail}
+          placeholder="C"
+          onChange={(e) => subgroup(e.target.value.toUpperCase())}
+        />
+      </label>
       <PivotFilters value={where} set={filter} />
       <button
         onClick={() =>
@@ -183,6 +195,7 @@ export default function PivotPanel({
               source: sheet.id,
               range: initial ? range : selection,
               row: column(group),
+              detail: detail.trim() ? column(detail) : undefined,
               value: column(value),
               column: split.trim() ? column(split) : undefined,
               metric,

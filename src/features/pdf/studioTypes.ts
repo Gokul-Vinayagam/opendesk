@@ -65,6 +65,7 @@ export type Replacement =
       text: string;
       all?: boolean;
       partial?: boolean;
+      fit?: boolean;
     }
   | { kind: 'image'; page: number; image: string; ordinal?: number };
 export type StudioTask =

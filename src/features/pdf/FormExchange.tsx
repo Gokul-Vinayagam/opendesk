@@ -1,3 +1,4 @@
+import SheetAnswers from './SheetAnswers';
 import { protectBackup, openBackup } from '../../lib/protectedBackup';
 import { useState } from 'react';
 import type { Studio } from './useStudio';
@@ -116,6 +117,7 @@ export default function FormExchange({ s }: { s: Studio }) {
           }}
         />
       </label>
+      <SheetAnswers s={s} fields={fields} />
       {info && <p role="status">{info}</p>}
     </details>
   );

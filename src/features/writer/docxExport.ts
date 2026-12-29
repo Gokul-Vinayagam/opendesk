@@ -1,13 +1,10 @@
+import { runningParts } from './sectionText';
 import { wordReview, type ReviewExport } from './desk/wordReview';
 import {
   BorderStyle,
   Document,
   Packer,
-  Header,
-  Footer,
   Paragraph,
-  TextRun,
-  PageNumber,
   AlignmentType,
   LevelFormat,
   SectionType,
@@ -39,31 +36,9 @@ export async function docxExport(doc: WriterDocument, options: ReviewExport = {}
   for (const group of groups)
     sections.push({
       children: await blocks(group, undefined, review),
-      headers: { default: new Header({ children: [new Paragraph(doc.setup.header)] }) },
-      footers: {
-        default: new Footer({
-          children: [
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              children: [
-                new TextRun(doc.setup.footer),
-                ...(doc.setup.numbers
-                  ? [
-                      new TextRun({
-                        children: [
-                          '  ',
-                          PageNumber.CURRENT,
-                          ...(doc.setup.totalPages ? [' / ', PageNumber.TOTAL_PAGES] : []),
-                        ],
-                      }),
-                    ]
-                  : []),
-              ],
-            }),
-          ],
-        }),
-      },
+      ...runningParts(doc.setup, !sections.length),
       properties: {
+        titlePage: !sections.length && !!doc.setup.first,
         type: SectionType.NEXT_PAGE,
         column: { count: d.columns, space: 454 },
         lineNumbers: d.lines ? { countBy: 1 } : undefined,

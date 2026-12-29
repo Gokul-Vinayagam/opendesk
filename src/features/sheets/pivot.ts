@@ -21,7 +21,7 @@ function literal(value: Value) {
     ? "'" + text
     : text;
 }
-type Group = { all: Bucket; by: Map<Value, Bucket> };
+type Group = { all: Bucket; by: Map<Value, Bucket>; children?: Map<Value, Group> };
 function add<K>(map: Map<K, Bucket>, key: K, v: Value) {
   const bucket = map.get(key);
   if (bucket) bucket.push(v);
@@ -35,6 +35,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   const rows = new Map<Value, Group>(),
     cols = new Map<Value, Bucket>(),
     all: Bucket = [];
+  let childCount = 0;
   const tests = compileFilters(spec.where, s.c, e.c);
   const filters = spec.filtered ? Object.entries(source.filters).filter(([, v]) => v) : [];
   const split = spec.column !== undefined;
@@ -59,14 +60,26 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     rows.set(key, group);
     group.all.push(v);
     add(group.by, column, v);
+    if (spec.detail !== undefined) {
+      group.children ??= new Map();
+      const key = read(spec.detail);
+      let child = group.children.get(key);
+      if (!child) {
+        child = { all: [], by: new Map() };
+        group.children.set(key, child);
+        childCount++;
+      }
+      child.all.push(v);
+      add(child.by, column, v);
+    }
     add(cols, column, v);
     all.push(v);
-    if (cols.size > 250 || (rows.size + 2) * (cols.size + 2) > 200000)
+    if (cols.size > 250 || (rows.size + childCount + 2) * (cols.size + 2) > 200000)
       throw new Error('Too many pivot groups. Filter the source or use fewer categories.');
   }
   if (!all.length) throw new Error('No matching data rows. Check the source and filters.');
   const result = blankSheet('Pivot');
-  result.rows = Math.max(100, rows.size + 1 + Number(spec.totals));
+  result.rows = Math.max(100, rows.size + childCount + 1 + Number(spec.totals));
   if (result.rows > 50000) throw new Error('Too many group rows. Narrow the source.');
   result.cols = Math.max(26, cols.size + 1 + Number(totalColumn));
   result.widths[0] = 180;
@@ -111,7 +124,16 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
       n: value(other.all),
     });
   }
-  write(0, 0, literal(data[address(s.r, spec.row)] || 'Group'));
+  const header = data[address(s.r, spec.row)] || 'Group';
+  write(
+    0,
+    0,
+    literal(
+      spec.detail === undefined
+        ? header
+        : header + ' / ' + (data[address(s.r, spec.detail)] || 'Subgroup'),
+    ),
+  );
   columns.forEach(({ label }, i) => write(0, i + 1, literal(label)));
   if (totalColumn) write(0, columns.length + 1, 'Grand total');
   const number = (
@@ -136,16 +158,27 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     if (!Number.isFinite(v)) throw new Error('Pivot numeric result is outside supported limits.');
     write(r, c, String(v), total);
   };
-  grouped.forEach(({ label, row, n }, i) => {
-    write(i + 1, 0, literal(label));
+  let index = 0;
+  function writeGroup(label: Value, row: Group, n: number | undefined, subtotal = false) {
+    const i = index++;
+    write(i + 1, 0, literal(label), subtotal);
     columns.forEach((col, j) => {
       const list = row.by.get(col.label);
-      if (list) number(i + 1, j + 1, split ? value(list) : n, n, col.n, false);
+      if (list) number(i + 1, j + 1, split ? value(list) : n, n, col.n, subtotal);
     });
     if (totalColumn) number(i + 1, columns.length + 1, n, n, grand, true);
-  });
+  }
+  for (const { label, row, n } of grouped) {
+    writeGroup(label, row, n, !!row.children);
+    for (const [childLabel, child] of row.children ?? [])
+      writeGroup(
+        '    ↳ ' + (childLabel === '' ? '(blank)' : String(childLabel)),
+        child,
+        value(child.all),
+      );
+  }
   if (spec.totals) {
-    const r = grouped.length + 1;
+    const r = index + 1;
     write(r, 0, 'Grand total', true);
     columns.forEach((c, i) => number(r, i + 1, c.n, grand, c.n, true));
     if (totalColumn) number(r, columns.length + 1, grand, grand, grand, true);

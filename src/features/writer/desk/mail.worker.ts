@@ -42,7 +42,15 @@ self.onmessage = async ({
       return;
     }
     if (
-      !/\{\{[^{}]+\}\}/.test([plainText(doc.body), doc.setup.header, doc.setup.footer].join('\n'))
+      !/\{\{[^{}]+\}\}/.test(
+        [
+          plainText(doc.body),
+          doc.setup.header,
+          doc.setup.footer,
+          doc.setup.first?.header,
+          doc.setup.first?.footer,
+        ].join('\n'),
+      )
     )
       throw Error('Add a field such as {{Name}} to your document first.');
     const files = [];
@@ -53,6 +61,13 @@ self.onmessage = async ({
       const body = fillFields(doc.body, values);
       const setup = {
         ...doc.setup,
+        first: doc.setup.first
+          ? {
+              ...doc.setup.first,
+              header: mergeLine(doc.setup.first.header, values),
+              footer: mergeLine(doc.setup.first.footer, values),
+            }
+          : undefined,
         header: mergeLine(doc.setup.header, values),
         footer: mergeLine(doc.setup.footer, values),
       };

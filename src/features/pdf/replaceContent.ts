@@ -1,3 +1,4 @@
+import { fitText } from './fitText';
 import { replacementFont, type Faces } from './replacementFont';
 import { draws } from './draws';
 import { textOperator, type Adjustment } from './textOperator';
@@ -141,10 +142,6 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
 
     for (const { index, line, font, before, after, offsets } of candidates) {
       const face = await replacementFont(doc, font, faces, before);
-      if (face.width(after) > face.width(before))
-        throw new ReplacementError(
-          'The new text is too wide for page ' + (change.page + 1) + '. Choose shorter text.',
-        );
       if (offsets.length && before.length !== after.length)
         throw new ReplacementError(
           'Text with custom spacing on page ' +
@@ -164,6 +161,19 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
         if (cursor < after.length) chunks.push(face.encode(after.slice(cursor)).toString());
         lines[line] = '[' + chunks.join(' ') + '] TJ';
       }
+      const fitted = fitText(
+        lines[line],
+        change.fit,
+        face.width(before),
+        face.width(after),
+        !!offsets.length,
+        source,
+      );
+      if (!fitted)
+        throw new ReplacementError(
+          'The new text is too wide for page ' + (change.page + 1) + '. Choose shorter text.',
+        );
+      lines[line] = fitted;
       edits.set(index, lines);
     }
     for (const [index, lines] of edits)

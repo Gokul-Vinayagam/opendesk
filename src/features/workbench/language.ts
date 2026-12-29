@@ -1,3 +1,4 @@
+import { translateParts } from './segments';
 export function proof(text: string) {
   const rules: [RegExp, string][] = [
     [/\b([Tt]hey|[Ww]e|[Yy]ou) (?:was)\b/g, '$1 were'],
@@ -36,20 +37,26 @@ type TranslatorApi = {
   }>;
 };
 export const translator = (globalThis as { Translator?: TranslatorApi }).Translator;
-export async function translate(text: string, from: string, to: string, signal: AbortSignal) {
+export async function translate(
+  text: string,
+  from: string,
+  to: string,
+  signal: AbortSignal,
+  progress: (s: string) => void = () => {},
+) {
   if (!translator || from === to) throw Error('Choose different supported languages.');
-  if (text.length > 8000) throw Error('Translate a section of up to 8,000 characters.');
+  if (text.length > 200000) throw Error('Use up to 200,000 characters.');
   const pair = { sourceLanguage: from, targetLanguage: to };
   const status = await translator.availability(pair);
   if (status === 'unavailable') throw Error('This language pair is unavailable on this device.');
   const session = await translator.create({ ...pair, signal });
   try {
-    const output = [];
-    for (const part of text.split(/(\n+)/)) {
-      signal.throwIfAborted();
-      output.push(part.trim() ? await session.translate(part, { signal }) : part);
-    }
-    return output.join('');
+    return await translateParts(
+      text,
+      signal,
+      (part) => session.translate(part, { signal }),
+      progress,
+    );
   } finally {
     session.destroy();
   }

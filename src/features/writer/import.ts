@@ -1,7 +1,8 @@
+import { readRunning } from './runningParts';
 import { generateJSON } from '@tiptap/core';
 import { writerExtensions } from './extensions';
 import { safeHtml } from './sanitize';
-import { docxSetup, runningText, footerInfo } from './docxSetup';
+import { docxSetup } from './docxSetup';
 import { type PageSetup, paragraph, type WriterNode } from './model';
 export async function importWriter(
   file: File,
@@ -17,8 +18,8 @@ export async function importWriter(
     signal.throwIfAborted();
     const result = await new Promise<{
       source?: string;
-      header?: string;
-      footer?: string;
+      parts?: Record<string, string>;
+      relations?: string;
       html: string;
       warnings: string[];
     }>((resolve, reject) => {
@@ -55,13 +56,8 @@ export async function importWriter(
     if (result.source)
       try {
         setup = docxSetup(result.source);
-        if (setup) {
-          setup.header = runningText(result.header);
-          const info = footerInfo(result.footer);
-          setup.footer = info.text;
-          setup.numbers = info.numbers;
-          setup.totalPages = 'totalPages' in info && info.totalPages === true;
-        }
+        if (setup && result.parts)
+          readRunning(setup, result.source, result.relations ?? '', result.parts);
         if (setup)
           warnings.push(
             'Review paper size, margins and page numbering. Supported single-section settings were applied.',

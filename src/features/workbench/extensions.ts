@@ -12,6 +12,9 @@ export const operations = [
   'prepare brief',
   'proofread English',
   'extract tasks',
+  'number sentences',
+  'extract risks',
+  'extract decisions',
   'extract topics',
   'extract dates',
   'extract amounts',
@@ -82,6 +85,23 @@ export function applyExtension(source: string, ext: Extension, terms = '') {
       case 'prepare brief':
         lines = brief(lines.join('\n')).split('\n');
         break;
+      case 'number sentences':
+      case 'extract risks':
+      case 'extract decisions': {
+        const sentences = lines
+          .flatMap((line) => line.split(/(?<=[.!?。！？।])\s+/u))
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (step === 'number sentences') lines = sentences.map((s, i) => '[' + (i + 1) + '] ' + s);
+        else {
+          const rule =
+            step === 'extract risks'
+              ? /\b(risks?|blocked|unresolved|pending|overdue|delayed)\b|ஆபத்து|தாமதம்|जोखिम|लंबित/iu
+              : /\b(decided|decisions?|approved|rejected|agreed|confirmed)\b|முடிவு|ஒப்புதல்|निर्णय|स्वीकृत/iu;
+          lines = sentences.filter((s) => rule.test(s));
+        }
+        break;
+      }
       case 'extract tasks':
         lines = analyze(lines.join('\n')).actions.split('\n');
         break;

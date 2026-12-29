@@ -1,3 +1,4 @@
+import FirstPage from './FirstPage';
 import type { PageSetup } from './model';
 export default function LayoutTools({
   setup: s,
@@ -77,6 +78,7 @@ export default function LayoutTools({
         />
         Page numbers
       </label>
+      <FirstPage setup={s} change={change} />
       {s.numbers && (
         <label>
           <input

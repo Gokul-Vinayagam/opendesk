@@ -27,3 +27,40 @@ export function importValues(fields: FormField[], raw: string): FormValue[] {
     return { name, value };
   });
 }
+export function answersFromRow(
+  fields: FormField[],
+  values: Record<string, import('../sheets/model').Value>,
+  row: number,
+) {
+  if (!Number.isInteger(row) || row < 2 || row > 50000)
+    throw Error('Choose a data row from 2 to 50,000.');
+  const lookup = new Map(fields.map((f) => [f.name, f])),
+    answers: FormValue[] = [];
+  for (const [ref, label] of Object.entries(values)) {
+    const col = ref.match(/^([A-Z]+)1$/)?.[1];
+    if (!col || typeof label !== 'string') continue;
+    const f = lookup.get(label);
+    if (!f) continue;
+    const raw = values[col + row];
+    if (raw === undefined || raw === '') continue;
+    const text = String(raw);
+    if (/^#(REF!|VALUE!|DIV\/0!|NAME\?|N\/A|NUM!|SPILL!|CALC!)/.test(text))
+      throw Error('Check formula in ' + col + row);
+    if (f.kind === 'checkbox' && !/^(yes|no|true|false|0|1)$/i.test(text))
+      throw Error('Use Yes or No for ' + label);
+    answers.push({
+      name: label,
+      value:
+        f.kind === 'checkbox'
+          ? /^(yes|true|1)$/i.test(text)
+          : f.kind === 'dropdown'
+            ? f.multi
+              ? text.split('|').map((v) => v.trim())
+              : [text]
+            : text,
+    });
+  }
+  if (!answers.length)
+    throw Error('No matching values in this row. Check row 1 for exact field names.');
+  return importValues(fields, JSON.stringify({ version: 1, fields: answers }));
+}
