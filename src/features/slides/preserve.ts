@@ -1,3 +1,4 @@
+import { groupRuns } from './phrase';
 import { worksheet, updateSheet, recalculate } from '../files/officeCopy';
 import { strToU8 } from 'fflate';
 import { attribute, children, descendants, escapeXml, xmlDocument } from '../converter/xml';
@@ -126,6 +127,11 @@ function page(bytes: Uint8Array, word = false) {
   });
   return { raw, doc, all, runs };
 }
+export function textGroups(file: Source, index: number, join: boolean) {
+  if (file.format === 'xlsx') return groupRuns(worksheet(file, index).runs);
+  const { runs, all } = page(file.entries[file.paths[index]], file.format === 'docx');
+  return groupRuns(runs, join ? all : undefined);
+}
 export const textRuns = (file: Source, index: number) =>
   file.format === 'xlsx'
     ? worksheet(file, index).runs
@@ -135,6 +141,7 @@ export const textRuns = (file: Source, index: number) =>
 // Check the resulting tree against an independently edited DOM before writing a copy.
 export function patchSlide(bytes: Uint8Array, changes: Map<number, string>, word = false) {
   const { raw, doc, all, runs } = page(bytes, word);
+  const keepSpaces = new Set<number>();
   const allowed = new Set(runs.map((run) => run.index));
   const unsafe = 'This part uses an unsupported text encoding. No copy was written.';
   for (const [index, value] of changes) {
@@ -144,8 +151,12 @@ export function patchSlide(bytes: Uint8Array, changes: Map<number, string>, word
       Array.from(value).some((c) => c.charCodeAt(0) < 32 && c !== '\t')
     )
       throw new Error('Use a single line of valid text per formatting run.');
-    if (word && value.trim() !== value && all[index].getAttribute('xml:space') !== 'preserve')
-      throw new Error('Remove leading or trailing spaces from this Word run.');
+    if (word && value.trim() !== value && all[index].getAttribute('xml:space') !== 'preserve') {
+      if (all[index].hasAttribute('xml:space'))
+        throw Error('This Word run explicitly trims boundary spaces.');
+      keepSpaces.add(index);
+      all[index].setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+    }
     all[index].textContent = value;
   }
   let index = 0;
@@ -155,6 +166,7 @@ export function patchSlide(bytes: Uint8Array, changes: Map<number, string>, word
       if (!tag) return span;
       const target = changes.get(index++);
       if (target === undefined) return span;
+      if (keepSpaces.has(index - 1)) tag = tag.replace(/(\/?>)$/, ' xml:space="preserve"$1');
       if (tag.endsWith('/>'))
         return tag.slice(0, -2) + '>' + escapeXml(target) + '</' + key + '>' + content;
       return tag + escapeXml(target);

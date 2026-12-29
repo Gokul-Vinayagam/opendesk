@@ -153,6 +153,8 @@ test('direct text replacement reopens as searchable content', async ({ page }) =
   await button(page, 'Edit').click();
   await page.getByLabel('Exact text run').fill('SECRET');
   await page.getByLabel('New text').fill('PUBLIC');
+  await button(page, 'Check replacements').click();
+  await expect(page.getByText(/1 match across 1 of 1/)).toBeVisible();
   await button(page, 'Save text replacement').click();
   await page.getByRole('link', { name: 'Open copy' }).click();
   await expect(page.locator('.pdf-filename')).toHaveText('source-replaced.pdf');

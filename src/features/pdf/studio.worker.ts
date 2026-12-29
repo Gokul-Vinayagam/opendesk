@@ -1,9 +1,14 @@
-import { replaceContent } from './replaceContent';
+import { replaceContent, reviewReplacement, ReplacementError } from './replaceContent';
 import { editTask } from './studioOperations';
 import type { StudioTask } from './studioTypes';
 import wasmUrl from '@arshad-shah/qpdf-wasm/qpdf.wasm?url';
 self.onmessage = async ({ data: task }: MessageEvent<StudioTask>) => {
   try {
+    if (task.kind === 'reviewReplacement') {
+      const report = await reviewReplacement(task.input, task.change);
+      self.postMessage({ result: { report } });
+      return;
+    }
     if (task.kind === 'replace') {
       const result = await replaceContent(task.input, task.change);
       self.postMessage({ result }, { transfer: [result] });
@@ -40,10 +45,14 @@ self.onmessage = async ({ data: task }: MessageEvent<StudioTask>) => {
       throw new Error('This PDF needs repairs. Export was refused to avoid an unreliable result.');
     const result = output.bytes.slice().buffer;
     self.postMessage({ result }, { transfer: [result] });
-  } catch {
+  } catch (error) {
+    if (error instanceof ReplacementError) {
+      self.postMessage({ error: 'PDF: ' + error.message });
+      return;
+    }
     self.postMessage({
       error:
-        task.kind === 'replace'
+        task.kind === 'replace' || task.kind === 'reviewReplacement'
           ? 'Could not safely replace this content. Check the text, width and page requirements. Use Markup for an overlay or Redact for an image-only copy.'
           : 'Could not process this PDF safely. Check the password, supported field values and PDF structure. Your original is unchanged.',
     });

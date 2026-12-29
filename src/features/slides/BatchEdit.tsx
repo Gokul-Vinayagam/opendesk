@@ -20,6 +20,8 @@ export default function BatchEdit({
   const [find, q] = useState(''),
     [replacement, r] = useState(''),
     [here, h] = useState(false),
+    [join, connect] = useState(false),
+    [whole, words] = useState(false),
     [exact, c] = useState(false);
   const [running, start] = useState(false),
     [issue, warn] = useState(''),
@@ -42,7 +44,7 @@ export default function BatchEdit({
         await scan(
           source,
           changes,
-          { find, replacement, exact, part: here ? slide : undefined },
+          { find, replacement, exact, join, whole, part: here ? slide : undefined },
           task.signal,
         ),
       );
@@ -65,8 +67,7 @@ export default function BatchEdit({
     <details className="copy-batch">
       <summary>Find and replace</summary>
       <p>
-        Matches inside editable cells or individual formatting runs. Review the changes before
-        saving a copy.
+        Review the changes before saving a copy. Each preview entry can be included or excluded.
       </p>
       <fieldset
         disabled={busy || running}
@@ -92,6 +93,24 @@ export default function BatchEdit({
         <label>
           <input type="checkbox" checked={exact} onChange={(e) => c(e.target.checked)} /> Match case
         </label>
+        <label>
+          <input type="checkbox" checked={whole} onChange={(e) => words(e.target.checked)} />
+          Whole words only
+        </label>
+        {source.format !== 'xlsx' && (
+          <>
+            <label>
+              <input type="checkbox" checked={join} onChange={(e) => connect(e.target.checked)} />
+              Match across formatting changes
+            </label>
+            {join && (
+              <small>
+                Search adjacent styles within a paragraph. New text uses the first matched style.
+                Each connected group is reviewed together.
+              </small>
+            )}
+          </>
+        )}
         <label>
           <input type="checkbox" checked={here} onChange={(e) => h(e.target.checked)} /> Current
           part only
@@ -143,7 +162,7 @@ export default function BatchEdit({
               <button onClick={() => skip(new Set())}>Include all</button>
               <button onClick={() => skip(new Set(result.hits.keys()))}>Exclude all</button>
               {result.hits.slice(page * 25, page * 25 + 25).map((item, i) => (
-                <p key={page * 25 + i}>
+                <div className="copy-match" key={page * 25 + i}>
                   <input
                     aria-label={'Include ' + item.label}
                     type="checkbox"
@@ -157,7 +176,15 @@ export default function BatchEdit({
                   />
                   <button onClick={() => jump(item.section, item.offset)}>{item.label}</button>{' '}
                   <del>{item.before.slice(0, 160)}</del> → {item.after.slice(0, 160)}
-                </p>
+                  {Math.max(item.before.length, item.after.length) > 160 && (
+                    <details>
+                      <summary>Compare full text</summary>
+                      <del>{item.before}</del>
+                      <hr />
+                      <ins>{item.after}</ins>
+                    </details>
+                  )}
+                </div>
               ))}
             </>
           ) : (

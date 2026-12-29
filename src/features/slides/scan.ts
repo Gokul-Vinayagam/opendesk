@@ -1,6 +1,14 @@
-import { patchSlide, textRuns, type Changes, type Source } from './preserve';
+import { patchSlide, textGroups, type Changes, type Source } from './preserve';
+import { replaceGroup } from './phrase';
 import { updateSheet } from '../files/officeCopy';
-type Options = { find: string; replacement: string; exact: boolean; part?: number };
+type Options = {
+  find: string;
+  replacement: string;
+  exact: boolean;
+  part?: number;
+  join?: boolean;
+  whole?: boolean;
+};
 export async function scan(
   source: Source,
   changes: Changes,
@@ -9,11 +17,16 @@ export async function scan(
 ) {
   const { find, replacement, exact, part } = options;
   if (!find) throw Error('Enter text to find.');
-  const pattern = new RegExp(find.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), exact ? 'gu' : 'giu');
+  const literal = find.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(
+    options.whole ? '(?<![\\p{L}\\p{M}\\p{N}_])' + literal + '(?![\\p{L}\\p{M}\\p{N}_])' : literal,
+    exact ? 'gu' : 'giu',
+  );
   const next = new Map(changes);
   const hits: {
     section: number;
     index: number;
+    indices?: number[];
     count: number;
     offset: number;
     label: string;
@@ -22,37 +35,31 @@ export async function scan(
   }[] = [];
   let count = 0,
     total = 0;
+  const charge = () => {
+    if (++count > 25000 || (total += replacement.length) > 4000000)
+      throw Error('Narrow this search to fewer matches.');
+  };
   for (const [section, path] of source.paths.entries()) {
     if (part !== undefined && section !== part) continue;
     await new Promise((r) => setTimeout(r, 0));
     signal.throwIfAborted();
     const edits = new Map(changes.get(section));
-    let affected = false;
-    for (const [i, run] of textRuns(source, section).entries()) {
-      const before = edits.get(run.index) ?? run.text;
-      const previous = count;
-      const after = before.replace(pattern, () => {
-        if (++count > 25000 || (total += replacement.length) > 4000000)
-          throw Error('Narrow this search to fewer matches.');
-        return replacement;
-      });
-      if (after === before) {
-        count = previous;
-        continue;
-      }
-      affected = true;
-      if (hits.length < 25000)
+    let affected = false,
+      offset = 0;
+    for (const group of textGroups(source, section, !!options.join)) {
+      const hit = replaceGroup(group, edits, pattern, replacement, charge);
+      if (hit) {
+        const run = group[0];
+        affected = true;
         hits.push({
+          ...hit,
           section,
           index: run.index,
-          count: count - previous,
-          offset: i - (i % 80),
+          offset: offset - (offset % 80),
           label: (source.labels?.[section] ?? 'Slide ' + (section + 1)) + ' · ' + run.name,
-          before: before.slice(0, 160),
-          after: after.slice(0, 160),
         });
-      if (after === run.text) edits.delete(run.index);
-      else edits.set(run.index, after);
+      }
+      offset += group.length;
     }
     if (!affected) continue;
     if (source.format === 'xlsx') updateSheet(source, section, edits);
