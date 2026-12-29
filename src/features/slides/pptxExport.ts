@@ -108,6 +108,8 @@ export async function pptxExport(input: Deck) {
       else if (o.kind === 'image')
         out.addImage({
           ...box,
+          flipH: o.flipH,
+          flipV: o.flipV,
           objectName: 'OpenDeskPicture' + pictureIndex++,
           data: o.src,
           altText: o.text,

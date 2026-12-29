@@ -11,6 +11,8 @@ export interface SlideItem {
   height: number;
   text?: string;
   src?: string;
+  flipH?: boolean;
+  flipV?: boolean;
   crop?: import('../slides/crop').Crop;
   face?: string;
   vertical?: 'top' | 'middle' | 'bottom';

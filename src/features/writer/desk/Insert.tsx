@@ -138,7 +138,7 @@ export function Document() {
         Insert document
         <input
           type="file"
-          accept=".txt,.md,.docx,.htm,.html"
+          accept=".txt,.md,.docx,.odt,.rtf,.htm,.html"
           onChange={(v) => {
             const f = v.target.files?.[0];
             set(undefined);

@@ -1,6 +1,15 @@
 import type { StoredFile } from '../../lib/storage';
 export async function projectLines(file: Pick<StoredFile, 'blob' | 'name'>, template = false) {
   if (file.blob.size > 30_000_000) throw Error('Review files up to 30 MB.');
+  if (!template && /\.(odt|rtf)$/i.test(file.name)) {
+    const { importWriter } = await import('../writer/import');
+    const { plainText } = await import('../writer/model');
+    const { body } = await importWriter(
+      new File([file.blob], file.name),
+      new AbortController().signal,
+    );
+    return plainText(body).split(/\r?\n/);
+  }
   const raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.blob.arrayBuffer());
   if (/\.opendoc$/i.test(file.name)) {
     const { readWriter, plainText } = await import('../writer/model');

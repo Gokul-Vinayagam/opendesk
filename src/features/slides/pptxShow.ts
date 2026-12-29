@@ -9,6 +9,13 @@ import type { Transition } from './transitions';
 const effects: Partial<Record<Transition, string>> = {
   none: '',
   fade: 'fade',
+  diamond: 'diamond',
+  wheel: 'wheel spokes="4"',
+  dissolve: 'dissolve',
+  blinds: 'blinds dir="horz"',
+  checkerboard: 'checker dir="horz"',
+  appear: 'cut',
+  news: 'newsflash',
   push: 'push dir="l"',
   'push right': 'push dir="r"',
   'push up': 'push dir="u"',
@@ -69,6 +76,10 @@ function readEffect(el: Element): Transition {
   const tag = el.localName;
   const dir = attribute(el, 'dir');
   if (tag === 'fade') return 'fade';
+  if (tag === 'diamond' || tag === 'wheel' || tag === 'dissolve' || tag === 'blinds') return tag;
+  if (tag === 'checker') return 'checkerboard';
+  if (tag === 'cut') return 'appear';
+  if (tag === 'newsflash') return 'news';
   if (tag === 'circle') return 'iris';
   if (tag === 'zoom' && dir === 'out') return 'box open';
   if (tag === 'split' && dir === 'out')

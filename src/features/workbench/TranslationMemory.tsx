@@ -1,3 +1,4 @@
+import RowAudit from './RowAudit';
 import { useWords } from '../../lib/locale';
 import { getSetting, putSetting } from '../../lib/storage';
 import { useEffect, useState } from 'react';
@@ -45,6 +46,22 @@ export default function TranslationMemory({
         stay in this browser. Clear and save to remove them.
       </p>
       <fieldset disabled={busy || !ready}>
+        {raw.trim() && raw.split(/\r?\n/).length <= 1001 && (
+          <RowAudit
+            header={0}
+            key={String(reverse)}
+            rows={raw
+              .replace(/[\r\n]+$/, '')
+              .split(/\r?\n/)
+              .slice(0, 1001)
+              .map((line) => {
+                const pair = line
+                  .split(line.includes('\t') ? '\t' : '|', 3)
+                  .map((v) => v.trim().normalize('NFC'));
+                return reverse ? pair.reverse() : pair;
+              })}
+          />
+        )}
         <label htmlFor="translation-pairs">Translation pairs</label>
         <textarea
           id="translation-pairs"

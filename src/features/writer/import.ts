@@ -65,6 +65,9 @@ export async function importWriter(
       } catch {
         warnings.push('Page settings could not be read. Default paper settings applied.');
       }
+  } else if (/\.(odt|rtf)$/i.test(file.name)) {
+    const { documentInput } = await import('../converter/documents');
+    return documentInput(file, /\.odt$/i.test(file.name) ? 'odt' : 'rtf', signal);
   } else if (/\.(html?|txt|md)$/i.test(file.name)) {
     const text = await file.text();
     signal.throwIfAborted();
@@ -74,7 +77,7 @@ export async function importWriter(
     warnings = ['HTML is sanitized. Scripts, external images and unsupported styling are removed.'];
   } else
     throw new Error(
-      'Choose DOCX, HTML or TXT. Legacy .doc, ODT and RTF import are not supported in Writer yet.',
+      'Choose DOCX, ODT, RTF, HTML, Markdown or TXT. Convert legacy .doc files to DOCX first.',
     );
   return { setup, body: generateJSON(safeHtml(html), writerExtensions) as WriterNode, warnings };
 }

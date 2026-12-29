@@ -7,7 +7,7 @@ import { importFiles } from '../../lib/storage';
 import type { Source } from '../slides/preserve';
 const CopyEditor = lazy(() => import('../slides/PowerPointText'));
 const formats =
-  '.docx,.xlsx,.xls,.ods,.csv,.tsv,.ppt,.pptx,.odp,.pdf,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.opendoc,.opensheet,.openslides';
+  '.docx,.odt,.rtf,.xlsx,.xls,.ods,.csv,.tsv,.ppt,.pptx,.odp,.pdf,.txt,.md,.html,.htm,.png,.jpg,.jpeg,.webp,.opendoc,.opensheet,.openslides';
 
 export default function OpenEditor({ refresh }: { refresh: () => Promise<void> }) {
   const t = useWords();

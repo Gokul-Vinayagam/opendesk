@@ -22,6 +22,7 @@ self.onmessage = ({
   format: string;
   formulaText: boolean;
   valuesOnly: boolean;
+  linked?: boolean;
 }>) => {
   try {
     if (data.mode === 'drill')
@@ -46,6 +47,7 @@ self.onmessage = ({
           data.format,
           data.formulaText,
           data.valuesOnly,
+          data.linked,
         ),
       });
   } catch (e) {

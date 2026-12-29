@@ -91,4 +91,5 @@ export function importStyles(book: Book, source: XLSX.WorkBook, data: ArrayBuffe
       sheet.freezeCols = Math.min(3, Number(attr(pane, 'xSplit')) || 0);
     }
   });
+  return entries;
 }

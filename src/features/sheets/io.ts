@@ -1,3 +1,4 @@
+import { readPivots } from './readPivots';
 import { importNames } from './importNames';
 import { verifyLegacy, type Legacy, restoreArrays, writeArrays } from './excelArrays';
 import { arrayFormula } from './arrays';
@@ -78,9 +79,10 @@ export function importBook(data: ArrayBuffer, name: string): Book {
   }
   importNames(source, book);
   if (ext === 'xlsx') {
-    importStyles(book, source, data);
+    const parts = importStyles(book, source, data);
     for (const sheet of book.sheets) restoreDates(sheet);
     verifyLegacy(book, legacy);
+    readPivots(book, parts);
   }
   return book;
 }
@@ -167,6 +169,7 @@ export function exportBook(
   format: string,
   formulaText = false,
   valuesOnly = false,
+  linked = false,
 ): Output[] {
   if (format === 'opensheet')
     return [
@@ -212,7 +215,7 @@ export function exportBook(
     compression: true,
   }) as ArrayBuffer;
   if (format === 'xlsx') {
-    const data = styledXlsx(bytes, book);
+    const data = styledXlsx(bytes, book, linked && !valuesOnly ? results : undefined);
     compareBooks(source, XLSX.read(data, { type: 'array', cellNF: true, xlfn: true }));
     return [
       {

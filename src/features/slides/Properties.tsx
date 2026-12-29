@@ -26,7 +26,27 @@ export default function Properties({
           onChange={(e) => update({ text: e.target.value })}
         />
       </label>
-      {object.kind === 'image' && <CropPanel object={object} update={update} />}
+      {object.kind === 'image' && (
+        <>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!object.flipH}
+              onChange={(e) => update({ flipH: e.target.checked })}
+            />
+            Flip horizontally
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={!!object.flipV}
+              onChange={(e) => update({ flipV: e.target.checked })}
+            />
+            Flip vertically
+          </label>
+          <CropPanel object={object} update={update} />
+        </>
+      )}
       {(object.kind === 'table' || object.kind === 'chart') && (
         <DataProperties object={object} update={update} />
       )}

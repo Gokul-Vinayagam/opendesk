@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import RowAudit from '../workbench/RowAudit';
+import { useState, useMemo } from 'react';
 import { useWords } from '../../lib/locale';
 import { filterRows } from './sharedGrid';
 import { downloadRows } from '../../lib/csvCopy';
@@ -19,7 +20,10 @@ export default function FilteredCopy({
     [query, filter] = useState(''),
     [order, sort] = useState(0),
     [header, keep] = useState(true);
-  const subset = filterRows(rows, column, query, header, order, mode);
+  const subset = useMemo(
+    () => filterRows(rows, column, query, header, order, mode),
+    [rows, column, query, header, order, mode],
+  );
   const matches = subset.length - Number(header);
   return (
     <details>
@@ -84,6 +88,7 @@ export default function FilteredCopy({
       <p role="status">
         {matches} matching {matches === 1 ? 'row' : 'rows'}
       </p>
+      <RowAudit rows={subset} header={Number(header)} />
       {matches > 0 && (
         <details>
           <summary>Copy rows for batch templates</summary>

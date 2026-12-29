@@ -1,3 +1,4 @@
+import BackupCompare from './BackupCompare';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StoredFile } from '../../lib/storage';
@@ -31,6 +32,7 @@ export default function RecoverCopy({ files, close }: { files: StoredFile[]; clo
   return (
     <fieldset disabled={busy}>
       <legend>{t('Restore a separate copy')}</legend>
+      <BackupCompare files={files} />
       <p>
         Choose one version. Existing files, collections and settings stay unchanged. Linked files
         must already be present.

@@ -1,5 +1,11 @@
 # OpenDesk
 
+**Review before export** · In OCR tables, shared table filters, batch templates, translation memory and PDF form batches, choose **Check rows before export**. Select a key column, search for duplicate rows or conflicting values and download flagged records as CSV. Reports include the original values, so handle them as carefully as your source. The TSV extension step uses the first column and skips one header.
+
+**Recovery** · Open a backup and choose **Compare with this device**. OpenDesk compares the bytes of matching file IDs and checks the trash. Select missing files to restore under their original IDs without replacing local edits. Restore OCR projects individually to include their images.
+
+**Office exchange** · Writer opens ODT and RTF and exports ODT, Markdown and text-only RTF. Choose 1, 2 or 4 pages per sheet in print preview. Slides keeps horizontal and vertical picture flips in PPTX and exports seven additional standard transitions. For simple summaries, select **Export refreshable PivotTables** in Sheets. This includes a cache of source data in the XLSX, even when some rows are hidden. Leave the option off to export static summary cells without caches. [Formats and limits](docs/suite-advances.md) covers the supported cases.
+
 **Batch templates** · In Split view, open **Use a file as a template**, choose a saved Writer, Sheets or Slides project and supply a name. Under **Create a batch from rows**, paste a table or load a saved workbook range. The first row should match fields such as {{Name}}. Prepare up to 50 copies and download them in one unencrypted ZIP. Choose native projects or DOCX, XLSX and PPTX. The original stays unchanged.
 
 **Review and recovery** · Generate a Sheets answer template for PDF forms, compare numeric claims across files and check translation placeholders. You can also recover a separate version from local history and merge changed text from a linked file into a new copy. See [supported workflows and remaining limits](docs/suite-advances.md).
@@ -295,7 +301,7 @@ Open **Writer** in the workspace navigation. Create a blank document, choose one
 
 ### Compatibility and limits
 
-DOCX import uses mammoth in a disposable worker. Common structure, lists, tables and embedded raster images are imported; exact page layout, source headers/footers, tracked revision history, floating objects, content controls and field behavior are not retained. Import notes are shown before an editable copy is created. Originals stay unchanged. HTML is sanitized; scripts and external image resources are blocked. Legacy `.doc`, ODT and RTF imports are not supported yet.
+DOCX import uses mammoth in a disposable worker. Common structure, lists, tables and embedded raster images are imported; exact page layout, source headers/footers, tracked revision history, floating objects, content controls and field behavior are not retained. Import notes are shown before an editable copy is created. Originals stay unchanged. HTML is sanitized; scripts and external image resources are blocked. Legacy Word .doc needs conversion first. ODT imports basic structure. RTF imports text only.
 
 DOCX export produces actual text, table, image, section, header/footer, page-number and footnote objects. Text boxes export as bordered tables; shapes export as images. Notes appear as endnotes in HTML/PDF. Contents blocks are snapshots of headings: select the block and choose **Table of contents** to regenerate it. Per-section page settings, floating text wrapping, automatic page references and Word-compatible layout fidelity are not yet supported. Separate endnote editing, track changes, collaborative comments, version-history UI, equations, mail merge and the original 60+ template collection remain on the Writer roadmap; they are not claimed as complete.
 
@@ -364,7 +370,7 @@ Formatting includes font sizes, colors, bold/italic/underline, alignment, wrappi
 
 **Linked pivot summaries.** Select a range with headers and open **Data → Pivot summary**. Choose the group and value columns. Under **Pivot options**, split by a second column, use source filters, sort results, toggle grand totals or display a sum or row count as percentages of a row, column or grand total. Other calculations include minimum, maximum, average, median, distinct count, sample variance and sample standard deviation. Totals use the underlying records. Undefined ratios stay blank.
 
-Use **Refresh pivot** after source edits. **Edit pivot** changes the range or calculation in place. **Detach to edit** makes the result editable and removes the link, with Undo available. Native and OpenDesk JSON workbooks keep links. Excel and other spreadsheet exports contain the summary cells as values. A pivot supports up to 250 column groups within workbook limits.
+Use **Refresh pivot** after source edits. **Edit pivot** changes the range or calculation in place. **Detach to edit** makes the result editable and removes the link, with Undo available. Native and OpenDesk JSON workbooks keep links. XLSX can optionally retain simple linked PivotTables. Other spreadsheet exports contain summary values. A pivot supports up to 250 column groups within workbook limits.
 
 [Desktop pivot](docs/screenshots/sheets-pivot-chromium.png) · [Mobile pivot](docs/screenshots/sheets-pivot-mobile-chrome.png)
 

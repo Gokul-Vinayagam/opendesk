@@ -33,10 +33,10 @@ export function History() {
     <>
       {panel === 'Compare' ? (
         <label>
-          Compare with DOCX, TXT or HTML
+          Compare with DOCX, ODT, RTF, Markdown, TXT or HTML
           <input
             type="file"
-            accept=".docx,.txt,.html,.md"
+            accept=".docx,.odt,.rtf,.txt,.html,.md"
             onChange={(v) => {
               const file = v.target.files?.[0];
               if (file)

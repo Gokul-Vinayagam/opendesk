@@ -64,6 +64,8 @@ export function odpExport(input: Deck) {
       `<style:style style:name="G${id}" style:family="graphic"><style:graphic-properties ${fill} draw:stroke="none" fo:padding="0in" draw:auto-grow-height="false" draw:textarea-vertical-align="${o.vertical ?? 'top'}"/></style:style>`,
     );
     if (o.kind === 'image') {
+      if (o.flipH || o.flipV)
+        throw Error('Use PPTX or reset flipped pictures before exporting ODP.');
       if (o.crop) throw Error('Use PPTX or reset picture crops before exporting ODP.');
       let path = images.get(o.src);
       if (!path) {

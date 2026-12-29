@@ -1,8 +1,9 @@
 import { alignment, fontName } from './desk/excel';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { appendRules, differentialStyles } from './xlsxRules';
-import type { Book, Style } from './model';
-export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
+import { writePivots } from './pivotPackage';
+import type { Book, Style, Results } from './model';
+export function styledXlsx(data: ArrayBuffer, book: Book, pivots?: Results): Uint8Array {
   const files = unzipSync(new Uint8Array(data));
   let styles = strFromU8(files['xl/styles.xml']);
   const fonts = ['<font><sz val="11"/><name val="Calibri"/></font>'];
@@ -81,5 +82,6 @@ export function styledXlsx(data: ArrayBuffer, book: Book): Uint8Array {
         '<workbookProtection lockStructure="1"/><$1',
       ),
     );
+  if (pivots) writePivots(files, book, pivots);
   return zipSync(files);
 }

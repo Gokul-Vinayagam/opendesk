@@ -13,7 +13,7 @@ const picker = (
   window as Window & { showDirectoryPicker?: (options: { mode: 'readwrite' }) => Promise<Folder> }
 ).showDirectoryPicker;
 const supported =
-  /\.(docx|pptx|xlsx|opensheet|openslides|opendoc|pdf|txt|md|csv|tsv|ods|odp|xls|ppt|png|jpe?g|webp)$/i;
+  /\.(docx|rtf|odt|pptx|xlsx|opensheet|openslides|opendoc|pdf|txt|md|csv|tsv|ods|odp|xls|ppt|png|jpe?g|webp)$/i;
 export default function Sync() {
   const [list, files] = useState<FileInfo[]>([]),
     [selected, select] = useState(''),

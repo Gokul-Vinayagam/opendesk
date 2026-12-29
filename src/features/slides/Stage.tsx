@@ -73,7 +73,7 @@ export default function Stage({
             : [o.underline ? 'underline' : '', o.strike ? 'line-through' : ''].join(' ').trim() ||
               undefined,
           textShadow: o.shadow ? '0.04em 0.05em 0.06em #18203066' : undefined,
-          transform: `rotate(${o.rotation}deg)`,
+          transform: `rotate(${o.rotation}deg) scale(${o.flipH ? -1 : 1},${o.flipV ? -1 : 1})`,
         };
         if (typing === o.id && selected === o.id && update && !readonly && !locked.includes(o.id))
           return (

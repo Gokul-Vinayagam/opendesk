@@ -1,6 +1,6 @@
 import { downloadFile, putFile, type StoredFile } from '../../lib/storage';
 import { plainText, type WriterDocument } from './model';
-export type WriterFormat = 'docx' | 'html' | 'txt' | 'pdf';
+export type WriterFormat = 'docx' | 'html' | 'txt' | 'pdf' | 'md' | 'rtf' | 'odt';
 export async function exportDocx(
   doc: WriterDocument,
   signal: AbortSignal,

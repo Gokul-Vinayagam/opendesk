@@ -6,7 +6,7 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
   if (!array && !/\s+Tj$/.test(line)) return;
   const source = line.slice(array ? 1 : 0, array ? line.lastIndexOf(']') : -2).trim();
   const token =
-    /<(?:[a-f\d]{2})*>|\((?:[^()\\]|\\(?:[()\\]|[0-7]{1,3}))*\)|[+-]?(?:\d+(?:\.\d*)?|\.\d+)/iy;
+    /<[a-f\d \t\r\n\f]*>|\((?:[^()\\]|\\(?:[()\\]|[0-7]{1,3}))*\)|[+-]?(?:\d+(?:\.\d*)?|\.\d+)/iy;
   let i = 0,
     parts = 0;
   const bytes: number[] = [];
@@ -20,7 +20,10 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
     if (!value) return;
     i = token.lastIndex;
     if (value.startsWith('<')) {
-      for (let j = 1; j < value.length - 1; j += 2) bytes.push(parseInt(value.slice(j, j + 2), 16));
+      const digits = value.slice(1, -1).replace(/\s/g, '');
+      if (digits.length > 65534) return;
+      const padded = digits.length % 2 ? digits + '0' : digits;
+      for (let j = 0; j < padded.length; j += 2) bytes.push(parseInt(padded.slice(j, j + 2), 16));
     } else if (value.startsWith('(')) {
       const text = value
         .slice(1, -1)

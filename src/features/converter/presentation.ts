@@ -42,6 +42,12 @@ export async function drawSlide(slide: Slide, signal: AbortSignal): Promise<Blob
         const img = new Image();
         img.src = item.src ?? '';
         await img.decode();
+        ctx.save();
+        ctx.translate(
+          item.flipH ? 2 * item.x + item.width : 0,
+          item.flipV ? 2 * item.y + item.height : 0,
+        );
+        ctx.scale(item.flipH ? -1 : 1, item.flipV ? -1 : 1);
         if (item.crop) {
           const { l, t, r, b } = item.crop,
             w = img.naturalWidth / 100000,
@@ -58,6 +64,7 @@ export async function drawSlide(slide: Slide, signal: AbortSignal): Promise<Blob
             item.height,
           );
         } else ctx.drawImage(img, item.x, item.y, item.width, item.height);
+        ctx.restore();
         continue;
       }
       ctx.fillStyle = item.fill || 'transparent';
