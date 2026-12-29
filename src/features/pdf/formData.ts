@@ -31,13 +31,17 @@ export function answersFromRow(
   fields: FormField[],
   values: Record<string, import('../sheets/model').Value>,
   row: number,
+  header = 1,
 ) {
+  if (!Number.isInteger(header) || header < 1 || header >= row)
+    throw Error('Select a header row before the answers.');
   if (!Number.isInteger(row) || row < 2 || row > 50000)
     throw Error('Choose a data row from 2 to 50,000.');
   const lookup = new Map(fields.map((f) => [f.name, f])),
     answers: FormValue[] = [];
   for (const [ref, label] of Object.entries(values)) {
-    const col = ref.match(/^([A-Z]+)1$/)?.[1];
+    const match = ref.match(/^([A-Z]+)([1-9]\d*)$/);
+    const col = match && Number(match[2]) === header ? match[1] : undefined;
     if (!col || typeof label !== 'string') continue;
     const f = lookup.get(label);
     if (!f) continue;
@@ -61,6 +65,6 @@ export function answersFromRow(
     });
   }
   if (!answers.length)
-    throw Error('No matching values in this row. Check row 1 for exact field names.');
+    throw Error('No matching values in this row. Check the header row for exact field names.');
   return importValues(fields, JSON.stringify({ version: 1, fields: answers }));
 }

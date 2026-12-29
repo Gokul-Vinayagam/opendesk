@@ -142,7 +142,12 @@ export async function renderDocument(
           },
         });
       };
-      const current = index === 0 && doc.setup.first ? doc.setup.first : doc.setup;
+      const current =
+        index === 0 && doc.setup.first
+          ? doc.setup.first
+          : index % 2 && doc.setup.even
+            ? doc.setup.even
+            : doc.setup;
       extra(current.header, Math.max(14, top / 2));
       extra(
         runningFooter(

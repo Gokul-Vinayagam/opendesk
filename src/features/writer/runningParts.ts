@@ -31,6 +31,13 @@ export function readRunning(
     };
   }
   Object.assign(setup, read('default'));
+  const settings = parts['word/settings.xml'];
+  const alternating = settings && descendants(xmlDocument(settings), 'evenAndOddHeaders')[0];
+  if (alternating && !['0', 'off', 'false'].includes(attribute(alternating, 'val'))) {
+    const { header, footer, numbers, totalPages } = read('even');
+    setup.even = { header, footer, numbers };
+    if (totalPages) setup.totalPages = true;
+  }
   const first = children(section, 'titlePg')[0];
   if (first && !['0', 'false', 'off'].includes(attribute(first, 'val'))) {
     const { header, footer, numbers } = read('first');

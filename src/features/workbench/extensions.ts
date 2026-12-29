@@ -1,3 +1,4 @@
+import { topics } from './query';
 import { gloss } from './gloss';
 import { brief } from './brief';
 import { proof } from './language';
@@ -13,6 +14,9 @@ export const operations = [
   'proofread English',
   'extract tasks',
   'number sentences',
+  'extract questions',
+  'extract action statements',
+  'extract amount statements',
   'extract risks',
   'extract decisions',
   'extract topics',
@@ -86,6 +90,9 @@ export function applyExtension(source: string, ext: Extension, terms = '') {
         lines = brief(lines.join('\n')).split('\n');
         break;
       case 'number sentences':
+      case 'extract questions':
+      case 'extract action statements':
+      case 'extract amount statements':
       case 'extract risks':
       case 'extract decisions': {
         const sentences = lines
@@ -95,9 +102,17 @@ export function applyExtension(source: string, ext: Extension, terms = '') {
         if (step === 'number sentences') lines = sentences.map((s, i) => '[' + (i + 1) + '] ' + s);
         else {
           const rule =
-            step === 'extract risks'
-              ? /\b(risks?|blocked|unresolved|pending|overdue|delayed)\b|ஆபத்து|தாமதம்|जोखिम|लंबित/iu
-              : /\b(decided|decisions?|approved|rejected|agreed|confirmed)\b|முடிவு|ஒப்புதல்|निर्णय|स्वीकृत/iu;
+            topics[
+              step === 'extract risks'
+                ? 'risk'
+                : step === 'extract decisions'
+                  ? 'decision'
+                  : step === 'extract questions'
+                    ? 'question'
+                    : step === 'extract action statements'
+                      ? 'action'
+                      : 'amount'
+            ];
           lines = sentences.filter((s) => rule.test(s));
         }
         break;

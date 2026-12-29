@@ -81,7 +81,11 @@ export async function getFile(id: string): Promise<StoredFile | undefined> {
 
 import { ChangedProject } from './database';
 export { ChangedProject };
-export async function putFile(file: StoredFile, expected?: FileInfo): Promise<void> {
+export async function putFile(
+  file: StoredFile,
+  expected?: FileInfo,
+  requireHistory = false,
+): Promise<void> {
   const record = await encode(file);
   const save = async (history: boolean) => {
     const tx = (await database()).transaction(['files', 'settings', 'versions'], 'readwrite');
@@ -103,7 +107,7 @@ export async function putFile(file: StoredFile, expected?: FileInfo): Promise<vo
           throw new ChangedProject('The file changed in another window or was removed.');
         record.starred = file.starred = current.starred;
       }
-      if (history) await checkpoint(tx, file.id);
+      if (history) await checkpoint(tx, file.id, requireHistory);
       await tx.objectStore('files').put(record);
       await tx.objectStore('settings').put(JSON.stringify(info(file)), metaKey(file.id));
       await tx.done;
@@ -120,7 +124,7 @@ export async function putFile(file: StoredFile, expected?: FileInfo): Promise<vo
   try {
     await save(true);
   } catch (e) {
-    if (e instanceof Error && e.name === 'QuotaExceededError') await save(false);
+    if (!requireHistory && e instanceof Error && e.name === 'QuotaExceededError') await save(false);
     else throw e;
   }
   void requestPersistence().catch(() => {

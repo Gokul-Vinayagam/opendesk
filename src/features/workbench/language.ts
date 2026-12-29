@@ -1,6 +1,19 @@
 import { translateParts } from './segments';
 export function proof(text: string) {
   const rules: [RegExp, string][] = [
+    [/\b([Tt]hey|[Ww]e|[Yy]ou|I) doesn't\b/g, "$1 don't"],
+    [/\b([Hh]e|[Ss]he|[Ii]t) do not\b/g, '$1 does not'],
+    [/\b([Ii]) am agree\b/g, 'I agree'],
+    [/\b([Aa])n unique\b/g, '$1 unique'],
+    [/\b([Aa]) (hour|honest|honor|heir)\b/g, '$1n $2'],
+    [/\b([Tt])here is (many|several|multiple|two|three|four|five)\b/g, '$1here are $2'],
+    [/\b([Aa])ccomodate\b/g, '$1ccommodate'],
+    [/\b([Rr])ecieved\b/g, '$1eceived'],
+    [/\b([Pp])ublically\b/g, '$1ublicly'],
+    [/\b([Cc])ommitte\b/g, '$1ommittee'],
+    [/\b([Tt])ommorow\b/g, '$1omorrow'],
+    [/\b([Ss])ucessful\b/g, '$1uccessful'],
+
     [/\b([Tt]hey|[Ww]e|[Yy]ou) (?:was)\b/g, '$1 were'],
     [/\b([Tt]hey|[Ww]e|[Yy]ou|I) has\b/g, '$1 have'],
     [/\b([Hh]e|[Ss]he|[Ii]t) don't\b/g, "$1 doesn't"],

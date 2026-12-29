@@ -1,3 +1,4 @@
+import { moveSpacing } from './textOperator';
 import { fitText } from './fitText';
 import { replacementFont, type Faces } from './replacementFont';
 import { draws } from './draws';
@@ -142,7 +143,8 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
 
     for (const { index, line, font, before, after, offsets } of candidates) {
       const face = await replacementFont(doc, font, faces, before);
-      if (offsets.length && before.length !== after.length)
+      const shifted = moveSpacing(offsets, before, find, text);
+      if (!shifted)
         throw new ReplacementError(
           'Text with custom spacing on page ' +
             (change.page + 1) +
@@ -153,7 +155,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
       else {
         const chunks: string[] = [];
         let cursor = 0;
-        for (const { at, value } of offsets) {
+        for (const { at, value } of shifted) {
           if (cursor < at) chunks.push(face.encode(after.slice(cursor, at)).toString());
           chunks.push(value);
           cursor = at;

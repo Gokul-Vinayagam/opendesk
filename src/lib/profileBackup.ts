@@ -96,6 +96,7 @@ export async function restoreProfile(
   tx: IDBPTransaction<DeskDB, ('files' | 'settings')[], 'readwrite'>,
   raw: Profile,
   ids: Set<string>,
+  mergeNamed = false,
 ) {
   const data = validateProfile(raw, ids);
   const store = tx.objectStore('settings');
@@ -104,5 +105,32 @@ export async function restoreProfile(
     if (!value) continue;
     const current = await store.get(key);
     if (!current || (key !== 'office-glossary' && current === '[]')) await store.put(value, key);
+    else if (mergeNamed && key !== 'office-glossary') {
+      const combined = combineNamed(
+        current,
+        value,
+        key === 'writer-templates' ? 100 : key === 'editor-layouts-v1' ? 12 : 50,
+      );
+      if (combined !== current) await store.put(combined, key);
+    }
   }
+}
+
+export function combineNamed(current: string, incoming: string, limit: number) {
+  const rows = JSON.parse(current) as { name: string }[],
+    add = JSON.parse(incoming) as { name: string }[];
+  if (!Array.isArray(rows) || !Array.isArray(add)) invalid();
+  const key = (v: { name: string }) => v.name.trim().normalize('NFC').toLowerCase();
+  const seen = new Set(rows.map(key));
+  for (const row of add) {
+    if (rows.length >= limit) break;
+    const k = key(row);
+    if (seen.has(k)) continue;
+    rows.push(row);
+    seen.add(k);
+  }
+  const joined = JSON.stringify(rows);
+  if (joined.length > 1300000)
+    throw Error('Combined settings exceed the backup limit. Restore without merging.');
+  return joined;
 }

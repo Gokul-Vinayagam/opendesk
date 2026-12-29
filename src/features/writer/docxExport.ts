@@ -69,6 +69,7 @@ export async function docxExport(doc: WriterDocument, options: ReviewExport = {}
     new Document({
       title: doc.name,
       creator: 'OpenDesk',
+      evenAndOddHeaderAndFooters: !!doc.setup.even,
       sections,
       protection: options.protection,
       comments: review.comments.length ? { children: review.comments } : undefined,

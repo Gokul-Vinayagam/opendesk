@@ -32,12 +32,12 @@ export default function Layouts({
       .then((s) => list(read(s)))
       .catch(() => say('Cannot read layouts.'));
   }, []);
-  async function change(key: string, remove = false) {
+  async function change(key: string, remove = false, replace = false) {
     try {
       const next = await updateSetting(storage, (raw) => {
         const items = read(raw).filter((v) => v.name !== key);
         if (!remove) {
-          if (items.length !== read(raw).length)
+          if (!replace && items.length !== read(raw).length)
             throw Error('That name is in use. Choose another name.');
           if (items.length >= 12) throw Error('Remove an old layout before adding another.');
           items.unshift({ name: key, layout });
@@ -73,6 +73,17 @@ export default function Layouts({
           <button disabled={!!layout.ids.length} onClick={() => restore(v.layout)}>
             {v.name} · {v.layout.ids.length}
           </button>
+          {!!layout.ids.length && (
+            <button
+              aria-label={t('Update layout') + ' ' + v.name}
+              onClick={() => {
+                if (confirm('Replace the saved arrangement for ' + v.name + ' with the open tabs?'))
+                  void change(v.name, false, true);
+              }}
+            >
+              {t('Update layout')}
+            </button>
+          )}
           <button
             aria-label={t('Delete') + ' ' + v.name}
             onClick={() => {

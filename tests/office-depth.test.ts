@@ -27,6 +27,7 @@ it('identifies title and body headers and footers through DOCX relationships', a
     header: 'Main',
     footer: 'Public',
     totalPages: true,
+    even: { header: 'Internal', footer: 'Draft', numbers: true },
     first: { header: 'Report', footer: 'Title', numbers: false },
   };
   const blob = await docxExport({ id: 'x', version: 1, name: 'Demo', setup, body: blankBody() });
@@ -39,7 +40,7 @@ it('identifies title and body headers and footers through DOCX relationships', a
     strFromU8(zip['word/_rels/document.xml.rels']),
     Object.fromEntries(
       Object.entries(zip)
-        .filter(([key]) => /word\/(header|footer)\d/.test(key))
+        .filter(([key]) => /word\/(settings|(header|footer)\d)/.test(key))
         .map(([k, v]) => [k, strFromU8(v)]),
     ),
   );
@@ -49,6 +50,7 @@ it('identifies title and body headers and footers through DOCX relationships', a
     numbers: true,
     totalPages: true,
     first: setup.first,
+    even: setup.even,
   });
 });
 it('calculates array arithmetic, horizontal masks, column sorting and referenced sizes', () => {
@@ -115,9 +117,10 @@ it('retains subgroup aggregates without double counting the grand total', () => 
 it('round trips a styled selection in PPTX without changing its neighbors', async () => {
   const d = deck(),
     o = { ...item(), text: 'H2O' };
-  o.runs = paintText(o, 1, 2, { highlight: '#ffaa00', baseline: -25 });
+  o.runs = paintText(o, 1, 2, { highlight: '#ffaa00', baseline: -25, spacing: 1.25 });
   d.slides[0].items = [o];
   const copy = fromPptx(unzipSync(new Uint8Array(await pptxExport(d))), 'test.pptx');
+  expect(copy.slides[0].items[0].runs?.[1].spacing).toBe(1.25);
   expect(copy.slides[0].items[0].runs?.map((r) => [r.text, r.highlight, r.baseline])).toEqual([
     ['H', undefined, undefined],
     ['2', '#ffaa00', -25],

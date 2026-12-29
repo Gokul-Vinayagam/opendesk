@@ -26,7 +26,12 @@ export default function WriterPaper({
     [number, setPage] = useState(0);
   const supported = d.columns === 1 && d.direction === 'ltr';
   const paged = enabled && supported;
-  const current = doc.setup.first && (!paged || number === 0) ? doc.setup.first : doc.setup;
+  const current =
+    doc.setup.first && (!paged || number === 0)
+      ? doc.setup.first
+      : paged && number % 2 && doc.setup.even
+        ? doc.setup.even
+        : doc.setup;
   const footnotes = notes(editor);
   return (
     <div className="writer-paper-wrap">

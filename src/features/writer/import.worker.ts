@@ -16,7 +16,7 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
           throw new Error('A DOCX entry is too large to import safely.');
         return (
           file.name === 'word/_rels/document.xml.rels' ||
-          /word\/(document|styles|numbering|header\d+|footer\d+|comments|footnotes|endnotes)\.xml$/.test(
+          /word\/(settings|document|styles|numbering|header\d+|footer\d+|comments|footnotes|endnotes)\.xml$/.test(
             file.name,
           )
         );
@@ -41,7 +41,8 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
     const parts: Record<string, string> = {};
     let total = 0;
     for (const [path, bytes] of Object.entries(entries)) {
-      if (!/^word\/(header|footer)\d+\.xml$/.test(path) || bytes.length > 100000) continue;
+      if (!/^word\/((header|footer)\d+|settings)\.xml$/.test(path) || bytes.length > 100000)
+        continue;
       total += bytes.length;
       if (total > 1000000) break;
       parts[path] = strFromU8(bytes);

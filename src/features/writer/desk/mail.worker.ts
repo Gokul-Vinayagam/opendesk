@@ -49,6 +49,8 @@ self.onmessage = async ({
           doc.setup.footer,
           doc.setup.first?.header,
           doc.setup.first?.footer,
+          doc.setup.even?.header,
+          doc.setup.even?.footer,
         ].join('\n'),
       )
     )
@@ -66,6 +68,13 @@ self.onmessage = async ({
               ...doc.setup.first,
               header: mergeLine(doc.setup.first.header, values),
               footer: mergeLine(doc.setup.first.footer, values),
+            }
+          : undefined,
+        even: doc.setup.even
+          ? {
+              ...doc.setup.even,
+              header: mergeLine(doc.setup.even.header, values),
+              footer: mergeLine(doc.setup.even.footer, values),
             }
           : undefined,
         header: mergeLine(doc.setup.header, values),

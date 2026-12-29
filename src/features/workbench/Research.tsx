@@ -58,7 +58,9 @@ export default function Research({ list }: { list: FileInfo[] }) {
       <p>
         Choose up to 10 files. Search passages, dates and figures by keyword or leave blank for a
         separate brief from each source. Put a required phrase in quotes and add a minus sign before
-        text to exclude it, such as “annual plan” -draft.
+        text to exclude it, such as “annual plan” -draft. Filter by type:risk, type:decision,
+        type:action, type:question or type:amount. Multiple types match any of them. These filters
+        use local phrase patterns.
       </p>
       <fieldset disabled={busy}>
         <legend>Local sources</legend>

@@ -119,6 +119,21 @@ export default function Split() {
             {dual ? t('Single pane') : t('Split panes')}
           </button>
         )}
+        {dual && open.length > 1 && (
+          <button
+            onClick={() => {
+              const partner =
+                pin && pin !== active
+                  ? pin
+                  : open[(open.findIndex((f) => f.id === active) + 1) % open.length].id;
+              hold(active);
+              focus(partner);
+              resize(100 - ratio);
+            }}
+          >
+            {t('Swap panes')}
+          </button>
+        )}
         {open.length > 0 && (
           <button
             onClick={() => {

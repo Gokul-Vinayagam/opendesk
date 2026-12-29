@@ -62,7 +62,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     add(group.by, column, v);
     if (spec.detail !== undefined) {
       group.children ??= new Map();
-      const key = read(spec.detail);
+      const key = groupKey(read(spec.detail), spec.detailGroup);
       let child = group.children.get(key);
       if (!child) {
         child = { all: [], by: new Map() };

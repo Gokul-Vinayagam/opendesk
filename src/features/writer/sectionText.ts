@@ -26,7 +26,15 @@ export function runningParts(setup: PageSetup, initial: boolean) {
       ],
     });
   return {
-    headers: { default: header(setup.header), first: first ? header(first.header) : undefined },
-    footers: { default: footer(setup), first: first ? footer(first) : undefined },
+    headers: {
+      even: setup.even ? header(setup.even.header) : undefined,
+      default: header(setup.header),
+      first: first ? header(first.header) : undefined,
+    },
+    footers: {
+      even: setup.even ? footer(setup.even) : undefined,
+      default: footer(setup),
+      first: first ? footer(first) : undefined,
+    },
   };
 }
