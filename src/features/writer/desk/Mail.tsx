@@ -23,9 +23,9 @@ export default function Mail() {
   return (
     <>
       <p>
-        Insert fields like <code>{'{{Name}}'}</code> into your letter. Reopen Mail merge and choose
-        the data to generate separate DOCX letters. Uses formatted spreadsheet values. No email is
-        sent.
+        Insert fields like <code>{'{{Name}}'}</code> into the body, header or footer. Fields can
+        span adjacent text styles. Reopen Mail merge and choose the data to generate separate DOCX
+        letters. Uses formatted spreadsheet values. No email is sent.
       </p>
       <label>
         Recipient list

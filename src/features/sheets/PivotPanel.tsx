@@ -1,3 +1,4 @@
+import PivotFilters from './PivotFilters';
 import { useState } from 'react';
 import { utils } from 'xlsx';
 import { metrics, type PivotSpec } from './pivot';
@@ -20,6 +21,7 @@ export default function PivotPanel({
   act: (fn: () => void) => void;
   create: (spec: PivotSpec) => void;
 }) {
+  const [where, filter] = useState<NonNullable<PivotSpec['where']>>(initial?.where ?? []);
   const [top, limit] = useState(initial?.top?.toString() ?? ''),
     [groupBy, groupKey] = useState<NonNullable<PivotSpec['groupBy']>>(initial?.groupBy ?? 'value');
   const [range, setRange] = useState(selection);
@@ -173,6 +175,7 @@ export default function PivotPanel({
           Use source filters
         </label>
       </details>
+      <PivotFilters value={where} set={filter} />
       <button
         onClick={() =>
           act(() =>
@@ -183,6 +186,7 @@ export default function PivotPanel({
               value: column(value),
               column: split.trim() ? column(split) : undefined,
               metric,
+              where,
               top: top ? Number(top) : undefined,
               groupBy,
               columnGroup: split.trim() ? period : undefined,

@@ -1,3 +1,4 @@
+import Uncertain from './Uncertain';
 import Handwriting from './Handwriting';
 import TableReview from './TableReview';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ export default function OcrEditor({
         Correct each page below. Existing line boxes are retained; added lines use approximate
         positions. Corrections change the searchable layer, not the scanned image.
       </p>
+      <Uncertain project={project} disabled={disabled} update={update} />
       {pages.map((item) => (
         <div key={item.id}>
           <h3>

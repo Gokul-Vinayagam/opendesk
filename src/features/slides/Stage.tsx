@@ -67,9 +67,10 @@ export default function Stage({
           textAlign: o.align,
           lineHeight: o.leading,
           letterSpacing: o.tracking ? o.tracking / 12.8 + 'cqw' : undefined,
-          textDecoration:
-            [o.underline ? 'underline' : '', o.strike ? 'line-through' : ''].join(' ').trim() ||
-            undefined,
+          textDecoration: currentRuns(o)
+            ? undefined
+            : [o.underline ? 'underline' : '', o.strike ? 'line-through' : ''].join(' ').trim() ||
+              undefined,
           textShadow: o.shadow ? '0.04em 0.05em 0.06em #18203066' : undefined,
           transform: `rotate(${o.rotation}deg)`,
         };
@@ -195,6 +196,14 @@ export default function Stage({
                     key={i}
                     style={{
                       color: run.color,
+                      fontFamily: run.face ? '"' + run.face + '", Arial, sans-serif' : undefined,
+                      textDecoration:
+                        [
+                          (run.underline ?? o.underline) ? 'underline' : '',
+                          (run.strike ?? o.strike) ? 'line-through' : '',
+                        ]
+                          .join(' ')
+                          .trim() || undefined,
                       fontWeight: run.bold === undefined ? undefined : run.bold ? 700 : 400,
                       fontStyle:
                         run.italic === undefined ? undefined : run.italic ? 'italic' : 'normal',

@@ -3,7 +3,7 @@ import { pack } from '../../converter/archive';
 import { utils } from 'xlsx';
 import { docxExport } from '../docxExport';
 import { plainText, type WriterDocument } from '../model';
-import { fillFields } from './merge';
+import { fillFields, mergeLine } from './merge';
 self.onmessage = async ({
   data,
 }: {
@@ -41,17 +41,22 @@ self.onmessage = async ({
       self.postMessage({ result: { sheets: book.SheetNames, keys, count: rows.length } });
       return;
     }
-    if (!/\{\{[^{}]+\}\}/.test(plainText(doc.body)))
+    if (
+      !/\{\{[^{}]+\}\}/.test([plainText(doc.body), doc.setup.header, doc.setup.footer].join('\n'))
+    )
       throw Error('Add a field such as {{Name}} to your document first.');
     const files = [];
     let total = 0;
     for (const [i, row] of rows.entries()) {
       self.postMessage({ progress: 'Preparing letter ' + (i + 1) + ' of ' + rows.length });
-      const body = fillFields(
-        doc.body,
-        new Map(keys.map((k, j) => [k.trim(), String(row[j] ?? '')])),
-      );
-      const blob = await docxExport({ ...doc, body });
+      const values = new Map(keys.map((k, j) => [k.trim(), String(row[j] ?? '')]));
+      const body = fillFields(doc.body, values);
+      const setup = {
+        ...doc.setup,
+        header: mergeLine(doc.setup.header, values),
+        footer: mergeLine(doc.setup.footer, values),
+      };
+      const blob = await docxExport({ ...doc, body, setup });
       total += blob.size;
       if (total > 64000000) throw Error('Split this merge into smaller batches. Limit 64 MB.');
       files.push({

@@ -110,6 +110,12 @@ export async function pptxExport(input: Deck) {
           currentRuns(o)?.map((run) => ({
             text: run.text,
             options: {
+              fontFace: run.face ?? o.face ?? 'Arial',
+              underline:
+                (run.underline ?? o.underline)
+                  ? { style: 'sng' as const }
+                  : { style: 'none' as const },
+              strike: (run.strike ?? o.strike) ? ('sngStrike' as const) : (false as const),
               color: (run.color ?? o.color).slice(1),
               bold: run.bold ?? o.bold,
               italic: run.italic ?? o.italic,

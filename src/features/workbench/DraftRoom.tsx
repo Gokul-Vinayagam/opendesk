@@ -1,3 +1,4 @@
+import SharedTable from './SharedTable';
 import DraftSource from './DraftSource';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -167,6 +168,16 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
           append={(value) => {
             const before = state.current;
             receive([revise(before, [before.text, value].filter(Boolean).join('\n\n'), author)]);
+          }}
+        />
+      )}
+      {ready && (
+        <SharedTable
+          text={data.text}
+          send={(text) => {
+            if (state.current.text !== data.text)
+              throw Error('The draft changed. Review the latest values and try again.');
+            receive([revise(state.current, text, author)]);
           }}
         />
       )}

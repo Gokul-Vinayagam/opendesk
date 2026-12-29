@@ -1,8 +1,13 @@
+import { evidence } from './evidence';
 import { brief } from './brief';
 import { analyze } from './analysis';
 self.onmessage = ({ data }: { data: { text: string; query: string; mode: number } }) => {
   try {
     const { text, query, mode } = data;
+    if (mode === 5) {
+      self.postMessage({ result: evidence(text, query) });
+      return;
+    }
     if (mode === 4) {
       self.postMessage({ result: brief(text) });
       return;

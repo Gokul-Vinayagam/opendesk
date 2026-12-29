@@ -1,3 +1,4 @@
+import { includeMask } from './mask';
 import { sortBy, textSplit, unique, wrap } from './advancedArrays';
 import { address, rangeOf, type Sheet, type Value } from './model';
 import { arrayFormula, block, splitArgs, reshape, type ArrayContext } from './arrayInput';
@@ -51,27 +52,10 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
   if (!['FILTER', 'SORT', 'UNIQUE', 'TRANSPOSE'].includes(name))
     return reshape(name, rows, args, charge);
   if (name === 'FILTER') {
-    const rule = option?.match(/^(.+?)\s*(>=|<=|<>|=|>|<)\s*(-?\d+(?:\.\d+)?|"[^"]*")$/i);
-    if (!rule || args.length > 3 || (order !== undefined && !/^"[^"]*"$/.test(order)))
+    if (!option || args.length > 3 || (order !== undefined && !/^"[^"]*"$/.test(order)))
       throw Error('#VALUE!');
-    const values = range(rule[1]);
-    if (values.length !== rows.length || values[0].length !== 1) throw Error('#VALUE!');
-    const test = rule[3].startsWith('"') ? rule[3].slice(1, -1).toLowerCase() : Number(rule[3]);
-    const out = rows.filter((_, i) => {
-      const v =
-        typeof test === 'string' ? String(values[i][0]).toLowerCase() : Number(values[i][0]);
-      return rule[2] === '='
-        ? v === test
-        : rule[2] === '<>'
-          ? v !== test
-          : rule[2] === '>'
-            ? v > test
-            : rule[2] === '<'
-              ? v < test
-              : rule[2] === '>='
-                ? v >= test
-                : v <= test;
-    });
+    const mask = includeMask(option, range, rows.length);
+    const out = rows.filter((_, i) => mask[i]);
     return out.length ? out : [[order?.slice(1, -1) ?? '#CALC!']];
   }
   if (name === 'SORT') {

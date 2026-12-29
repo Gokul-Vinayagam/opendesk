@@ -1,3 +1,6 @@
+import { collections, restoreGroups, groupKey } from './collectionBackup';
+import { getSetting } from './storage';
+type Archive = StoredFile[] & { groups?: ReturnType<typeof collections> };
 import { getAsset, restoreAsset } from '../features/ocr/assets';
 import { projectType, type OcrProject } from '../features/ocr/types';
 const assetPrefix = 'ocr-asset.';
@@ -55,6 +58,15 @@ export async function exportLibrary() {
   const index = [];
   for (const file of files)
     index.push({ ...info(file), size: file.blob.size, digest: await digest(file.blob) });
+  const groups = collections(
+    await getSetting(groupKey),
+    new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
+  );
+  if (groups.length)
+    Object.assign(index[0], {
+      groups,
+      groupDigest: await digest(new Blob([JSON.stringify(groups)])),
+    });
   const manifest = new TextEncoder().encode(JSON.stringify(index));
   if (manifest.length > 2000000) throw Error('File index too large.');
   const header = new Uint8Array(8);
@@ -71,11 +83,13 @@ export async function unpackLibrary(archive: Blob) {
   if (header.getUint32(0) !== 0x4f444231 || size > 2000000) throw invalid();
   const index = JSON.parse(await archive.slice(8, 8 + size).text()) as (FileInfo & {
     digest: string;
+    groups?: unknown;
+    groupDigest?: string;
   })[];
   if (!Array.isArray(index) || index.length > 1000 || !index.length) throw invalid();
   let cursor = size + 8;
   const ids = new Set<string>(),
-    files: StoredFile[] = [];
+    files: Archive = [];
   for (const entry of index) {
     if (
       !entry ||
@@ -101,9 +115,17 @@ export async function unpackLibrary(archive: Blob) {
     files.push({ ...info(entry), blob });
   }
   if (cursor !== archive.size) throw invalid();
+  if (index[0].groups !== undefined) {
+    const raw = JSON.stringify(index[0].groups);
+    if ((await digest(new Blob([raw]))) !== index[0].groupDigest) throw invalid();
+    files.groups = collections(
+      raw,
+      new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
+    );
+  }
   return files;
 }
-export async function restoreLibrary(files: StoredFile[]) {
+export async function restoreLibrary(files: Archive) {
   const records = await Promise.all(files.filter((f) => !f.id.startsWith(assetPrefix)).map(encode));
   let assets = 0;
   for (const file of files.filter((f) => f.id.startsWith(assetPrefix))) {
@@ -113,6 +135,7 @@ export async function restoreLibrary(files: StoredFile[]) {
   let added = assets;
   try {
     const current = new Set(await tx.objectStore('files').getAllKeys());
+    const active = new Set(current);
     const deleted = await tx
       .objectStore('settings')
       .getAll(IDBKeyRange.bound('recovery-v1:', 'recovery-v1:\uffff'));
@@ -124,7 +147,15 @@ export async function restoreLibrary(files: StoredFile[]) {
       if (current.has(record.id)) continue;
       await tx.objectStore('files').add(record);
       await tx.objectStore('settings').put(JSON.stringify(info(record)), metaKey(record.id));
+      active.add(record.id);
       added++;
+    }
+    if (files.groups?.length) {
+      const settings = tx.objectStore('settings');
+      await settings.put(
+        restoreGroups(await settings.get(groupKey), files.groups, active),
+        groupKey,
+      );
     }
     await tx.done;
     return added;

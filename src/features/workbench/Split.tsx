@@ -1,3 +1,5 @@
+import Layouts, { type Layout } from './Layouts';
+import TemplateCopy from './TemplateCopy';
 import { useWords } from '../../lib/locale';
 import { useState, useEffect } from 'react';
 import { useBlocker, useBeforeUnload } from 'react-router-dom';
@@ -13,13 +15,7 @@ export default function Split() {
     [active, focus] = useState(''),
     [dual, split] = useState(true),
     [error, say] = useState('');
-  const [layout, remember] = useState<{
-    ids: string[];
-    active: string;
-    dual: boolean;
-    pin?: string;
-    ratio?: number;
-  }>();
+  const [layout, remember] = useState<Layout>();
   useEffect(() => {
     void getSetting('saved-split')
       .then((raw) => {
@@ -47,6 +43,17 @@ export default function Split() {
       .then(set)
       .catch(() => say('Unable to read workspace.'));
   }, []);
+  function restore(layout: Layout) {
+    const restored = [...new Set(layout.ids)]
+      .map((id) => list.find((f) => f.id === id))
+      .filter((f): f is FileInfo => !!f);
+    tabs(restored);
+    focus(restored.some((f) => f.id === layout.active) ? layout.active : (restored[0]?.id ?? ''));
+    split(layout.dual);
+    hold(restored.some((f) => f.id === layout.pin) ? layout.pin! : '');
+    resize(Math.max(25, Math.min(75, Number(layout.ratio) || 50)));
+    say(restored.length === layout.ids.length ? '' : 'Some files are no longer available.');
+  }
   if (window.self !== window.top) return <p>Open Split view in the main window.</p>;
   return (
     <>
@@ -54,6 +61,11 @@ export default function Split() {
         Keep up to four editors open. Split pairs the selected tab with the next one. Save before
         closing or switching files inside a pane.
       </p>
+      <Layouts
+        restore={restore}
+        layout={{ ids: open.map((f) => f.id), active, dual, pin, ratio }}
+      />
+      <TemplateCopy list={list} add={(f) => set((files) => [f, ...files])} />
       <div className="actions">
         {open.length > 0 ? (
           <button
@@ -74,31 +86,15 @@ export default function Split() {
             <button
               disabled={!list.length}
               onClick={() => {
-                const restored = [...new Set(layout.ids)]
-                  .map((id) => list.find((f) => f.id === id))
-                  .filter((f): f is FileInfo => !!f);
-                tabs(restored);
-                focus(
-                  restored.some((f) => f.id === layout.active)
-                    ? layout.active
-                    : (restored[0]?.id ?? ''),
-                );
-                split(layout.dual);
-                hold(restored.some((f) => f.id === layout.pin) ? layout.pin! : '');
-                resize(Math.max(25, Math.min(75, Number(layout.ratio) || 50)));
-                say(
-                  restored.length === layout.ids.length
-                    ? ''
-                    : 'Some files are no longer available.',
-                );
+                restore(layout);
               }}
             >
-              Reopen saved tabs
+              {t('Reopen saved tabs')}
             </button>
           )
         )}
         <select
-          aria-label="Open a file in a tab"
+          aria-label={t('Open a file in a tab')}
           disabled={open.length >= 4}
           value=""
           onChange={(e) => {

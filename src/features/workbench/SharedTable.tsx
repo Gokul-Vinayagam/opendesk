@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useWords } from '../../lib/locale';
+import { fileRoute } from '../../lib/fileRoute';
+import { rowsOf, saveGrid } from './sharedGrid';
+export default function SharedTable({
+  text,
+  send,
+}: {
+  text: string;
+  send: (next: string) => void;
+}) {
+  const t = useWords(),
+    [open, show] = useState(false),
+    [busy, lock] = useState(false),
+    [msg, say] = useState(''),
+    [saved, link] = useState('');
+  const rows = open ? rowsOf(text) : [],
+    cols = rows.reduce((n, r) => Math.max(n, r.length), 1);
+  const invalid =
+    rows.length > 100 || cols > 16 || rows.some((r) => r.some((v) => v.length > 2000));
+  function change(next: string[][]) {
+    try {
+      send(next.map((r) => r.join('\t')).join('\n'));
+      link('');
+      say('');
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Edit failed.');
+    }
+  }
+  async function save(slides: boolean) {
+    lock(true);
+    say('');
+    link('');
+    try {
+      link(fileRoute(await saveGrid(rows, slides)));
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Check local storage.');
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details onToggle={(e) => show(e.currentTarget.open)}>
+      <summary>{t('Shared table')}</summary>
+      <p>
+        Collaborate on this draft as a grid. Tabs separate columns and line breaks separate rows.
+        Save a workbook or create one slide per row with the first cell as its title. Check text fit
+        after export.
+      </p>
+      {invalid ? (
+        <p>Limit the draft to 100 rows, 16 columns and 2,000 characters per cell.</p>
+      ) : (
+        open && (
+          <>
+            <div className="draft-grid">
+              <table aria-label="Shared draft cells">
+                <thead>
+                  <tr>
+                    <th scope="col">Row</th>
+                    {Array.from({ length: cols }, (_, i) => (
+                      <th scope="col" key={i}>
+                        {String.fromCharCode(i + 65)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr key={i}>
+                      <th scope="row">{i + 1}</th>
+                      {Array.from({ length: cols }, (_, j) => (
+                        <td key={j}>
+                          <input
+                            maxLength={2000}
+                            aria-label={'Draft cell ' + String.fromCharCode(65 + j) + (i + 1)}
+                            value={row[j] ?? ''}
+                            onChange={(e) => {
+                              const next = row.slice();
+                              while (next.length <= j) next.push('');
+                              next[j] = e.target.value.replaceAll('\t', ' ');
+                              change(rows.map((r, k) => (k === i ? next : r)));
+                            }}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="actions">
+              <button
+                disabled={rows.length >= 100}
+                onClick={() => change([...rows, Array(cols).fill('')])}
+              >
+                Add draft row
+              </button>
+              <button
+                disabled={cols >= 16}
+                onClick={() =>
+                  change(rows.map((r) => r.concat(Array(cols - r.length + 1).fill(''))))
+                }
+              >
+                Add draft column
+              </button>
+              <button disabled={busy} onClick={() => void save(false)}>
+                {t('Save as workbook')}
+              </button>
+              <button disabled={busy} onClick={() => void save(true)}>
+                {t('Save as presentation')}
+              </button>
+            </div>
+          </>
+        )
+      )}
+      {saved && (
+        <Link target="_blank" rel="noopener" to={saved}>
+          Open saved copy
+        </Link>
+      )}
+      {msg && <p role="alert">{msg}</p>}
+    </details>
+  );
+}

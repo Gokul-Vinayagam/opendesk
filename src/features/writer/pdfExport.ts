@@ -1,3 +1,4 @@
+import { runningFooter } from './pageNumber';
 import html2canvas from 'html2canvas';
 import { dimensions, type WriterDocument } from './model';
 import { paperDesign, surface } from './desk/layout';
@@ -143,7 +144,14 @@ export async function renderDocument(
       };
       extra(doc.setup.header, Math.max(14, top / 2));
       extra(
-        doc.setup.footer + (doc.setup.numbers ? `  ${index + d.start}` : ''),
+        runningFooter(
+          doc.setup.footer,
+          doc.setup.numbers,
+          index,
+          d.start,
+          slices.length,
+          !!doc.setup.totalPages,
+        ),
         height - Math.max(10, bottom / 2),
       );
       const blob = await png(canvas);

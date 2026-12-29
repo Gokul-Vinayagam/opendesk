@@ -27,7 +27,7 @@ export default function Research({ list }: { list: FileInfo[] }) {
         try {
           const text = await extract(file.id, c.signal);
           result =
-            (await rankText(text, question, question.trim() ? 1 : 4, c.signal)) ||
+            (await rankText(text, question, question.trim() ? 5 : 4, c.signal)) ||
             'No matching passages.';
         } catch (e) {
           result = e instanceof Error ? e.message : 'Could not read file.';
@@ -49,8 +49,8 @@ export default function Research({ list }: { list: FileInfo[] }) {
     <details>
       <summary>Research across files</summary>
       <p>
-        Choose up to 10 files. Search by keywords or leave blank for a separate brief from each
-        source.
+        Choose up to 10 files. Search passages, dates and figures by keyword or leave blank for a
+        separate brief from each source.
       </p>
       <fieldset disabled={busy}>
         <legend>Local sources</legend>

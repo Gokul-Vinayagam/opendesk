@@ -3,6 +3,9 @@ export interface Run {
   text: string;
   bold?: boolean;
   italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  face?: string;
   color?: string;
   size?: number;
 }
@@ -45,6 +48,10 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
           ['italic', 'i'],
         ] as const)
           if (style.hasAttribute(key)) run[prop] = ['true', '1'].includes(style.getAttribute(key)!);
+        if (style.hasAttribute('u')) run.underline = style.getAttribute('u') !== 'none';
+        if (style.hasAttribute('strike')) run.strike = style.getAttribute('strike') !== 'noStrike';
+        const face = children(style, 'latin')[0]?.getAttribute('typeface');
+        if (face && /^[-\p{L}\p{N} ._]{1,80}$/u.test(face)) run.face = face;
         const fill = color(style);
         if (fill) run.color = fill;
         const sz = Number(style.getAttribute('sz')) / 75;
@@ -54,7 +61,9 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
     }
   }
   const styles = new Set(
-    runs.filter((r) => r.text.trim()).map((r) => [r.bold, r.italic, r.color, r.size].join('|')),
+    runs
+      .filter((r) => r.text.trim())
+      .map((r) => [r.bold, r.italic, r.color, r.size, r.face, r.underline, r.strike].join('|')),
   );
   return styles.size > 1 && runs.length <= 2048 ? runs : undefined;
 }
@@ -68,7 +77,11 @@ export function validateRuns(runs?: Run[]) {
         !r ||
         typeof r.text !== 'string' ||
         r.text.length > 32767 ||
-        [r.bold, r.italic].some((v) => v !== undefined && typeof v !== 'boolean') ||
+        (r.face !== undefined &&
+          (typeof r.face !== 'string' || !/^[-\p{L}\p{N} ._]{1,80}$/u.test(r.face))) ||
+        [r.bold, r.italic, r.underline, r.strike].some(
+          (v) => v !== undefined && typeof v !== 'boolean',
+        ) ||
         (r.color !== undefined &&
           (typeof r.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(r.color))) ||
         (r.size !== undefined && (!Number.isFinite(r.size) || r.size < 8 || r.size > 144)),

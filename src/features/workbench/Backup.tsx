@@ -19,7 +19,9 @@ export default function Backup() {
           !confirm(
             'Restore missing files from this backup of ' +
               files.length +
-              ' entries? Existing and recycled file IDs will be skipped.',
+              ' entries and ' +
+              (files.groups?.length ?? 0) +
+              ' collections? Existing and recycled file IDs will be skipped.',
           )
         ) {
           say('Cancelled.');
@@ -56,11 +58,11 @@ export default function Backup() {
     <details>
       <summary>{t('Portable library backup')}</summary>
       <p>
-        Export all active files, including linked project files, names and stars. Up to 1,000 files
-        including OCR assets and 128 MiB. Settings, draft rooms, collections, version history and
-        deleted files stay here. Leave the passphrase empty for an unencrypted backup. Enter it
-        before choosing a protected backup to restore. Lost passphrases cannot be recovered. Restore
-        only backups you trust.
+        Export all active files, including linked project files, collections, names and stars.
+        Matching collection names or IDs are skipped. Up to 1,000 files including OCR assets and 128
+        MiB. Settings, draft rooms, version history and deleted files stay here. Leave the
+        passphrase empty for an unencrypted backup. Enter it before choosing a protected backup to
+        restore. Lost passphrases cannot be recovered. Restore only backups you trust.
       </p>
       <label>
         Backup passphrase (optional)

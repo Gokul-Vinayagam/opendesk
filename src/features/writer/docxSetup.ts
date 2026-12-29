@@ -68,6 +68,33 @@ export function footerInfo(xml?: string) {
   const doc = xmlDocument(xml);
   const fields = descendants(doc, 'fldSimple'),
     instructions = descendants(doc, 'instrText');
+  if (
+    !fields.length &&
+    instructions.length === 2 &&
+    instructions[0].textContent?.trim() === 'PAGE' &&
+    instructions[1].textContent?.trim() === 'NUMPAGES'
+  ) {
+    const p = instructions[0].parentElement?.parentElement;
+    if (p && p.localName === 'p' && instructions[1].parentElement?.parentElement === p) {
+      const markers = descendants(p, 'fldChar');
+      if (
+        markers.map((n) => attribute(n, 'fldCharType')).join(',') ===
+        'begin,separate,end,begin,separate,end'
+      ) {
+        const start = markers[0].parentElement!;
+        const nodes = Array.from(p.children);
+        const first = nodes.indexOf(start);
+        if (first >= 0 && nodes.at(-1) === markers.at(-1)!.parentElement) {
+          nodes.slice(first).forEach((n) => n.remove());
+          return {
+            text: runningText(new XMLSerializer().serializeToString(doc)),
+            numbers: true,
+            totalPages: true,
+          };
+        }
+      }
+    }
+  }
   const isPage = (s: string) => /^\s*PAGE(?:\s+\\\*\s+(?:MERGEFORMAT|Arabic))?\s*$/i.test(s);
   if (fields.length === 1 && !instructions.length && isPage(attribute(fields[0], 'instr') ?? '')) {
     fields[0].remove();

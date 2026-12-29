@@ -20,6 +20,7 @@ export interface PageSetup {
   header: string;
   footer: string;
   numbers: boolean;
+  totalPages?: boolean;
 }
 export interface WriterDocument {
   attachments?: { id: string; name: string }[];
@@ -106,6 +107,7 @@ export function readWriter(text: string): WriterDocument {
     typeof value.name !== 'string' ||
     value.body?.type !== 'doc' ||
     !value.setup ||
+    (value.setup.totalPages !== undefined && typeof value.setup.totalPages !== 'boolean') ||
     !['A4', 'Letter', 'A5', 'A3', 'Legal', 'B5', 'Envelope DL'].includes(value.setup.size)
   )
     throw new Error('This Writer document is damaged or uses an unsupported version.');
