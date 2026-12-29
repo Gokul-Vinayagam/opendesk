@@ -13,7 +13,9 @@ function transform(input: string, apply: (s: string) => string) {
   return out + apply(input.slice(start));
 }
 const names = new Set(
-  arrayNames.filter((n) => !['TRANSPOSE', 'MMULT', 'MINVERSE', 'FREQUENCY'].includes(n)),
+  arrayNames.filter(
+    (n) => !['TREND', 'GROWTH', 'TRANSPOSE', 'MMULT', 'MINVERSE', 'FREQUENCY'].includes(n),
+  ),
 );
 const encode = (s: string) =>
   transform(s, (part) =>
@@ -44,7 +46,8 @@ export function restoreArrays(source: WorkBook, legacy?: Legacy[]) {
       const { s, e } = rangeOf(cell.F);
       if (
         (!cell.D &&
-          (!legacy || !/^\s*(?:TRANSPOSE|MMULT|MINVERSE|FREQUENCY)\s*\(/i.test(cell.f))) ||
+          (!legacy ||
+            !/^\s*(?:TREND|GROWTH|TRANSPOSE|MMULT|MINVERSE|FREQUENCY)\s*\(/i.test(cell.f))) ||
         address(s.r, s.c) !== key ||
         !arrayFormula.test('=' + cell.f) ||
         (e.r - s.r + 1) * (e.c - s.c + 1) > 50000

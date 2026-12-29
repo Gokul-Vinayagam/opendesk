@@ -21,6 +21,10 @@ export const metrics = [
   'population variance',
   'population stdev',
   'numeric count',
+  'first number',
+  'last number',
+  'zero count',
+  'unique count',
   'blank count',
   'nonblank count',
   'positive count',
@@ -99,6 +103,20 @@ export function aggregate(values: Bucket, metric: PivotSpec['metric']): number |
     return values.filter((v) => (v === '') === (metric === 'blank count')).length;
   if (metric === 'distinct') return new Set(values.filter((v) => v !== '')).size;
   const nums = values.filter((v): v is number => typeof v === 'number');
+  if (metric === 'first number') return nums[0];
+  if (metric === 'last number') return nums.at(-1);
+  if (metric === 'zero count') return nums.filter((v) => v === 0).length;
+  if (metric === 'unique count') {
+    const unique = new Set<Value>(),
+      seen = new Set<Value>();
+    for (const value of values)
+      if (value !== '') {
+        if (seen.has(value)) unique.delete(value);
+        else unique.add(value);
+        seen.add(value);
+      }
+    return unique.size;
+  }
   if (metric === 'numeric count') return nums.length;
   if (metric === 'positive count' || metric === 'negative count')
     return nums.filter((n) => (metric === 'positive count' ? n > 0 : n < 0)).length;

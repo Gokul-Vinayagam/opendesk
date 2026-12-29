@@ -156,7 +156,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
         throw new ReplacementError(
           'Text with custom spacing on page ' +
             (change.page + 1) +
-            ' requires the same number of characters.',
+            ' requires matching word boundaries or the same number of characters.',
         );
       const lines = edits.get(index) ?? source[index].split(/\r?\n/);
       if (!offsets.length) lines[line] = face.encode(after).toString() + ' Tj';

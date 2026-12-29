@@ -84,6 +84,26 @@ export default function FilteredCopy({
       <p role="status">
         {matches} matching {matches === 1 ? 'row' : 'rows'}
       </p>
+      {matches > 0 && (
+        <details>
+          <summary>Copy rows for batch templates</summary>
+          <p>
+            First row must contain the template field names. This includes the displayed column
+            order. Copy the text into Batch records in Split view.
+          </p>
+          <label>
+            Filtered tab-separated rows
+            <textarea
+              readOnly
+              rows={4}
+              value={subset
+                .map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? '').join('\t'))
+                .join('\n')}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+        </details>
+      )}
       <fieldset disabled={!matches || busy}>
         <button onClick={() => void save(false, subset)}>Save filtered workbook</button>
         <button onClick={() => void save(true, header ? subset.slice(1) : subset)}>

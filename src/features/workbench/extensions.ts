@@ -1,5 +1,5 @@
 import { joinSplit, removeExtraSpaces } from './ocrLines';
-import { translateSentences, auditTranslations, translateSaved } from './memory';
+import { translationChecks, translateSentences, auditTranslations, translateSaved } from './memory';
 import { topics } from './query';
 import { gloss } from './gloss';
 import { brief } from './brief';
@@ -51,6 +51,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
         break;
       case 'remove repeated spaces before punctuation':
         lines = lines.map(removeExtraSpaces);
+        break;
+      case 'check values in saved translations':
+        lines = translationChecks(lines.join('\n'), pairs).result.split('\n');
         break;
       case 'audit saved translations':
         lines = auditTranslations(lines.join('\n'), pairs).result.split('\n');

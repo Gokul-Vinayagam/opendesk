@@ -1,7 +1,13 @@
 import { useWords } from '../../lib/locale';
 import { getSetting, putSetting } from '../../lib/storage';
 import { useEffect, useState } from 'react';
-import { translateSentences, auditTranslations, memoryPairs, translateSaved } from './memory';
+import {
+  translationChecks,
+  translateSentences,
+  auditTranslations,
+  memoryPairs,
+  translateSaved,
+} from './memory';
 export default function TranslationMemory({
   text,
   output,
@@ -109,6 +115,24 @@ export default function TranslationMemory({
           }}
         >
           {t('List untranslated text')}
+        </button>
+        <p>
+          Compare numbers, links and template placeholders in matching lines and cells. Review
+          differences in local number formats manually.
+        </p>
+        <button
+          disabled={!text.trim() || !raw.trim()}
+          onClick={() => {
+            try {
+              const next = translationChecks(text, raw, reverse);
+              output(next.result);
+              say(next.summary);
+            } catch (e) {
+              say(e instanceof Error ? e.message : 'Review pairs.');
+            }
+          }}
+        >
+          {t('Check translated values')}
         </button>
       </fieldset>
       <p role="status">{status}</p>

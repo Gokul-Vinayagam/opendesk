@@ -6,6 +6,7 @@ export const operations = [
   'Tamil to Hindi terms',
   'Hindi to Tamil terms',
   'audit saved translations',
+  'check values in saved translations',
   'match sentences with saved translations',
   'join split OCR words',
   'remove repeated spaces before punctuation',

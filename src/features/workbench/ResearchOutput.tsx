@@ -1,3 +1,4 @@
+import NumberReview from './NumberReview';
 import Phrases from './Phrases';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -28,7 +29,12 @@ export default function ResearchOutput({ rows }: { rows: SourceResult[] }) {
         Save the displayed results from {rows.length} readable sources. Presentations include the
         full text in speaker notes.
       </p>
-      {rows.length > 1 && <Phrases rows={rows} />}
+      {rows.length > 1 && (
+        <>
+          <Phrases rows={rows} />
+          <NumberReview rows={rows} />
+        </>
+      )}
       <div className="actions">
         {(['Writer', 'Sheets', 'Slides'] as const).map((format) => (
           <button key={format} disabled={busy} onClick={() => void save(format)}>
