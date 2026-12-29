@@ -1,5 +1,5 @@
 import { zipSync } from 'fflate';
-import { createTextFile, downloadFile } from '../../lib/storage';
+import { createTextFile, downloadFile, getSetting } from '../../lib/storage';
 import { useEffect, useRef, useState } from 'react';
 import { importFiles, listCards, type FileInfo } from '../../lib/storage';
 import { workerRequest } from '../converter/worker';
@@ -25,6 +25,9 @@ export default function Batch({ draft }: { draft: string }) {
     review([]);
     try {
       const ext = parseExtension(draft);
+      const terms = ext.steps.some((s) => s.endsWith(' terms'))
+        ? await getSetting('office-glossary')
+        : undefined;
       const copies: File[] = [];
       for (const f of files.filter((file) => selected.includes(file.id))) {
         say('Processing ' + f.name);
@@ -33,7 +36,7 @@ export default function Batch({ draft }: { draft: string }) {
         try {
           const result = await workerRequest<string>(
             () => new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' }),
-            { text, raw: draft },
+            { text, raw: draft, terms },
             c.signal,
             () => {},
           );

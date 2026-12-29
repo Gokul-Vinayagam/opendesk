@@ -1,3 +1,4 @@
+import Conflict from '../projects/Conflict';
 import { useToolCache } from '../../app/useToolCache';
 import { patchItem } from './editRuns';
 import { Desk, useWorkspace } from './desk/context';
@@ -125,6 +126,7 @@ export default function DeckEditor({ id }: { id: string }) {
           flush={state.flush}
           cancel={() => controller.current?.abort()}
         />
+        <Conflict fork={state.fork} ready={state.status === 'Saved' && !busy} />
         <DeckHeader
           name={d.name}
           rename={(name) => change((d) => ({ ...d, name }))}

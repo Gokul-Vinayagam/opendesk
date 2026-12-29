@@ -1,7 +1,14 @@
+import { gloss } from './gloss';
 import { brief } from './brief';
 import { proof } from './language';
 import { analyze } from './analysis';
 export const operations = [
+  'English to Tamil terms',
+  'Tamil to English terms',
+  'English to Hindi terms',
+  'Hindi to English terms',
+  'Tamil to Hindi terms',
+  'Hindi to Tamil terms',
   'prepare brief',
   'proofread English',
   'extract tasks',
@@ -58,9 +65,19 @@ export function parseExtension(raw: string): Extension {
     throw Error('Choose a version 1 extension with a name and 1–12 supported steps.');
   return { name: ext.name.trim(), steps: ext.steps, version: 1 };
 }
-export function applyExtension(source: string, ext: Extension) {
+export function applyExtension(source: string, ext: Extension, terms = '') {
   let lines = source.split(/\r?\n/);
   for (const step of ext.steps) {
+    if (step.endsWith(' terms')) {
+      const [from, , to] = step.split(' ');
+      const languages = ['English', 'Tamil', 'Hindi'];
+      lines = gloss(
+        lines.join('\n'),
+        languages.indexOf(from),
+        languages.indexOf(to),
+        terms,
+      ).text.split('\n');
+    }
     switch (step) {
       case 'prepare brief':
         lines = brief(lines.join('\n')).split('\n');

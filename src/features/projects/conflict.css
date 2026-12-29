@@ -1,0 +1,108 @@
+.app-shell .project-conflict,
+.app-shell dialog.project-review {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  font:
+    15px/1.45 'DM Sans',
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.app-shell .project-conflict {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 14px;
+  border-inline-start: 4px solid var(--accent);
+  flex: none;
+  max-height: 32dvh;
+  overflow: auto;
+}
+.project-conflict > span {
+  flex: 1 1 200px;
+}
+.app-shell .project-conflict :is(button, a) {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  border-radius: 9px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  white-space: normal;
+}
+.app-shell .project-conflict a {
+  background: var(--ink);
+  color: var(--surface);
+}
+.project-conflict button:disabled {
+  opacity: 0.55;
+}
+.app-shell dialog.project-review {
+  width: min(760px, 95vw);
+  max-height: 90dvh;
+  padding: 16px;
+  border-radius: 18px;
+  margin: auto;
+  overflow: auto;
+}
+.project-review::backdrop {
+  background: #0009;
+}
+.project-review :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  padding: 6px 0;
+}
+.project-review header {
+  position: sticky;
+  top: -16px;
+}
+.project-review footer {
+  position: sticky;
+  bottom: -16px;
+}
+.project-review .project-diffs fieldset {
+  min-width: 0;
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  margin: 12px 0;
+  padding: 12px;
+}
+.project-review .project-diffs legend {
+  font-weight: 700;
+}
+.project-review .project-diffs label {
+  display: block;
+  min-height: 44px;
+  white-space: pre-wrap;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+}
+.project-review .project-diffs label:has(:checked) {
+  outline: 2px solid var(--ui-accent, var(--accent));
+}
+.project-review .project-diffs input {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.project-review .project-diffs span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.project-review summary {
+  cursor: pointer;
+  padding: 6px 0;
+}

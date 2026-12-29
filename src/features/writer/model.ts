@@ -79,10 +79,11 @@ export async function saveWriter(doc: WriterDocument, previous?: StoredFile): Pr
     blob,
     size: blob.size,
     type: writerType,
+    revision: crypto.randomUUID(),
     starred: previous?.starred ?? false,
     updatedAt: Date.now(),
   };
-  await putFile(file);
+  await putFile(file, previous);
   return file;
 }
 export async function newWriter(

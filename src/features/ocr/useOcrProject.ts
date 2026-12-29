@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getFile, putFile } from '../../lib/storage';
+import { getFile, putFile, ChangedProject, type StoredFile } from '../../lib/storage';
 import { projectType, type OcrProject } from './types';
 export function useOcrProject(id: string | null) {
   const [project, setProject] = useState<OcrProject>();
@@ -7,6 +7,8 @@ export function useOcrProject(id: string | null) {
   const [error, setError] = useState('');
   const current = useRef<OcrProject>();
   const queue = useRef(Promise.resolve());
+  const original = useRef<{ file?: StoredFile }>({});
+  const [forked, fork] = useState(false);
   const sequence = useRef(0);
   useEffect(() => {
     if (id && current.current?.id === id) return;
@@ -14,11 +16,14 @@ export function useOcrProject(id: string | null) {
     const load = async () => {
       current.current = undefined;
       setProject(undefined);
+      fork(false);
+      const branch: { file?: StoredFile } = {};
       let value: OcrProject;
       if (id) {
         const file = await getFile(id);
         if (!file || file.type !== projectType)
           throw new Error('OCR project not found on this device.');
+        branch.file = file;
         value = JSON.parse(await file.blob.text()) as OcrProject;
         if (
           value.version !== 1 ||
@@ -36,6 +41,7 @@ export function useOcrProject(id: string | null) {
           pages: [],
         };
       if (active) {
+        original.current = branch;
         current.current = value;
         setProject(value);
         setStatus(id ? 'Saved' : 'Ready');
@@ -54,27 +60,51 @@ export function useOcrProject(id: string | null) {
     current.current = next;
     setProject(next);
     setStatus('Saving…');
+    const branch = original.current;
     const revision = ++sequence.current;
     queue.current = queue.current
       .catch(() => {})
       .then(async () => {
-        const blob = new Blob([JSON.stringify(next)], { type: projectType });
-        const previous = await getFile(next.id);
-        await putFile({
-          id: next.id,
-          name: next.name + '.ocr',
-          blob,
-          size: blob.size,
-          type: projectType,
-          updatedAt: Date.now(),
-          starred: previous?.starred ?? false,
-        });
-        if (revision === sequence.current) {
+        const previous = branch.file;
+        const write = async (doc: OcrProject, expected?: StoredFile) => {
+          const blob = new Blob([JSON.stringify(doc)], { type: projectType });
+          const file = {
+            revision: crypto.randomUUID(),
+            id: doc.id,
+            name: doc.name + '.ocr',
+            blob,
+            size: blob.size,
+            type: projectType,
+            updatedAt: Date.now(),
+            starred: expected?.starred ?? false,
+          };
+          await putFile(file, expected);
+          branch.file = file;
+        };
+        try {
+          await write({ ...next, id: previous?.id ?? next.id }, previous);
+        } catch (e) {
+          if (!(e instanceof ChangedProject)) throw e;
+          const id = crypto.randomUUID();
+          const name = next.name + ' (conflict copy)';
+          await write({ ...next, id, name });
+          if (current.current && original.current === branch) {
+            current.current = {
+              ...current.current,
+              id,
+              name: current.current.name === next.name ? name : current.current.name,
+            };
+            setProject(current.current);
+            fork(true);
+          }
+        }
+        if (original.current === branch && revision === sequence.current) {
           setStatus('Saved');
           setError('');
         }
       });
     void queue.current.catch(() => {
+      if (original.current !== branch || revision !== sequence.current) return;
       setStatus('Save failed');
       setError(
         'Local save failed. Free browser storage and choose Retry save. Keep this tab open to preserve your changes.',
@@ -82,5 +112,5 @@ export function useOcrProject(id: string | null) {
     });
     return queue.current;
   };
-  return { project, current, update, status, error, retry: () => update((value) => value) };
+  return { project, current, update, status, error, forked, retry: () => update((value) => value) };
 }

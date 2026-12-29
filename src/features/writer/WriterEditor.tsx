@@ -1,3 +1,4 @@
+import Conflict from '../projects/Conflict';
 import { useDesk, WriterContext } from './desk/context';
 import { SecondView } from './desk/Views';
 import { lazy, Suspense } from 'react';
@@ -134,6 +135,7 @@ export default function WriterEditor({ id }: { id: string }) {
         data-modes={desk.modes.join('|')}
         className={'writer-workspace' + (focus ? ' writer-focus' : '')}
       >
+        <Conflict fork={state.fork} ready={state.status === 'Saved' && !exports.busy} />
         <WriterHeader
           doc={value}
           status={status}

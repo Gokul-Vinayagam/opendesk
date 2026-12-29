@@ -50,7 +50,18 @@ export default function Extensions({
         cancel();
         warn('Time limit exceeded.');
       }, 5000);
-      w.postMessage({ text, raw });
+      if (raw.includes(' terms'))
+        void getSetting('office-glossary')
+          .then((terms) => {
+            if (w === active.current) w.postMessage({ text, raw, terms });
+          })
+          .catch(() => {
+            if (w === active.current) {
+              cancel();
+              warn('Could not load the saved glossary.');
+            }
+          });
+      else w.postMessage({ text, raw });
     } catch {
       cancel();
       warn('Workers unavailable.');
@@ -74,7 +85,10 @@ export default function Extensions({
   }
   return (
     <>
-      <p>Build a text tool from these steps. Only listed operations can run.</p>
+      <p>
+        Build a text tool from these steps. Only listed operations can run. Language steps replace
+        matching office terms using the built-in dictionary and your saved glossary.
+      </p>
       <p>{operations.join(' · ')}</p>
       <label>
         Extension JSON

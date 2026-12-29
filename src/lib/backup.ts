@@ -101,6 +101,8 @@ export async function unpackLibrary(archive: Blob) {
       entry.name.length > 1024 ||
       typeof entry.type !== 'string' ||
       entry.type.length > 256 ||
+      (entry.revision !== undefined &&
+        (typeof entry.revision !== 'string' || entry.revision.length > 128)) ||
       !Number.isSafeInteger(entry.size) ||
       entry.size < 0 ||
       !Number.isFinite(entry.updatedAt) ||

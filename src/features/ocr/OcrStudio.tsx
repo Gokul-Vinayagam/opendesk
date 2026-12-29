@@ -15,7 +15,7 @@ import type { ExportFormat } from './export';
 import './ocr.css';
 export default function OcrStudio() {
   const [params, setParams] = useSearchParams();
-  const { project, update, status, error, retry } = useOcrProject(params.get('id'));
+  const { project, update, status, error, forked, retry } = useOcrProject(params.get('id'));
   const jobs = useOcrJobs(project, update);
   const [active, setActive] = useState(0);
   const [format, setFormat] = useState<ExportFormat>('pdf');
@@ -23,9 +23,14 @@ export default function OcrStudio() {
   const camera = useRef<HTMLInputElement>(null);
   const imported = useRef(false);
   useEffect(() => {
-    if (project && status === 'Saved' && !jobs.busy && !params.get('id'))
+    if (
+      project &&
+      status === 'Saved' &&
+      !jobs.busy &&
+      (!params.get('id') || (forked && params.get('id') !== project.id))
+    )
       setParams({ id: project.id }, { replace: true });
-  }, [project, status, jobs.busy, params, setParams]);
+  }, [project, status, jobs.busy, params, setParams, forked]);
   useEffect(() => {
     const source = params.get('source');
     if (!project || !source || imported.current) return;
@@ -56,6 +61,9 @@ export default function OcrStudio() {
           {status}
         </span>
       </div>
+      {forked && (
+        <p role="alert">The original changed. Your scan edits are saved in a separate project.</p>
+      )}
       {error && (
         <p role="alert">
           {error}{' '}

@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import type { FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 import { extract } from './source';
+import ResearchOutput from './ResearchOutput';
 import { rankText } from './rank';
-type Entry = { file: FileInfo; result: string };
+type Entry = { file: FileInfo; result: string; failed: boolean };
 export default function Research({ list }: { list: FileInfo[] }) {
   const [ids, choose] = useState<string[]>([]),
     [question, ask] = useState(''),
@@ -23,17 +24,23 @@ export default function Research({ list }: { list: FileInfo[] }) {
     try {
       for (const file of selected) {
         say('Reading ' + file.name + ' (' + (done + 1) + ' of ' + selected.length + ')');
-        let result;
+        let result,
+          failed = false;
         try {
-          const text = await extract(file.id, c.signal);
+          const locations: string[] = [];
+          const text = await extract(file.id, c.signal, locations);
           result =
             (await rankText(text, question, question.trim() ? 5 : 4, c.signal)) ||
             'No matching passages.';
+          result = result.replace(/^\[(\d+)\] .+$/gm, (line, n) =>
+            locations[Number(n) - 1] ? line + ' · ' + locations[Number(n) - 1] : line,
+          );
         } catch (e) {
+          failed = true;
           result = e instanceof Error ? e.message : 'Could not read file.';
         }
         if (c.signal.aborted) break;
-        show((prev) => [...prev, { file, result }]);
+        show((prev) => [...prev, { file, result, failed }]);
         done++;
       }
       say(
@@ -79,6 +86,9 @@ export default function Research({ list }: { list: FileInfo[] }) {
       </fieldset>
       {busy && <button onClick={() => current.current?.abort()}>Stop research</button>}
       <p role="status">{status}</p>
+      {!busy && rows.some((r) => !r.failed) && (
+        <ResearchOutput rows={rows.filter((r) => !r.failed)} />
+      )}
       {rows.map(({ file, result }) => (
         <article key={file.id}>
           <Link to={fileRoute(file)} target="_blank" rel="noopener">

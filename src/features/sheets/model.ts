@@ -140,10 +140,11 @@ export async function saveBook(book: Book, previous?: StoredFile) {
     type: sheetsType,
     blob,
     size: blob.size,
+    revision: crypto.randomUUID(),
     starred: previous?.starred ?? false,
     updatedAt: Date.now(),
   };
-  await putFile(file);
+  await putFile(file, previous);
   return file;
 }
 export function scalar(input: string): Value {
