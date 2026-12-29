@@ -38,7 +38,15 @@ async function retain(tx: Tx, old: StoredRecord, bin: boolean) {
   await tx.objectStore('settings').put(JSON.stringify(item), key);
   return item;
 }
-export async function checkpoint(tx: Tx, id: string) {
+export async function checkpoint(tx: Tx, id: string, force = false) {
+  if (force) {
+    const old = await tx.objectStore('files').get(id);
+    if (!old) throw Error('The previous version was removed.');
+    const items = (await entries(tx, id)).filter((v) => !v.bin).sort((a, b) => b.at - a.at);
+    await retain(tx, old, false);
+    for (const item of items.slice(2)) await drop(tx, item.key);
+    return;
+  }
   const raw = await tx.objectStore('settings').get(metaKey(id));
   if (!raw) return;
   const prev = JSON.parse(raw) as FileInfo;

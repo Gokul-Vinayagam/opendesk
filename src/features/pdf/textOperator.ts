@@ -41,3 +41,21 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
   if (!parts || bytes.some((x) => x > 255)) return;
   return new TextDecoder('windows-1252').decode(new Uint8Array(bytes));
 }
+
+// Shift each boundary by the cumulative length change to its left.
+// A boundary inside a changed match has no unambiguous destination.
+export function moveSpacing(offsets: Adjustment[], before: string, find: string, text: string) {
+  if (!find || !offsets.length || find.length === text.length) return offsets;
+  let next = before.indexOf(find),
+    shift = 0;
+  const out: Adjustment[] = [];
+  for (const { at, value } of offsets) {
+    while (next >= 0 && next + find.length <= at) {
+      shift += text.length - find.length;
+      next = before.indexOf(find, next + find.length);
+    }
+    if (next >= 0 && next < at) return;
+    out.push({ at: at + shift, value });
+  }
+  return out;
+}

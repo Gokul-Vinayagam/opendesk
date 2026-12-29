@@ -4,7 +4,10 @@ import type { Studio } from './useStudio';
 import type { FormField, FormValue } from './studioTypes';
 import { answersFromRow } from './formData';
 export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormField[] }) {
-  const [files, list] = useState<FileInfo[]>([]),
+  const [sheet, select] = useState(''),
+    [header, setHeader] = useState(1),
+    [sheets, listSheets] = useState<{ id: string; name: string }[]>([]),
+    [files, list] = useState<FileInfo[]>([]),
     [id, pick] = useState(''),
     [row, choose] = useState(2),
     [busy, lock] = useState(false),
@@ -20,11 +23,22 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
       const { readNative } = await import('../sheets/validate');
       const { sheetTask } = await import('../sheets/client');
       const book = readNative(await file.blob.text());
+      listSheets(book.sheets.map(({ id, name }) => ({ id, name })));
+      const page = sheet ? book.sheets.find((s) => s.id === sheet) : book.sheets[0];
+      if (!page) {
+        select('');
+        throw Error('Worksheet changed. Choose another worksheet.');
+      }
+      select(page.id);
+      if (!sheets.length && book.sheets.length > 1) {
+        say('Choose a worksheet, then preview answers.');
+        return;
+      }
       const { values } = await sheetTask<{ values: import('../sheets/model').Results }>(
         { mode: 'calculate', book },
         new AbortController().signal,
       );
-      preview(answersFromRow(fields, values[book.sheets[0].id], row));
+      preview(answersFromRow(fields, values[page.id], row, header));
     } catch (e) {
       say(e instanceof Error ? e.message : 'Could not read this workbook.');
     } finally {
@@ -42,8 +56,9 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
     >
       <summary>Fill from a saved workbook</summary>
       <p>
-        Use the first sheet. Row 1 must contain exact field names. Blank cells leave answers
-        unchanged. Use Yes or No for checkboxes and separate multiple choices with |.
+        Choose the worksheet and rows to read. The header must contain exact field names. Blank
+        cells leave answers unchanged. Use Yes or No for checkboxes and separate multiple choices
+        with |.
       </p>
       <fieldset disabled={busy}>
         <label>
@@ -52,6 +67,8 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
             value={id}
             onChange={(e) => {
               pick(e.target.value);
+              listSheets([]);
+              select('');
               preview([]);
             }}
           >
@@ -62,6 +79,38 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
               </option>
             ))}
           </select>
+        </label>
+        {sheets.length > 0 && (
+          <label>
+            Answers worksheet
+            <select
+              value={sheet}
+              onChange={(e) => {
+                select(e.target.value);
+                preview([]);
+                say('');
+              }}
+            >
+              {sheets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Header row
+          <input
+            type="number"
+            min={1}
+            max={49999}
+            value={header}
+            onChange={(e) => {
+              setHeader(+e.target.value);
+              preview([]);
+            }}
+          />
         </label>
         <label>
           Answer row
@@ -77,7 +126,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
           />
         </label>
         <button disabled={!id} onClick={() => void load()}>
-          Preview answers
+          {sheets.length ? 'Preview answers' : 'Load worksheets and preview'}
         </button>
         {!!answers.length && (
           <>

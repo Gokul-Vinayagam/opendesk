@@ -1,7 +1,8 @@
+import RecipeBuilder from './RecipeBuilder';
 import Batch from './Batch';
 import { useState, useEffect, useRef } from 'react';
 import { downloadFile, createTextFile, getSetting, updateSetting } from '../../lib/storage';
-import { sample, parseExtension, operations, type Extension } from './extensions';
+import { sample, parseExtension, type Extension } from './extensions';
 const key = 'workbench-extensions';
 const read = (raw?: string) =>
   (JSON.parse(raw ?? '[]') as Extension[]).map((ext) => parseExtension(JSON.stringify(ext)));
@@ -89,7 +90,7 @@ export default function Extensions({
         Build a text tool from these steps. Only listed operations can run. Language steps replace
         matching office terms using the built-in dictionary and your saved glossary.
       </p>
-      <p>{operations.join(' · ')}</p>
+      <RecipeBuilder draft={draft} change={write} />
       <label>
         Extension JSON
         <textarea rows={7} value={draft} maxLength={4096} onChange={(e) => write(e.target.value)} />

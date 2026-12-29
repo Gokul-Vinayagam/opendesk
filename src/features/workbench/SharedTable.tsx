@@ -11,6 +11,7 @@ export default function SharedTable({
   text: string;
   send: (next: string) => void;
 }) {
+  const [last, remember] = useState<{ before: string; after: string }>();
   const t = useWords(),
     [open, show] = useState(false),
     [busy, lock] = useState(false),
@@ -22,7 +23,9 @@ export default function SharedTable({
     rows.length > 100 || cols > 16 || rows.some((r) => r.some((v) => v.length > 2000));
   function change(next: string[][]) {
     try {
-      send(next.map((r) => r.join('\t')).join('\n'));
+      const after = next.map((r) => r.join('\t')).join('\n');
+      send(after);
+      remember({ before: text, after });
       link('');
       say('');
     } catch (e) {
@@ -92,6 +95,28 @@ export default function SharedTable({
             </div>
             {/(^|[\t\n])=/.test(text) && <FormulaReview key={text} text={text} />}
             <div className="actions">
+              <button
+                disabled={!last || last.after !== text}
+                onClick={() => {
+                  if (last?.after === text) {
+                    change(rowsOf(last.before));
+                    remember(undefined);
+                  }
+                }}
+              >
+                {t('Undo table change')}
+              </button>
+              {rows.length <= 16 && !/(^|[\t\n])=/.test(text) && (
+                <button
+                  onClick={() => {
+                    if (confirm('Exchange all shared rows and columns for everyone?'))
+                      change(Array.from({ length: cols }, (_, j) => rows.map((r) => r[j] ?? '')));
+                  }}
+                >
+                  Transpose shared table
+                </button>
+              )}
+
               <button
                 disabled={rows.length >= 100}
                 onClick={() => change([...rows, Array(cols).fill('')])}

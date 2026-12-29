@@ -21,6 +21,9 @@ export default function PivotPanel({
   act: (fn: () => void) => void;
   create: (spec: PivotSpec) => void;
 }) {
+  const [groupDetail, chooseGroup] = useState<NonNullable<PivotSpec['groupBy']>>(
+    initial?.detailGroup ?? 'value',
+  );
   const [detail, subgroup] = useState(
     initial?.detail === undefined ? '' : utils.encode_col(initial.detail),
   );
@@ -187,6 +190,21 @@ export default function PivotPanel({
           onChange={(e) => subgroup(e.target.value.toUpperCase())}
         />
       </label>
+      {detail.trim() && (
+        <label>
+          Group subgroup dates
+          <select
+            value={groupDetail}
+            onChange={(e) => chooseGroup(e.target.value as typeof groupDetail)}
+          >
+            {['value', 'year', 'half-year', 'quarter', 'month', 'week', 'weekday'].map((x) => (
+              <option key={x} value={x}>
+                {x === 'value' ? 'Original values' : x}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <PivotFilters value={where} set={filter} />
       <button
         onClick={() =>
@@ -195,6 +213,7 @@ export default function PivotPanel({
               source: sheet.id,
               range: initial ? range : selection,
               row: column(group),
+              detailGroup: detail.trim() ? groupDetail : undefined,
               detail: detail.trim() ? column(detail) : undefined,
               value: column(value),
               column: split.trim() ? column(split) : undefined,

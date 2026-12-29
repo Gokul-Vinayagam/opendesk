@@ -7,7 +7,8 @@ export default function Backup() {
   const t = useWords();
   const [password, change] = useState(''),
     [repeat, confirmPassword] = useState('');
-  const [settings, include] = useState(false);
+  const [merge, toggle] = useState(false),
+    [settings, include] = useState(false);
   const [busy, lock] = useState(false),
     [msg, say] = useState('');
   async function run(file?: File) {
@@ -25,7 +26,9 @@ export default function Backup() {
               ' collections? Existing and recycled file IDs will be skipped.' +
               (files.profile
                 ? settings
-                  ? ' Restore missing settings categories only.'
+                  ? merge
+                    ? ' Add missing named entries up to each category limit. Existing names and glossary terms stay unchanged.'
+                    : ' Restore missing settings categories only.'
                   : ' Workspace settings will be skipped.'
                 : ''),
           )
@@ -33,7 +36,7 @@ export default function Backup() {
           say('Cancelled.');
           return;
         }
-        const n = await restoreLibrary(files, settings);
+        const n = await restoreLibrary(files, settings, merge);
         say(
           n +
             ' entries restored. ' +
@@ -81,9 +84,16 @@ export default function Backup() {
       </label>
       <p>
         Opt in before export or restore to include Writer templates, named layouts, glossary terms
-        and extension recipes. Restore skips each category that already has content. Templates can
+        and extension recipes. By default restore skips categories with content. Templates can
         contain private text. Use a passphrase for sensitive material.
       </p>
+      {settings && (
+        <label>
+          <input type="checkbox" checked={merge} onChange={(e) => toggle(e.target.checked)} />{' '}
+          {t('Merge missing names on restore')} · Keep existing names and glossary. Add up to 12
+          layouts, 50 recipes and 100 templates in total.
+        </label>
+      )}
       <label>
         Backup passphrase (optional)
         <input

@@ -1,5 +1,9 @@
 # OpenDesk
 
+**New in the editors** · Use different even-page headers and footers in Writer. In Sheets, sort columns with horizontal SORTBY keys and group pivot subrows by date. In Slides, change the spacing and style of selected text. In PDF Studio, choose a worksheet and header row for form answers. For scanned tables, join wrapped records using a key column.
+
+**New in Workbench** · Build recipes visually, filter research by topic, swap panes, undo shared table edits and make template copies without comments. On supported browsers, check a linked file for updates. For supported file types, a confirmed device update saves the previous workspace version in Recovery. See the [20-area checklist](docs/suite-advances.md) for examples and remaining limitations.
+
 **Office workflows** · Set a different first page in Writer, combine ranges inside Sheets array functions, add pivot subgroups and style selected slide text. PDF Studio can preview form answers from a saved workbook. OCR Studio suggests shared column boundaries across recognized scans.
 
 In Workbench, preview shared formulas before saving them, remember a verified device link on supported browsers or include templates, named layouts, glossary terms and recipes in a portable backup. These features are free and opt-in.

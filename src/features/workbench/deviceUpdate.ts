@@ -1,4 +1,4 @@
-import { getFile } from '../../lib/storage';
+import { getFile, putFile } from '../../lib/storage';
 import { digest } from './snapshot';
 export type Binding = { handle: FileSystemFileHandle; base: string; id: string };
 export function changesSince(base: string, device: string, local: string) {
@@ -31,4 +31,40 @@ export async function pushUpdate(binding: Binding) {
   if ((await digest(await binding.handle.getFile())) !== hash)
     throw Error('The write could not be verified. Check the file.');
   return hash;
+}
+
+export function supportsPull(name: string) {
+  return /\.(txt|md|csv|tsv|opendoc|opensheet|openslides)$/i.test(name);
+}
+export async function pullUpdate(binding: Binding, reviewed: string) {
+  const { state, local, device, file } = await compare(binding);
+  if (state !== 'Device changed' || device !== reviewed)
+    throw Error('Content changed since the check. Review both versions again.');
+  if (
+    !supportsPull(local.name) ||
+    file.name.split('.').at(-1)?.toLowerCase() !== local.name.split('.').at(-1)?.toLowerCase()
+  )
+    throw Error('Use a separate copy for different file types.');
+  const blob = new Blob([await file.arrayBuffer()], { type: local.type });
+  if ((await digest(blob)) !== device) throw Error('Device changed while reading.');
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(await blob.arrayBuffer());
+  const project = /\.opendoc$/i.test(local.name)
+    ? (await import('../writer/model')).readWriter(text)
+    : /\.opensheet$/i.test(local.name)
+      ? (await import('../sheets/validate')).readNative(text)
+      : /\.openslides$/i.test(local.name)
+        ? (await import('../slides/model')).readDeck(text)
+        : undefined;
+  if (project && project.id !== local.id)
+    throw Error('This is a different project. Import it as a separate copy.');
+  if ((await digest(await binding.handle.getFile())) !== device)
+    throw Error('Device changed again. Check the file.');
+  // Protect the previous version even if automatic history is throttled or full.
+
+  await putFile(
+    { ...local, blob, size: blob.size, revision: crypto.randomUUID(), updatedAt: Date.now() },
+    local,
+    true,
+  );
+  return device;
 }

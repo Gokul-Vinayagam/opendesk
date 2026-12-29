@@ -10,7 +10,9 @@ export default function SelectionStyle({
   slide: string;
   change: (fn: (d: Deck) => Deck) => void;
 }) {
-  const [color, pick] = useState('#fff090'),
+  const [ink, setInk] = useState('#202020'),
+    [space, track] = useState('0'),
+    [color, pick] = useState('#fff090'),
     [msg, say] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
   if (!item?.text || item.kind !== 'text') return null;
@@ -48,6 +50,49 @@ export default function SelectionStyle({
       <button onClick={() => apply({ baseline: 30 })}>Superscript</button>
       <button onClick={() => apply({ baseline: -25 })}>Subscript</button>
       <button onClick={() => apply({ baseline: undefined })}>Normal baseline</button>
+      <label>
+        Character spacing (pt)
+        <input
+          type="number"
+          min={-10}
+          max={100}
+          step={0.1}
+          value={space}
+          onChange={(e) => track(e.target.value)}
+        />
+      </label>
+      <button
+        disabled={!space || +space < -10 || +space > 100}
+        onClick={() => apply({ spacing: +space || undefined })}
+      >
+        Apply spacing
+      </button>
+      <label>
+        Text color
+        <input type="color" value={ink} onChange={(e) => setInk(e.target.value)} />
+      </label>
+      <button onClick={() => apply({ color: ink })}>Apply text color</button>
+      <button onClick={() => apply({ bold: true })}>Bold selection</button>
+      <button onClick={() => apply({ italic: true })}>Italic selection</button>
+      <button onClick={() => apply({ underline: true })}>Underline selection</button>
+      <button
+        onClick={() =>
+          apply({
+            bold: undefined,
+            italic: undefined,
+            underline: undefined,
+            strike: undefined,
+            highlight: undefined,
+            baseline: undefined,
+            face: undefined,
+            size: undefined,
+            color: undefined,
+            spacing: undefined,
+          })
+        }
+      >
+        Reset selection to box style
+      </button>
       <p role="status">{msg}</p>
     </details>
   );

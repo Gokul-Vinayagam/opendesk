@@ -12,7 +12,8 @@ export default function TemplateCopy({
   add: (file: FileInfo) => void;
 }) {
   const t = useWords();
-  const [id, pick] = useState(''),
+  const [clean, strip] = useState(false),
+    [id, pick] = useState(''),
     [name, set] = useState(''),
     [busy, lock] = useState(false),
     [msg, say] = useState(''),
@@ -22,8 +23,8 @@ export default function TemplateCopy({
     <details>
       <summary>{t('Use a file as a template')}</summary>
       <p>
-        Start from the latest saved Writer, Sheets or Slides project. The new project keeps all
-        content and links, including comments and notes. Save the original before copying.
+        Start from the latest saved Writer, Sheets or Slides project. By default the new project
+        keeps all content and links, including comments and notes. Save the original before copying.
       </p>
       <label>
         {t('Template source')}
@@ -48,6 +49,18 @@ export default function TemplateCopy({
         {t('New project name')}
         <input disabled={busy} value={name} onChange={(e) => set(e.target.value)} maxLength={80} />
       </label>
+      <label>
+        <input
+          disabled={busy}
+          type="checkbox"
+          checked={clean}
+          onChange={(e) => strip(e.target.checked)}
+        />
+        {t('Exclude comments, speaker notes and attachments')}
+      </label>
+      {clean && (
+        <p>Review the copy before sharing. Links, tracked edits and embedded content remain.</p>
+      )}
       <button
         disabled={!id || !name.trim() || busy}
         onClick={async () => {
@@ -55,7 +68,7 @@ export default function TemplateCopy({
           say('');
           save(undefined);
           try {
-            const f = await fromLocalTemplate(id, name.trim());
+            const f = await fromLocalTemplate(id, name.trim(), clean);
             save(f);
             add(f);
             set('');

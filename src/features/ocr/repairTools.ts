@@ -1,5 +1,19 @@
 export function repair(rows: string[][], action: string, at: number) {
   if (!Number.isInteger(at) || at < 0) throw Error('Choose a row or column number.');
+  if (action === 'wraps') {
+    const out: string[][] = [];
+    if (!rows.some((row) => at < row.length)) throw Error('Choose a column containing record IDs.');
+    for (const row of rows) {
+      const prev = out.at(-1);
+      if (out.length > 1 && prev?.[at]?.trim() && !row[at]?.trim() && row.some((v) => v.trim())) {
+        row.forEach((cell, i) => {
+          if (cell.trim()) prev[i] = [prev[i], cell].filter(Boolean).join(' ');
+        });
+      } else out.push(row.slice());
+    }
+    if (out.length === rows.length) throw Error('No wrapped rows found for this key column.');
+    return out.map((r) => r.join('\t')).join('\n');
+  }
   const result = rows.map((row) => row.slice());
   if (action === 'join' || action === 'remove') {
     if (!result[at] || result.length === 1) throw Error('Choose an existing row.');

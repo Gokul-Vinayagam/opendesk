@@ -145,7 +145,7 @@ export async function unpackLibrary(archive: Blob) {
   }
   return files;
 }
-export async function restoreLibrary(files: Archive, includeProfile = false) {
+export async function restoreLibrary(files: Archive, includeProfile = false, mergeNamed = false) {
   const helper = includeProfile && files.profile ? await import('./profileBackup') : undefined;
   const records = await Promise.all(files.filter((f) => !f.id.startsWith(assetPrefix)).map(encode));
   let assets = 0;
@@ -178,7 +178,7 @@ export async function restoreLibrary(files: Archive, includeProfile = false) {
         groupKey,
       );
     }
-    if (helper && files.profile) await helper.restoreProfile(tx, files.profile, active);
+    if (helper && files.profile) await helper.restoreProfile(tx, files.profile, active, mergeNamed);
     await tx.done;
     return added;
   } catch (e) {

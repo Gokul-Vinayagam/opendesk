@@ -10,6 +10,9 @@ export const metrics = [
   'lower quartile',
   'upper quartile',
   '90th percentile',
+  '95th percentile',
+  'interquartile range',
+  'median absolute deviation',
   'range',
   'product',
   'distinct',
@@ -31,6 +34,7 @@ export interface PivotSpec {
   where?: Rule[];
   top?: number;
   groupBy?: 'value' | 'year' | 'quarter' | 'month' | 'week' | 'weekday' | 'half-year';
+  detailGroup?: PivotSpec['groupBy'];
   columnGroup?: PivotSpec['groupBy'];
   metric: (typeof metrics)[number];
   totals: boolean;
@@ -54,7 +58,7 @@ export function checkSpec(spec: PivotSpec) {
       throw new Error('Pivot columns must belong to the selected range.');
   if (
     (spec.top !== undefined && (!Number.isInteger(spec.top) || spec.top < 1 || spec.top > 50000)) ||
-    [spec.groupBy, spec.columnGroup].some(
+    [spec.groupBy, spec.columnGroup, spec.detailGroup].some(
       (p) =>
         p !== undefined &&
         !['value', 'year', 'quarter', 'month', 'week', 'weekday', 'half-year'].includes(p),
@@ -117,13 +121,33 @@ export function aggregate(values: Bucket, metric: PivotSpec['metric']): number |
       return Math.max(...nums) - Math.min(...nums);
     case 'lower quartile':
     case 'upper quartile':
-    case '90th percentile': {
+    case '90th percentile':
+    case '95th percentile':
+    case 'interquartile range':
+    case 'median absolute deviation': {
       nums.sort((a, b) => a - b);
-      const p =
-        (nums.length - 1) *
-        (metric === 'lower quartile' ? 0.25 : metric === 'upper quartile' ? 0.75 : 0.9);
-      const i = Math.floor(p);
-      return nums[i] + (nums[Math.ceil(p)] - nums[i]) * (p - i);
+      function percentile(q: number) {
+        const p = (nums.length - 1) * q,
+          i = Math.floor(p);
+        return nums[i] + (nums[Math.ceil(p)] - nums[i]) * (p - i);
+      }
+      if (metric === 'interquartile range') return percentile(0.75) - percentile(0.25);
+      if (metric === 'median absolute deviation') {
+        const m = percentile(0.5);
+        return aggregate(
+          nums.map((n) => Math.abs(n - m)),
+          'median',
+        );
+      }
+      return percentile(
+        metric === 'lower quartile'
+          ? 0.25
+          : metric === 'upper quartile'
+            ? 0.75
+            : metric === '90th percentile'
+              ? 0.9
+              : 0.95,
+      );
     }
     case 'median': {
       nums.sort((a, b) => a - b);

@@ -196,6 +196,7 @@ export default function Stage({
                     key={i}
                     style={{
                       color: run.color,
+                      letterSpacing: run.spacing ? run.spacing / 9.6 + 'cqw' : undefined,
                       backgroundColor: run.highlight,
                       verticalAlign: run.baseline ? run.baseline + '%' : undefined,
                       fontFamily: run.face ? '"' + run.face + '", Arial, sans-serif' : undefined,

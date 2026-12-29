@@ -21,6 +21,7 @@ export interface PageSetup {
   footer: string;
   numbers: boolean;
   totalPages?: boolean;
+  even?: { header: string; footer: string; numbers: boolean };
   first?: { header: string; footer: string; numbers: boolean };
 }
 export interface WriterDocument {

@@ -4,7 +4,8 @@ import { importFiles } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 
 import { digest } from './snapshot';
-import { compare, pushUpdate, type Binding } from './deviceUpdate';
+import { useWords } from '../../lib/locale';
+import { pullUpdate, supportsPull, compare, pushUpdate, type Binding } from './deviceUpdate';
 export default function LinkedFile({
   binding,
   bind,
@@ -12,7 +13,10 @@ export default function LinkedFile({
   binding: Binding;
   bind: (v?: Binding) => void;
 }) {
-  const [state, set] = useState(''),
+  const t = useWords(),
+    [stamp, recheck] = useState(0),
+    [reviewed, record] = useState(''),
+    [state, set] = useState(''),
     [route, open] = useState(''),
     [busy, lock] = useState(false),
     [msg, say] = useState('');
@@ -25,6 +29,7 @@ export default function LinkedFile({
         const check = await compare(binding);
         if (!stopped) {
           set(check.state);
+          record(supportsPull(check.local.name) ? check.device : '');
           if (check.state === 'Same content' && check.hash !== binding.base)
             bind({ ...binding, base: check.hash });
         }
@@ -33,15 +38,17 @@ export default function LinkedFile({
       }
       if (!stopped) timer = window.setTimeout(() => void refresh(), 15000);
     }
-    if (!busy) void refresh();
+    if (!busy) {
+      void refresh();
+    }
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [binding, bind, busy]);
-  async function run(write: boolean) {
+  }, [binding, bind, busy, stamp]);
+  async function run(write: boolean | 'pull') {
     if (
-      write &&
+      write === true &&
       !confirm(
         'Update ' +
           handle.name +
@@ -49,11 +56,25 @@ export default function LinkedFile({
       )
     )
       return;
+    if (
+      write === 'pull' &&
+      !confirm(
+        'Replace the saved workspace version with ' +
+          handle.name +
+          '? Close editors first. The previous version will be saved in Recovery.',
+      )
+    )
+      return;
     lock(true);
+    set('Checking…');
     say('');
     open('');
     try {
-      if (write) {
+      if (write === 'pull') {
+        const base = await pullUpdate(binding, reviewed);
+        bind({ ...binding, base });
+        say('Updated. Find the previous version in Recovery.');
+      } else if (write) {
         const base = await pushUpdate(binding);
         bind({ ...binding, base });
         say('Saved and verified.');
@@ -80,6 +101,17 @@ export default function LinkedFile({
       <p role="status">
         {state} {msg}
       </p>
+      <button
+        onClick={() => {
+          set('Checking…');
+          recheck((v) => v + 1);
+        }}
+      >
+        {t('Check now')}
+      </button>
+      {state === 'Device changed' && reviewed && (
+        <button onClick={() => void run('pull')}>{t('Update workspace file')}</button>
+      )}
       {state === 'Workspace changed' && (
         <button onClick={() => void run(true)}>Update device file</button>
       )}

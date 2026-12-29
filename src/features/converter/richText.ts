@@ -2,6 +2,7 @@ import { children, descendants } from './xml';
 export interface Run {
   text: string;
   highlight?: string;
+  spacing?: number;
   baseline?: number;
   bold?: boolean;
   italic?: boolean;
@@ -55,6 +56,8 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
         const highlight = children(style, 'highlight')[0];
         const bg = highlight && children(highlight, 'srgbClr')[0]?.getAttribute('val');
         if (bg && /^[0-9A-F]{6}$/i.test(bg)) run.highlight = '#' + bg.toLowerCase();
+        const spacing = Number(style.getAttribute('spc')) / 100;
+        if (spacing && spacing >= -10 && spacing <= 100) run.spacing = spacing;
         const offset = Number(style.getAttribute('baseline')) / 1000;
         if (offset && Math.abs(offset) <= 100) run.baseline = offset;
         const face = children(style, 'latin')[0]?.getAttribute('typeface');
@@ -80,11 +83,13 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
           r.underline,
           r.strike,
           r.highlight,
+          r.spacing,
           r.baseline,
         ].join('|'),
       ),
   );
-  return (styles.size > 1 || runs.some((r) => r.highlight || r.baseline)) && runs.length <= 2048
+  return (styles.size > 1 || runs.some((r) => r.highlight || r.baseline || r.spacing)) &&
+    runs.length <= 2048
     ? runs
     : undefined;
 }
@@ -105,6 +110,8 @@ export function validateRuns(runs?: Run[]) {
         ) ||
         (r.highlight !== undefined &&
           (typeof r.highlight !== 'string' || !/^#[a-f0-9]{6}$/i.test(r.highlight))) ||
+        (r.spacing !== undefined &&
+          (!Number.isFinite(r.spacing) || r.spacing < -10 || r.spacing > 100)) ||
         (r.baseline !== undefined &&
           (!Number.isFinite(r.baseline) || Math.abs(r.baseline) > 100)) ||
         (r.color !== undefined &&
