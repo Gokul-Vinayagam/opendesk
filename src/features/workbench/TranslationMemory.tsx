@@ -39,19 +39,18 @@ export default function TranslationMemory({
         stay in this browser. Clear and save to remove them.
       </p>
       <fieldset disabled={busy || !ready}>
-        <label>
-          Translation pairs
-          <textarea
-            rows={5}
-            maxLength={100000}
-            placeholder="Good morning | காலை வணக்கம்"
-            value={raw}
-            onChange={(e) => {
-              edit(e.target.value);
-              say('');
-            }}
-          />
-        </label>
+        <label htmlFor="translation-pairs">Translation pairs</label>
+        <textarea
+          id="translation-pairs"
+          rows={5}
+          maxLength={100000}
+          placeholder="Good morning | காலை வணக்கம்"
+          value={raw}
+          onChange={(e) => {
+            edit(e.target.value);
+            say('');
+          }}
+        />
         <label>
           <input type="checkbox" checked={reverse} onChange={(e) => flip(e.target.checked)} />
           Translate in reverse
