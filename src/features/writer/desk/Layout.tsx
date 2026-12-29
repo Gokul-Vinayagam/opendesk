@@ -148,6 +148,16 @@ export function Layout() {
           />
           Page numbers
         </label>
+        {s.numbers && (
+          <label>
+            <input
+              type="checkbox"
+              checked={!!s.totalPages}
+              onChange={(e) => change({ ...s, totalPages: e.target.checked })}
+            />
+            Include total pages in print and export
+          </label>
+        )}
         <label>
           Start at
           <input

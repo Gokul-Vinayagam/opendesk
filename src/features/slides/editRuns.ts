@@ -35,11 +35,16 @@ export function patchItem(o: Item, patch: Partial<Item>): Item {
   if (
     o.runs &&
     !('runs' in patch) &&
-    ['text', 'fontSize', 'bold', 'italic', 'color'].some((k) => k in patch)
+    ['text', 'fontSize', 'bold', 'italic', 'color', 'face', 'underline', 'strike'].some(
+      (k) => k in patch,
+    )
   ) {
     const runs = patch.text === undefined ? currentRuns(o) : styledEdit(o, patch.text);
     updated.runs = runs?.map((r) => ({
       ...r,
+      ...('face' in patch ? { face: patch.face } : {}),
+      ...('underline' in patch ? { underline: patch.underline } : {}),
+      ...('strike' in patch ? { strike: patch.strike } : {}),
       ...('bold' in patch ? { bold: patch.bold } : {}),
       ...('italic' in patch ? { italic: patch.italic } : {}),
       ...('color' in patch ? { color: patch.color } : {}),

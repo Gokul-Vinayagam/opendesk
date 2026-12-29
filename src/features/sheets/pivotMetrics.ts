@@ -1,3 +1,4 @@
+import { compileFilters, type Rule } from './reportFilter';
 import { rangeOf, type Value } from './model';
 export const metrics = [
   'sum',
@@ -26,6 +27,7 @@ export interface PivotSpec {
   row: number;
   value: number;
   column?: number;
+  where?: Rule[];
   top?: number;
   groupBy?: 'value' | 'year' | 'quarter' | 'month' | 'week' | 'weekday' | 'half-year';
   columnGroup?: PivotSpec['groupBy'];
@@ -37,6 +39,7 @@ export interface PivotSpec {
 }
 export function checkSpec(spec: PivotSpec) {
   const { s, e } = rangeOf(spec.range);
+  compileFilters(spec.where, s.c, e.c);
   if (s.r === e.r) throw new Error('Select a header row and at least one data row.');
   for (const k of [spec.row, spec.value, ...(spec.column === undefined ? [] : [spec.column])])
     if (!Number.isInteger(k) || k < s.c || k > e.c)

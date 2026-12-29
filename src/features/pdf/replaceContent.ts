@@ -1,14 +1,7 @@
+import { replacementFont, type Faces } from './replacementFont';
 import { draws } from './draws';
 import { textOperator, type Adjustment } from './textOperator';
-import {
-  PDFArray,
-  PDFDict,
-  PDFDocument,
-  PDFName,
-  PDFRawStream,
-  decodePDFRawStream,
-  StandardFonts,
-} from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import type { Replacement } from './studioTypes';
 
 const name = PDFName.of;
@@ -29,7 +22,6 @@ function decode(stream: PDFRawStream) {
 }
 export class ReplacementError extends Error {}
 type TextChange = Extract<Replacement, { kind: 'text' }>;
-type Faces = Map<StandardFonts, Awaited<ReturnType<PDFDocument['embedFont']>>>;
 async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
   const page = doc.getPage(change.page);
   if (!page.node.Contents() && change.kind === 'text') return 0;
@@ -81,7 +73,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
     const candidates: {
       index: number;
       line: number;
-      font: StandardFonts;
+      font: PDFDict;
       offsets: Adjustment[];
       before: string;
       after: string;
@@ -127,18 +119,10 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
             refuse();
           if (!fonts) refuse();
           const dict = fonts.lookup(name(fontKey), PDFDict);
-          const base = dict.lookup(name('BaseFont'), PDFName).decodeText() as StandardFonts;
-          if (
-            dict.get(name('Subtype')) !== name('Type1') ||
-            dict.get(name('Encoding')) !== name('WinAnsiEncoding') ||
-            dict.has(name('FontDescriptor')) ||
-            !Object.values(StandardFonts).includes(base)
-          )
-            refuse();
           candidates.push({
             index,
             line,
-            font: base,
+            font: dict,
             offsets,
             before: string,
             after: string.split(find).join(text),
@@ -156,9 +140,8 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
     const edits = new Map<number, string[]>();
 
     for (const { index, line, font, before, after, offsets } of candidates) {
-      const face = faces.get(font) ?? (await doc.embedFont(font));
-      faces.set(font, face);
-      if (face.widthOfTextAtSize(after, 12) > face.widthOfTextAtSize(before, 12))
+      const face = await replacementFont(doc, font, faces, before);
+      if (face.width(after) > face.width(before))
         throw new ReplacementError(
           'The new text is too wide for page ' + (change.page + 1) + '. Choose shorter text.',
         );
@@ -169,16 +152,16 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
             ' requires the same number of characters.',
         );
       const lines = edits.get(index) ?? source[index].split(/\r?\n/);
-      if (!offsets.length) lines[line] = face.encodeText(after).toString() + ' Tj';
+      if (!offsets.length) lines[line] = face.encode(after).toString() + ' Tj';
       else {
         const chunks: string[] = [];
         let cursor = 0;
         for (const { at, value } of offsets) {
-          if (cursor < at) chunks.push(face.encodeText(after.slice(cursor, at)).toString());
+          if (cursor < at) chunks.push(face.encode(after.slice(cursor, at)).toString());
           chunks.push(value);
           cursor = at;
         }
-        if (cursor < after.length) chunks.push(face.encodeText(after.slice(cursor)).toString());
+        if (cursor < after.length) chunks.push(face.encode(after.slice(cursor)).toString());
         lines[line] = '[' + chunks.join(' ') + '] TJ';
       }
       edits.set(index, lines);

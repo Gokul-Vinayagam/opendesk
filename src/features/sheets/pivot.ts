@@ -1,3 +1,4 @@
+import { compileFilters } from './reportFilter';
 import {
   address,
   blankSheet,
@@ -34,11 +35,13 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   const rows = new Map<Value, Group>(),
     cols = new Map<Value, Bucket>(),
     all: Bucket = [];
+  const tests = compileFilters(spec.where, s.c, e.c);
   const filters = spec.filtered ? Object.entries(source.filters).filter(([, v]) => v) : [];
   const split = spec.column !== undefined;
   const totalColumn = spec.totals && split;
   for (let r = s.r + 1; r <= e.r; r++) {
     const read = (c: number) => data[address(r, c)] ?? '';
+    if (!tests.every((test) => test(read))) continue;
     const key = groupKey(read(spec.row), spec.groupBy),
       column = split ? groupKey(read(spec.column!), spec.columnGroup) : spec.metric,
       v = read(spec.value);

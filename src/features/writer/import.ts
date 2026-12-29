@@ -60,6 +60,7 @@ export async function importWriter(
           const info = footerInfo(result.footer);
           setup.footer = info.text;
           setup.numbers = info.numbers;
+          setup.totalPages = 'totalPages' in info && info.totalPages === true;
         }
         if (setup)
           warnings.push(

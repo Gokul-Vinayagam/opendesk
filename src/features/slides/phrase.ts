@@ -34,7 +34,7 @@ export function replaceGroup(
   group: Run[],
   edits: Map<number, string>,
   pattern: RegExp,
-  replacement: string,
+  replacement: string | ((match: RegExpMatchArray) => string),
   charge: () => void,
 ) {
   const parts = group.map((r) => edits.get(r.index) ?? r.text);
@@ -45,7 +45,8 @@ export function replaceGroup(
     consumed = 0;
   const result = parts.map(() => '');
   for (const match of before.matchAll(pattern)) {
-    if (match[0] === replacement) continue;
+    const value = typeof replacement === 'function' ? replacement(match) : replacement;
+    if (match[0] === value) continue;
     charge();
     count++;
     const at = match.index,
@@ -55,7 +56,7 @@ export function replaceGroup(
       base += parts[idx++].length;
       consumed = 0;
     }
-    result[idx] += parts[idx].slice(consumed, at - base) + replacement;
+    result[idx] += parts[idx].slice(consumed, at - base) + value;
     while (base + parts[idx].length < end) {
       base += parts[idx++].length;
     }

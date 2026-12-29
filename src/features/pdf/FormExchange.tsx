@@ -1,8 +1,12 @@
+import { protectBackup, openBackup } from '../../lib/protectedBackup';
 import { useState } from 'react';
 import type { Studio } from './useStudio';
 import { importValues } from './formData';
 import { createTextFile, downloadFile } from '../../lib/storage';
 export default function FormExchange({ s }: { s: Studio }) {
+  const [password, change] = useState(''),
+    [repeat, again] = useState(''),
+    [busy, lock] = useState(false);
   const [info, say] = useState('');
   const values = new Map(s.values.map((v) => [v.name, v.value]));
   const fields = (s.fields ?? [])
@@ -18,27 +22,65 @@ export default function FormExchange({ s }: { s: Studio }) {
           : 'All editable required fields are filled.'}
       </p>
       <p>
-        JSON includes private answers in plain text. Import replaces matching editable values.
-        Review them before saving.
+        Empty passphrases export plain JSON. To protect your answers, enter at least 12 characters
+        twice. Enter the same passphrase once before importing protected answers. Import replaces
+        matching editable values. Review them before saving.
       </p>
+      <label>
+        Answers passphrase (optional)
+        <input
+          autoComplete="new-password"
+          type="password"
+          disabled={busy}
+          value={password}
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      {password && (
+        <label>
+          Repeat for export
+          <input
+            autoComplete="new-password"
+            type="password"
+            disabled={busy}
+            value={repeat}
+            onChange={(e) => again(e.target.value)}
+          />
+        </label>
+      )}
       <button
-        onClick={() => {
-          const blob = new Blob(
-            [
-              JSON.stringify(
-                { version: 1, fields: fields.map(({ name, value }) => ({ name, value })) },
-                null,
-                2,
-              ),
-            ],
-            { type: 'application/json' },
-          );
-          downloadFile({
-            ...createTextFile('answers.json'),
-            blob,
-            type: blob.type,
-            size: blob.size,
-          });
+        disabled={busy}
+        onClick={async () => {
+          lock(true);
+          say('');
+          try {
+            if (password && password !== repeat) throw Error('Passphrases do not match.');
+            const plain = new Blob(
+              [
+                JSON.stringify(
+                  { version: 1, fields: fields.map(({ name, value }) => ({ name, value })) },
+                  null,
+                  2,
+                ),
+              ],
+              { type: 'application/json' },
+            );
+            if (plain.size > 2000000) throw Error('Answers exceed the 2 MB limit.');
+            const blob = password ? await protectBackup(plain, password, 'ODF1') : plain;
+            downloadFile({
+              ...createTextFile(password ? 'answers.odform' : 'answers.json'),
+              blob,
+              type: blob.type,
+              size: blob.size,
+            });
+            change('');
+            again('');
+            say('Download requested. Keep the file and your passphrase safe.');
+          } catch (e) {
+            say(e instanceof Error ? e.message : 'Cannot export answers.');
+          } finally {
+            lock(false);
+          }
         }}
       >
         Export answers
@@ -47,20 +89,29 @@ export default function FormExchange({ s }: { s: Studio }) {
         Import answers
         <input
           type="file"
-          accept=".json"
+          disabled={busy}
+          accept=".json,.odform"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (!file) return;
             try {
-              if (file.size > 2000000) throw Error('Choose a file under 2 MB.');
-              const next = importValues(fields, await file.text());
+              lock(true);
+              if (file.size > 2000048) throw Error('Choose a file under 2 MB.');
+              const plain = file.name.toLowerCase().endsWith('.odform')
+                ? await openBackup(file, password, 'ODF1')
+                : file;
+              const next = importValues(fields, await plain.text());
               if (!confirm('Apply ' + next.length + ' answers to the open form?')) return;
               const names = new Set(next.map((x) => x.name));
               s.setValues((old) => [...old.filter((x) => !names.has(x.name)), ...next]);
+              change('');
+              again('');
               say('Imported ' + next.length + ' values. Review before saving.');
             } catch (e) {
               say(e instanceof Error ? e.message : 'Check this JSON file.');
+            } finally {
+              lock(false);
             }
           }}
         />

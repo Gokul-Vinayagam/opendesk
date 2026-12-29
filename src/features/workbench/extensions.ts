@@ -1,4 +1,13 @@
+import { brief } from './brief';
+import { proof } from './language';
+import { analyze } from './analysis';
 export const operations = [
+  'prepare brief',
+  'proofread English',
+  'extract tasks',
+  'extract topics',
+  'extract dates',
+  'extract amounts',
   'extract emails',
   'extract web links',
   'sort by length',
@@ -53,6 +62,29 @@ export function applyExtension(source: string, ext: Extension) {
   let lines = source.split(/\r?\n/);
   for (const step of ext.steps) {
     switch (step) {
+      case 'prepare brief':
+        lines = brief(lines.join('\n')).split('\n');
+        break;
+      case 'extract tasks':
+        lines = analyze(lines.join('\n')).actions.split('\n');
+        break;
+      case 'extract topics':
+        lines = analyze(lines.join('\n')).topics;
+        break;
+      case 'proofread English':
+        lines = lines.map(proof);
+        break;
+      case 'extract dates':
+        lines = lines.flatMap(
+          (v) =>
+            v.match(/\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b/g) ?? [],
+        );
+        break;
+      case 'extract amounts':
+        lines = lines.flatMap(
+          (v) => v.match(/(?:[₹€£$¥]|\b(?:INR|EUR|GBP|USD))\s?\d[\d,]*(?:\.\d+)?/gi) ?? [],
+        );
+        break;
       case 'extract emails':
         lines = lines.flatMap((l) => l.match(/[\w.+-]{1,128}@[\w.-]{1,255}\.[a-z]{2,63}/gi) ?? []);
         break;

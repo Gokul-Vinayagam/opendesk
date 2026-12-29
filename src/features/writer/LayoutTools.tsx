@@ -77,6 +77,16 @@ export default function LayoutTools({
         />
         Page numbers
       </label>
+      {s.numbers && (
+        <label>
+          <input
+            type="checkbox"
+            checked={!!s.totalPages}
+            onChange={(e) => change({ ...s, totalPages: e.target.checked })}
+          />
+          Include total pages in print and export
+        </label>
+      )}
       <span>Section breaks start a new page; page settings apply to the whole document.</span>
     </>
   );

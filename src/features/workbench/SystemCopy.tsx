@@ -1,3 +1,6 @@
+import LinkedFile from './LinkedFile';
+import type { Binding } from './deviceUpdate';
+import { digest, limit } from './snapshot';
 import { useEffect, useState } from 'react';
 import { getFile } from '../../lib/storage';
 const picker = (
@@ -6,6 +9,7 @@ const picker = (
   }
 ).showSaveFilePicker;
 export default function SystemCopy({ id }: { id: string }) {
+  const [binding, bind] = useState<Binding>();
   const [revision, reload] = useState(0);
   const [file, set] = useState<File>(),
     [message, say] = useState(''),
@@ -39,6 +43,7 @@ export default function SystemCopy({ id }: { id: string }) {
       });
       const latest = await getFile(id);
       if (!latest) throw Error('Removed');
+      bind(undefined);
       const target = await handle.createWritable();
       try {
         await target.write(latest.blob);
@@ -58,6 +63,7 @@ export default function SystemCopy({ id }: { id: string }) {
         if (a.some((v, j) => b[j] !== v)) throw Error('Verification failed.');
       }
 
+      if (latest.blob.size <= limit) bind({ id, handle, base: await digest(latest.blob) });
       say('Saved and verified ' + result.name + ' on this device.');
     } catch (e) {
       say(
@@ -91,6 +97,7 @@ export default function SystemCopy({ id }: { id: string }) {
         </>
       )}
       <p role="status">{message}</p>
+      {binding && <LinkedFile key={binding.id} binding={binding} bind={bind} />}
     </div>
   );
 }

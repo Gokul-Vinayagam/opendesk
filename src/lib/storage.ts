@@ -12,8 +12,11 @@ import { checkpoint, purgeHistory } from './recovery';
 // Backfill pre-index workspaces lazily, one missing file at a time. Keep the
 // existing database version so older installations can still open their data.
 export async function listCards(): Promise<FileInfo[]> {
+  return readCards(false);
+}
+async function readCards(repair: boolean): Promise<FileInfo[]> {
   const db = await database();
-  const tx = db.transaction(['files', 'settings'], 'readwrite');
+  const tx = db.transaction(['files', 'settings'], repair ? 'readwrite' : 'readonly');
   const settings = tx.objectStore('settings');
   const cards: FileInfo[] = [];
   const [ids, metadata] = await Promise.all([
@@ -40,10 +43,15 @@ export async function listCards(): Promise<FileInfo[]> {
       cards.push(item);
       continue;
     }
+    if (!repair) {
+      await tx.done;
+      return readCards(true);
+    }
     const file = await tx.objectStore('files').get(id);
     if (file) {
       const card = info(file);
       cards.push(card);
+      if (!settings.put) throw Error('Unable to repair the file index.');
       await settings.put(JSON.stringify(card), metaKey(id));
     }
   }

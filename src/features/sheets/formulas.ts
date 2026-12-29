@@ -61,9 +61,10 @@ export function calculate(
     parsers: Parser[] = [];
   let depth = 0,
     reads = 0;
+  const byName = new Map(book.sheets.map((s) => [s.name, s]));
+  const folded = new Map(book.sheets.map((s) => [s.name.toLowerCase(), s]));
   const find = (name?: string) =>
-    book.sheets.find((s) => s.name === name) ||
-    book.sheets.find((s) => s.name.toLowerCase() === name?.toLowerCase());
+    name === undefined ? undefined : (byName.get(name) ?? folded.get(name.toLowerCase()));
   const get = (name: string | undefined, r: number, c: number): Value => {
     const sheet = find(name);
     if (!sheet || r < 1 || c < 1 || r > 50000 || c > 1000) throw Parser.FormulaError.REF;
@@ -193,7 +194,8 @@ export function calculate(
     return value as Value;
   };
   for (const sheet of book.sheets)
-    for (const [ref, cell] of Object.entries(sheet.cells)) {
+    for (const ref of Object.keys(sheet.cells)) {
+      const cell = sheet.cells[ref];
       if (
         cell.input?.startsWith('=') &&
         cell.input.length <= 8192 &&

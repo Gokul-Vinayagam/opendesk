@@ -48,7 +48,15 @@ export async function docxExport(doc: WriterDocument, options: ReviewExport = {}
               children: [
                 new TextRun(doc.setup.footer),
                 ...(doc.setup.numbers
-                  ? [new TextRun({ children: ['  ', PageNumber.CURRENT] })]
+                  ? [
+                      new TextRun({
+                        children: [
+                          '  ',
+                          PageNumber.CURRENT,
+                          ...(doc.setup.totalPages ? [' / ', PageNumber.TOTAL_PAGES] : []),
+                        ],
+                      }),
+                    ]
                   : []),
               ],
             }),

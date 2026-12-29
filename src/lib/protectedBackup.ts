@@ -1,4 +1,3 @@
-const prefix = 'ODB2';
 const encoder = new TextEncoder();
 async function key(passphrase: string, salt: Uint8Array<ArrayBuffer>) {
   const source = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, [
@@ -12,7 +11,11 @@ async function key(passphrase: string, salt: Uint8Array<ArrayBuffer>) {
     ['encrypt', 'decrypt'],
   );
 }
-export async function protectBackup(data: Blob, passphrase: string) {
+export async function protectBackup(
+  data: Blob,
+  passphrase: string,
+  prefix: 'ODB2' | 'ODF1' = 'ODB2',
+) {
   if (passphrase.length < 12) throw Error('Choose a passphrase of at least 12 characters.');
   const salt = crypto.getRandomValues(new Uint8Array(16)),
     iv = crypto.getRandomValues(new Uint8Array(12));
@@ -24,10 +27,13 @@ export async function protectBackup(data: Blob, passphrase: string) {
   );
   return new Blob([header, payload], { type: 'application/octet-stream' });
 }
-export async function openBackup(data: Blob, passphrase: string) {
+export async function openBackup(data: Blob, passphrase: string, prefix: 'ODB2' | 'ODF1' = 'ODB2') {
   const header = new Uint8Array(await data.slice(0, 32).arrayBuffer());
-  if (new TextDecoder().decode(header.slice(0, 4)) !== prefix) return data;
-  if (!passphrase) throw Error('Enter the backup passphrase and select the file again.');
+  if (new TextDecoder().decode(header.slice(0, 4)) !== prefix) {
+    if (prefix === 'ODF1') throw Error('Choose a protected form answers file.');
+    return data;
+  }
+  if (!passphrase) throw Error('Enter the passphrase and select the file again.');
   if (data.size > 128 * 1024 * 1024 + 2000056 || data.size < 58)
     throw Error('Invalid backup size.');
   try {

@@ -1,3 +1,5 @@
+import { zipSync } from 'fflate';
+import { createTextFile, downloadFile } from '../../lib/storage';
 import { useEffect, useRef, useState } from 'react';
 import { importFiles, listCards, type FileInfo } from '../../lib/storage';
 import { workerRequest } from '../converter/worker';
@@ -90,6 +92,33 @@ export default function Batch({ draft }: { draft: string }) {
       <p role="status">{msg}</p>
       {output.length > 0 && (
         <>
+          <button
+            disabled={busy}
+            onClick={async () => {
+              lock(true);
+              try {
+                const files: Record<string, Uint8Array> = {};
+                for (const [i, f] of output.entries())
+                  files[i + 1 + '-' + f.name.replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(-100)] =
+                    new Uint8Array(await f.arrayBuffer());
+                const blob = new Blob([zipSync(files, { level: 0 }).slice()], {
+                  type: 'application/zip',
+                });
+                downloadFile({
+                  ...createTextFile('Processed files.zip'),
+                  blob,
+                  type: blob.type,
+                  size: blob.size,
+                });
+              } catch {
+                say('Could not package the results. Try fewer files.');
+              } finally {
+                lock(false);
+              }
+            }}
+          >
+            Download results as ZIP
+          </button>
           <ul>
             {output.map((file, i) => (
               <li key={i}>
