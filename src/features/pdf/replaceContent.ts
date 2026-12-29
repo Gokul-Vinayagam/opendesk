@@ -62,7 +62,8 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
       return 1;
     }
     const replacement = await doc.embedPng(change.image);
-    if (uses.filter((x) => x.key === selected).length === 1) objects.set(key, replacement.ref);
+    if (change.allUses || uses.filter((x) => x.key === selected).length === 1)
+      objects.set(key, replacement.ref);
     else {
       if (!draw.isolated) refuse();
       const unique = objects.uniqueKey('OpenDesk');
@@ -227,10 +228,9 @@ async function apply(doc: PDFDocument, change: Replacement) {
     throw new ReplacementError(
       'No matching editable content. Check capitalization, page range and text options.',
     );
+  const matches = total + ' match' + (total === 1 ? '' : 'es');
   return (
-    total +
-    ' match' +
-    (total === 1 ? '' : 'es') +
+    matches +
     ' across ' +
     hits.length +
     ' of ' +

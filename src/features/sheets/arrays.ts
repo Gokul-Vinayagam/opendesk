@@ -1,3 +1,4 @@
+import { inverse } from './inverse';
 import { matrixTools } from './matrixTools';
 import { includeMask } from './mask';
 import { elementWise } from './elementWise';
@@ -61,6 +62,10 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
     return matrixTools(name, args, range, charge);
   if (name === 'TEXTSPLIT') return textSplit(args, range, charge);
   const rows = range(source);
+  if (name === 'MINVERSE') {
+    if (args.length !== 1) throw Error('#VALUE!');
+    return inverse(rows, charge);
+  }
   if (name === 'SORTBY') return sortBy(rows, args, range);
   if (name === 'WRAPROWS' || name === 'WRAPCOLS') return wrap(name, rows, args, charge);
   if (!['FILTER', 'SORT', 'UNIQUE', 'TRANSPOSE'].includes(name))

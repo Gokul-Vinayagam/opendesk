@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { compare, type Binding } from './deviceUpdate';
+import { useWords } from '../../lib/locale';
+import { differences, projectLines } from './projectText';
+export default function CompareLink({ binding }: { binding: Binding }) {
+  const t = useWords(),
+    [preview, show] = useState<ReturnType<typeof differences>>(),
+    [msg, say] = useState(''),
+    [busy, lock] = useState(false);
+  async function read() {
+    lock(true);
+    say('Reading saved versions…');
+    show(undefined);
+    try {
+      const { local, file } = await compare(binding);
+      const [a, b] = await Promise.all([
+        projectLines(local),
+        projectLines({ name: file.name, blob: file }),
+      ]);
+      const result = differences(a, b);
+      show(result);
+      say(
+        result.left || result.right
+          ? 'Changed region after excluding common beginning and end. Showing up to 30 lines per version and 300 characters per line.'
+          : 'No visible text changes. Formatting and other data may differ.',
+      );
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Cannot compare these files.');
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <div>
+      <button disabled={busy} onClick={() => void read()}>
+        {t('Compare versions')}
+      </button>
+      <p role="status">{msg}</p>
+      {preview && (
+        <>
+          <p>Saved text snapshot only. Run the comparison again after edits.</p>
+          <label>
+            Workspace · {preview.left} lines
+            <textarea readOnly rows={5} value={preview.local} />
+          </label>
+          <label>
+            Device · {preview.right} lines
+            <textarea readOnly rows={5} value={preview.device} />
+          </label>
+          <button
+            onClick={() => {
+              show(undefined);
+              say('');
+            }}
+          >
+            Close comparison
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

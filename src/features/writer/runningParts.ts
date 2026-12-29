@@ -40,7 +40,8 @@ export function readRunning(
   }
   const first = children(section, 'titlePg')[0];
   if (first && !['0', 'false', 'off'].includes(attribute(first, 'val'))) {
-    const { header, footer, numbers } = read('first');
+    const { header, footer, numbers, totalPages } = read('first');
+    if (totalPages) setup.totalPages = true;
     setup.first = { header, footer, numbers };
   }
 }

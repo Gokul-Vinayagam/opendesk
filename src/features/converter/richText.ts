@@ -37,9 +37,13 @@ export function paragraphText(p: Element) {
     .map((v) => v.text)
     .join('');
 }
-export function textRuns(paragraphs: Element[], color: (el: Element) => string | undefined) {
+export function textRuns(
+  paragraphs: Element[],
+  color: (el: Element) => string | undefined,
+  labels = listLabels(paragraphs),
+) {
   const runs: Run[] = [];
-  const labels = listLabels(paragraphs);
+
   for (const [index, p] of paragraphs.entries()) {
     if (index) runs.push({ text: '\n' });
     for (const { text, style } of parts(p, labels[index])) {
@@ -124,8 +128,7 @@ export function currentRuns(o: { runs?: Run[]; text: string }) {
   return o.runs?.map((r) => r.text).join('') === o.text ? o.runs : undefined;
 }
 
-export function listText(paragraphs: Element[]) {
-  const labels = listLabels(paragraphs);
+export function listText(paragraphs: Element[], labels = listLabels(paragraphs)) {
   return paragraphs
     .map((p, i) =>
       parts(p, labels[i])

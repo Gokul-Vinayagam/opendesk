@@ -2,6 +2,7 @@ import { rangeOf, type Value } from './model';
 export const arrayNames = [
   'FREQUENCY',
   'MMULT',
+  'MINVERSE',
   'MUNIT',
   'TRIMRANGE',
   'SORTBY',

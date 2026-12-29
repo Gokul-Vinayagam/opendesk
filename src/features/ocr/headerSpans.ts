@@ -17,3 +17,21 @@ export function headerSpans(rows: string[][], depth: number, sourcePage: boolean
     }
   return out;
 }
+
+export function bodySpans(rows: string[][], depth: number, trace: boolean) {
+  const column = trace ? 1 : 0;
+  const out: { r: number; end: number; column: number }[] = [];
+  const hasData = (row: string[]) => row.slice(column + 1).some((v) => v.trim());
+  for (let r = depth; r < rows.length && out.length < 250; r++) {
+    if (!rows[r][column]?.trim() || !hasData(rows[r])) continue;
+    let end = r;
+    while (end + 1 < rows.length) {
+      const next = rows[end + 1];
+      if (next[column] || !hasData(next) || (trace && next[0] !== rows[r][0])) break;
+      end++;
+    }
+    if (end > r) out.push({ r, end, column });
+    r = end;
+  }
+  return out;
+}

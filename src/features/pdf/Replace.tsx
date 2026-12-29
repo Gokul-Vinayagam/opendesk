@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { ImageInput } from './Signature';
 import type { Studio } from './useStudio';
 export default function Replace({ s, page }: { s: Studio; page: number }) {
-  const [ordinal, choose] = useState('');
+  const [allUses, together] = useState(false),
+    [ordinal, choose] = useState('');
   const [all, setAll] = useState(false),
     [partial, setPartial] = useState(false);
   const [fit, scale] = useState(false);
@@ -126,14 +127,25 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         Leave blank for a single image. Count direct object draws from 1, including forms. Review
         the saved copy.
       </p>
+      <label>
+        <input type="checkbox" checked={allUses} onChange={(e) => together(e.target.checked)} />
+        Replace every use of the selected image resource on this page
+      </label>
       <ImagePlacement s={s} page={page} ordinal={Number(ordinal || 1)} />
       <ImageInput
-        label={ordinal ? 'Replace chosen image in copy' : 'Replace single image in copy'}
+        label={
+          allUses
+            ? 'Replace repeated image in copy'
+            : ordinal
+              ? 'Replace chosen image in copy'
+              : 'Replace single image in copy'
+        }
         onImage={(image) =>
           s.copy('replace', undefined, {
             kind: 'image',
             page,
             image,
+            allUses,
             ordinal: ordinal ? Number(ordinal) : undefined,
           })
         }

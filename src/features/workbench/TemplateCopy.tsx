@@ -67,6 +67,24 @@ export default function TemplateCopy({
           worksheet labels. Enter Name=Value on each line. Formulas and protected sheets stay
           unchanged. Leave blank to copy as is.
         </p>
+        <button
+          disabled={!id || busy}
+          onClick={async () => {
+            lock(true);
+            try {
+              const { discoverFields } = await import('./projectText');
+              const next = await discoverFields(id, fields);
+              setFields(next.result);
+              say(next.count + ' new fields found. Enter a value after each equals sign.');
+            } catch (e) {
+              say(e instanceof Error ? e.message : 'Check the project.');
+            } finally {
+              lock(false);
+            }
+          }}
+        >
+          {t('Find template fields')}
+        </button>
         <label>
           Template values
           <textarea

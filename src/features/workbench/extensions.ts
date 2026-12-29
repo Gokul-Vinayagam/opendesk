@@ -1,59 +1,12 @@
-import { auditTranslations, translateSaved } from './memory';
+import { joinSplit, removeExtraSpaces } from './ocrLines';
+import { translateSentences, auditTranslations, translateSaved } from './memory';
 import { topics } from './query';
 import { gloss } from './gloss';
 import { brief } from './brief';
 import { proof } from './language';
 import { analyze } from './analysis';
-export const operations = [
-  'English to Tamil terms',
-  'Tamil to English terms',
-  'English to Hindi terms',
-  'Hindi to English terms',
-  'Tamil to Hindi terms',
-  'Hindi to Tamil terms',
-  'audit saved translations',
-  'translate saved lines',
-  'reverse saved translations',
-  'prepare brief',
-  'proofread English',
-  'extract tasks',
-  'number sentences',
-  'extract questions',
-  'extract action statements',
-  'extract amount statements',
-  'extract risks',
-  'extract decisions',
-  'extract topics',
-  'extract dates',
-  'extract amounts',
-  'extract emails',
-  'extract web links',
-  'sort by length',
-  'count occurrences',
-  'trim columns',
-  'TSV to quoted CSV',
-  'Markdown checklist',
-  'remove bullets',
-  'trim',
-  'collapse spaces',
-  'remove blank lines',
-  'unique lines',
-  'sort lines',
-  'uppercase',
-  'lowercase',
-  'number lines',
-  'reverse lines',
-  'remove numbering',
-  'normalize Unicode',
-  'quote CSV fields',
-  'sentence case',
-] as const;
-type Operation = (typeof operations)[number];
-export interface Extension {
-  name: string;
-  steps: Operation[];
-  version: 1;
-}
+import { operations, type Extension } from './operations';
+export { operations, type Extension } from './operations';
 export const sample: Extension = {
   version: 1,
   name: 'Clean checklist',
@@ -90,6 +43,15 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       ).text.split('\n');
     }
     switch (step) {
+      case 'match sentences with saved translations':
+        lines = translateSentences(lines.join('\n'), pairs).result.split('\n');
+        break;
+      case 'join split OCR words':
+        lines = joinSplit(lines);
+        break;
+      case 'remove repeated spaces before punctuation':
+        lines = lines.map(removeExtraSpaces);
+        break;
       case 'audit saved translations':
         lines = auditTranslations(lines.join('\n'), pairs).result.split('\n');
         break;

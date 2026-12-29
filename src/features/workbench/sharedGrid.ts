@@ -88,12 +88,28 @@ export function filterRows(
   query: string,
   header: boolean,
   order: number,
+  mode = 'contains',
 ) {
   const key = query.trim().normalize().toLowerCase(),
     read = (r: string[]) => r[column] ?? '';
-  const matches = rows
-    .slice(Number(header))
-    .filter((r) => read(r).normalize().toLowerCase().includes(key));
+  const matches = rows.slice(Number(header)).filter((r) => {
+    const cell = read(r).normalize().toLowerCase();
+    if (mode === 'blank') return !cell.trim();
+    if (mode === 'equal') return cell.trim() === key;
+    if (mode === 'exclude') return !cell.includes(key);
+    if (mode === 'above' || mode === 'below') {
+      const n = Number(cell),
+        target = Number(key);
+      return (
+        !!cell.trim() &&
+        !!key &&
+        Number.isFinite(n) &&
+        Number.isFinite(target) &&
+        (mode === 'above' ? n > target : n < target)
+      );
+    }
+    return cell.includes(key);
+  });
   if (order) {
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     matches.sort((a, b) => order * collator.compare(read(a), read(b)));

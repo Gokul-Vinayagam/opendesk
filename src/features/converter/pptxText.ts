@@ -1,3 +1,4 @@
+import { listLabels } from './listLabels';
 import { textSources } from './pptxGeometry';
 import { children, descendants } from './xml';
 
@@ -118,4 +119,18 @@ export function pptxText(
     align: align === 'ctr' ? 'center' : align === 'r' ? 'right' : 'left',
     vertical: anchor === 'ctr' ? 'middle' : anchor === 'b' ? 'bottom' : 'top',
   };
+}
+
+export function inheritedLabels(
+  shape: Element,
+  paragraphs: Element[],
+  layout?: Document,
+  master?: Document,
+) {
+  const { parent, base, style } = textSources(shape, layout, master);
+  return listLabels(paragraphs, [
+    child(child(parent, 'txBody'), 'lstStyle'),
+    child(child(base, 'txBody'), 'lstStyle'),
+    child(master && descendants(master, 'txStyles')[0], style + 'Style'),
+  ]);
 }

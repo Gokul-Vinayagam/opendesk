@@ -1,3 +1,4 @@
+import { inheritedLabels } from './pptxText';
 import { sides, parseCrop, validCrop } from '../slides/crop';
 import { listText, textRuns } from './richText';
 export { paragraphText } from './richText';
@@ -209,8 +210,9 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
           if (!item.shape && (!editable || shape !== 'ellipse')) item.kind = 'text';
-          item.text = listText(texts);
-          if (editable) item.runs = textRuns(texts, solid);
+          const labels = inheritedLabels(element, texts, layout, master);
+          item.text = listText(texts, labels);
+          if (editable) item.runs = textRuns(texts, solid, labels);
           Object.assign(item, pptxText(element, pres, layout, master, solid, theme));
         }
       }

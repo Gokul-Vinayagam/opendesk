@@ -1,10 +1,14 @@
 # OpenDesk
 
+**Compare and reuse saved work** · Compare linked file text before an update. Find template placeholders in Writer, Sheets and Slides. Layout downloads can be passphrase-protected. Translation pairs have their own opt-in for backup and restore. Review [support and limits across 20 areas](docs/suite-advances.md).
+
+**Office and PDF updates** · Import inherited slide numbering and supported Word page fields. Use MINVERSE and seven more pivot metrics, confirm vertical OCR label merges and combine batch form results as a single flattened PDF. Combined output exposes every included record to its recipients.
+
 **Reopen older versions** · In Recovery, browse an .odbackup and restore one file as a separate copy. Current work stays intact. Open the restored version in another tab, or reuse a native project with new placeholder values. For automatic protected copies, choose a portable backup in Folder sync and enter the passphrase twice.
 
 **Editing and export** · Adjust reversible PPTX picture crops, check Writer page numbers, inspect rows behind a pivot total, or import supported fixed Excel arrays. You can also flatten filled PDF copies, download reviewed OCR tables as CSV, filter a shared grid for a local export and list missing translations. See the [20-area checklist and limitations](docs/suite-advances.md). Cropping retains the original pixels and flattening leaves answers readable.
 
-**Portable projects and batch forms** · In Recovery, choose files for a smaller backup. Split view can package a named layout with its saved files. Folder sync can save one verified package when watched files change. Include any linked attachments separately. For PDF Studio, start with a blank form, choose the matching workbook rows, review the answers and download a ZIP of separate PDFs. These exports are unencrypted unless you explicitly set a backup passphrase in Recovery.
+**Portable projects and batch forms** · In Recovery, choose files for a smaller backup. Split view can package a named layout with its saved files. Folder sync can save one verified package when watched files change. Include any linked attachments separately. For PDF Studio, start with a blank form, choose the matching workbook rows, review the answers and download a ZIP of separate PDFs. PDF batches are unencrypted. Set a passphrase in Recovery, Folder sync or the layout download panel to protect the corresponding backup.
 
 **Editing** · Choose Roman or alphabetic page numbering in Writer. Slides imports common numbered lists as editable text. Sheets supports matrix operations and up to six row levels in a pivot. Review proposed merged headers in OCR Studio. In Workbench, reuse exact translations across files, paste a block in a shared table or supply template fields for a new project. See the [workflow guide](docs/suite-advances.md) for scope and compatibility limits.
 

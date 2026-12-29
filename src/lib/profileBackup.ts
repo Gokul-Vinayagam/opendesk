@@ -1,5 +1,6 @@
 import { readWriter, defaultSetup } from '../features/writer/model';
 import { parseExtension } from '../features/workbench/extensions';
+import { memoryPairs, mergePairs } from '../features/workbench/memory';
 import { gloss } from '../features/workbench/gloss';
 import type { Layout } from '../features/workbench/Layouts';
 import type { IDBPTransaction } from 'idb';
@@ -14,6 +15,7 @@ const keys = [
   'theme',
   'accent',
   'office-glossary',
+  'translation-pairs',
   'writer-templates',
   'editor-layouts-v1',
   'workbench-extensions',
@@ -47,6 +49,11 @@ export function validateProfile(data: unknown, ids: Set<string>): Profile {
     if (typeof raw !== 'string') invalid();
     if (key === 'theme' || key === 'accent' || key === 'workspace-language') {
       if (!preferences[key].includes(raw)) invalid();
+      clean[key] = raw;
+      continue;
+    }
+    if (key === 'translation-pairs') {
+      memoryPairs(raw);
       clean[key] = raw;
       continue;
     }
@@ -101,8 +108,13 @@ export function validateProfile(data: unknown, ids: Set<string>): Profile {
 export async function gatherProfile(
   get: (key: string) => Promise<string | undefined>,
   ids: Set<string>,
+  includeTranslations = false,
 ) {
-  const pairs = await Promise.all(keys.map(async (k) => [k, await get(k)]));
+  const pairs = await Promise.all(
+    keys
+      .filter((k) => includeTranslations || k !== 'translation-pairs')
+      .map(async (k) => [k, await get(k)]),
+  );
   return validateProfile(Object.fromEntries(pairs), ids);
 }
 export async function restoreProfile(
@@ -117,6 +129,11 @@ export async function restoreProfile(
     const value = data[key];
     if (!value) continue;
     const current = await store.get(key);
+    if (key === 'translation-pairs') {
+      if (!current) await store.put(value, key);
+      else if (mergeNamed) await store.put(mergePairs(current, value), key);
+      continue;
+    }
     if (!current || (key !== 'office-glossary' && current === '[]')) await store.put(value, key);
     else if (mergeNamed && key !== 'office-glossary' && !Object.hasOwn(preferences, key)) {
       const combined = combineNamed(
