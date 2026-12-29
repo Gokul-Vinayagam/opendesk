@@ -1,6 +1,6 @@
 import { downloadRows } from '../../lib/csvCopy';
 import SpanReview from './SpanReview';
-import { bodySpans, headerSpans } from './headerSpans';
+import { nestedSpans, headerSpans } from './headerSpans';
 import { useWords } from '../../lib/locale';
 import { inferCuts } from './boundaries';
 import Repair from './Repair';
@@ -24,9 +24,11 @@ export default function TableReview({
   const [all, combine] = useState(false),
     [skip, omit] = useState(true),
     [trace, track] = useState(false);
+  const [levels, setLevels] = useState(1);
   const [selected, choose] = useState<number[]>([]),
     [withPage, remember] = useState(false);
   function resetSpans() {
+    setLevels(1);
     choose([]);
     setDepth(0);
     skipSpan([]);
@@ -61,8 +63,8 @@ export default function TableReview({
     [rows, depth, withPage, excessive],
   );
   const body = useMemo(
-    () => (excessive ? [] : bodySpans(rows, depth, withPage)),
-    [rows, depth, withPage, excessive],
+    () => (excessive ? [] : nestedSpans(rows, depth, withPage, levels)),
+    [rows, depth, withPage, excessive, levels],
   );
   async function create() {
     working(true);
@@ -188,6 +190,8 @@ export default function TableReview({
             )}
             {!excessive && rows.length > 1 && (
               <SpanReview
+                levels={levels}
+                setLevels={setLevels}
                 rows={rows}
                 depth={depth}
                 setDepth={setDepth}

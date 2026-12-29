@@ -1,5 +1,7 @@
 import { rangeOf, type Value } from './model';
 export const arrayNames = [
+  'TREND',
+  'GROWTH',
   'FREQUENCY',
   'MMULT',
   'MINVERSE',

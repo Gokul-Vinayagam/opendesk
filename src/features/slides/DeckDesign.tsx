@@ -1,7 +1,8 @@
 import SelectionStyle from './SelectionStyle';
 import BuildSequence from './BuildSequence';
 import { useState } from 'react';
-import { arrangeSlide } from './AutoGrid';
+import { useWords } from '../../lib/locale';
+import { bestGrid, arrangeSlide } from './AutoGrid';
 import { themes, applyTheme } from './templates';
 import { promoteToMaster } from './master';
 import MasterEditor from './MasterEditor';
@@ -17,6 +18,7 @@ export default function DeckDesign({
   selected: string;
   change: (fn: (d: Deck) => Deck) => void;
 }) {
+  const t = useWords();
   const [preserve, keep] = useState(false);
   const [warning, warn] = useState('');
   const [open, setOpen] = useState(false);
@@ -39,6 +41,23 @@ export default function DeckDesign({
         </label>
         {s.items.length >= 2 && s.items.length <= 12 && (
           <>
+            <button
+              title="Try one to four columns and keep rotation and proportions"
+              onClick={() => {
+                const result = bestGrid(s);
+                if (result === s) {
+                  warn('No grid fits these objects. Resize narrow objects first.');
+                  return;
+                }
+                warn('');
+                change((d) => ({
+                  ...d,
+                  slides: d.slides.map((v) => (v.id === s.id ? result : v)),
+                }));
+              }}
+            >
+              {t('Best fit grid')}
+            </button>
             <label>
               <input type="checkbox" checked={preserve} onChange={(e) => keep(e.target.checked)} />
               Keep rotation and proportions

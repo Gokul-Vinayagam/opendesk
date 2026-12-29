@@ -3,6 +3,8 @@ import { headerSpans, bodySpans } from './headerSpans';
 export default function SpanReview({
   rows,
   depth,
+  levels,
+  setLevels,
   setDepth,
   omitSpan,
   skipSpan,
@@ -14,6 +16,8 @@ export default function SpanReview({
 }: {
   rows: string[][];
   depth: number;
+  levels: number;
+  setLevels: (v: number) => void;
   setDepth: (n: number) => void;
   omitSpan: number[];
   skipSpan: (v: number[]) => void;
@@ -64,6 +68,21 @@ export default function SpanReview({
           ))}
         </>
       )}
+      <label>
+        Row label columns
+        <select
+          value={levels}
+          onChange={(e) => {
+            setLevels(+e.target.value);
+            choose([]);
+            saved('');
+          }}
+        >
+          {[1, 2, 3, 4, 5].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
       <h4>{t('Merge row labels')}</h4>
       <p>
         Check labels that apply to the following rows. Suggestions stop at blank records, new labels
@@ -73,7 +92,7 @@ export default function SpanReview({
       {body.length > 0 && (
         <div style={{ maxHeight: 220, overflow: 'auto' }}>
           {body.map(({ r, end, column }, i) => (
-            <label key={r}>
+            <label key={r + '-' + column}>
               <input
                 type="checkbox"
                 checked={selected.includes(i)}
@@ -82,7 +101,7 @@ export default function SpanReview({
                   saved('');
                 }}
               />
-              Rows {r + 1}–{end + 1} · {rows[r][column].slice(0, 80)}
+              Column {column + 1} · Rows {r + 1}–{end + 1} · {rows[r][column].slice(0, 80)}
             </label>
           ))}
         </div>

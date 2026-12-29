@@ -1,3 +1,4 @@
+import { forecast } from './forecast';
 import { inverse } from './inverse';
 import { matrixTools } from './matrixTools';
 import { includeMask } from './mask';
@@ -19,6 +20,7 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
       ? matrix(expr[1].toUpperCase(), splitArgs(expr[2]), ctx, depth + 1)
       : block(ref, ctx);
   }
+  if (name === 'TREND' || name === 'GROWTH') return forecast(name, args, range, charge);
   if (name === 'VSTACK' || name === 'HSTACK') {
     const list = args.map(range),
       vertical = name === 'VSTACK';

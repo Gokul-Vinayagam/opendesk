@@ -53,3 +53,19 @@ export function arrangeSlide(s: Slide, columns: number, preserve = false): Slide
   };
   return result.items.some((o, i) => o === s.items[i]) ? s : result;
 }
+
+export function bestGrid(slide: Slide) {
+  let best = slide,
+    score = -Infinity;
+  for (let cols = 1; cols <= Math.min(4, slide.items.length); cols++) {
+    const next = arrangeSlide(slide, cols, true);
+    if (next === slide) continue;
+    const ratios = next.items.map((item, i) => item.width / slide.items[i].width);
+    const value = Math.min(...ratios) + (0.15 * ratios.reduce((s, n) => s + n, 0)) / ratios.length;
+    if (value > score) {
+      best = next;
+      score = value;
+    }
+  }
+  return best;
+}

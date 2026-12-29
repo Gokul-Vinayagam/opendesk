@@ -1,8 +1,11 @@
+import MergeText, { type MergeSource } from './MergeText';
+import { textRegions } from './reconcile';
 import { useState } from 'react';
 import { compare, type Binding } from './deviceUpdate';
 import { useWords } from '../../lib/locale';
 import { differences, projectLines } from './projectText';
 export default function CompareLink({ binding }: { binding: Binding }) {
+  const [source, merge] = useState<MergeSource>();
   const t = useWords(),
     [preview, show] = useState<ReturnType<typeof differences>>(),
     [msg, say] = useState(''),
@@ -11,14 +14,20 @@ export default function CompareLink({ binding }: { binding: Binding }) {
     lock(true);
     say('Reading saved versions…');
     show(undefined);
+    merge(undefined);
     try {
-      const { local, file } = await compare(binding);
+      const { local, file, hash, device } = await compare(binding);
       const [a, b] = await Promise.all([
         projectLines(local),
         projectLines({ name: file.name, blob: file }),
       ]);
       const result = differences(a, b);
       show(result);
+      if (
+        (result.left || result.right) &&
+        [local, file].every((f) => /\.(txt|md)$/i.test(f.name) && f.size <= 1000000)
+      )
+        merge({ regions: textRegions(a, b), hash, device });
       say(
         result.left || result.right
           ? 'Changed region after excluding common beginning and end. Showing up to 30 lines per version and 300 characters per line.'
@@ -47,9 +56,11 @@ export default function CompareLink({ binding }: { binding: Binding }) {
             Device · {preview.right} lines
             <textarea readOnly rows={5} value={preview.device} />
           </label>
+          {source && <MergeText source={source} binding={binding} />}
           <button
             onClick={() => {
               show(undefined);
+              merge(undefined);
               say('');
             }}
           >

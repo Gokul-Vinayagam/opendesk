@@ -107,3 +107,44 @@ export function translateSentences(text: string, raw: string, reverse = false) {
     .join('');
   return { matched, remaining, result };
 }
+
+// Review exact entries only. Do not guess a translated amount or repair it automatically.
+export function translationChecks(text: string, raw: string, reverse = false) {
+  const pairs = memoryPairs(raw, reverse);
+  if (!pairs.size) throw Error('Add translation pairs first.');
+  const issues: string[] = [];
+  let reviewed = 0;
+  const tokens = (s: string, pattern: RegExp) => (s.match(pattern) ?? []).sort().join('\u0000');
+  const check = (s: string, t: string, re: RegExp) => tokens(s, re) !== tokens(t, re);
+  const seen = new Set<string>();
+  text.split(/\r\n?|\n/).forEach((line, i) =>
+    line.split('\t').forEach((v, j) => {
+      const key = v.trim().normalize('NFC'),
+        value = pairs.get(key);
+      if (!value || seen.has(key)) return;
+      seen.add(key);
+      reviewed++;
+      const differences = [];
+      if (check(key, value, /[+-]?\p{Nd}+(?:[,.]\p{Nd}+)*%?/gu)) differences.push('numbers');
+      if (check(key, value, /\{\{[^{}]+\}\}/g)) differences.push('placeholders');
+      if (check(key, value, /https?:\/\/[^\s]+/gi)) differences.push('links');
+      if (differences.length)
+        issues.push(
+          'Row ' +
+            (i + 1) +
+            ', cell ' +
+            (j + 1) +
+            ' · ' +
+            differences.join(', ') +
+            '\n' +
+            key +
+            '\n' +
+            value,
+        );
+    }),
+  );
+  const summary = reviewed + ' distinct matches · ' + issues.length + ' to review';
+  const result = [summary, ...issues].join('\n\n');
+  if (result.length > 200000) throw Error('Review fewer lines.');
+  return { summary, result };
+}

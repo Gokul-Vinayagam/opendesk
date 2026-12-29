@@ -43,9 +43,27 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
 }
 
 // Shift each boundary by the cumulative length change to its left.
-// A boundary inside a changed match has no unambiguous destination.
+// Keep adjustments next to corresponding spaces if the same word structure survives.
+function wordBoundaries(find: string, text: string) {
+  const spaces = (s: string) => Array.from(s.matchAll(/ +/g));
+  const from = spaces(find),
+    to = spaces(text);
+  const map = new Map<number, number>();
+  if (
+    from.length === to.length &&
+    find.startsWith(' ') === text.startsWith(' ') &&
+    find.endsWith(' ') === text.endsWith(' ')
+  ) {
+    from.forEach((span, i) => {
+      map.set(span.index, to[i].index);
+      map.set(span.index + span[0].length, to[i].index + to[i][0].length);
+    });
+  }
+  return map;
+}
 export function moveSpacing(offsets: Adjustment[], before: string, find: string, text: string) {
   if (!find || !offsets.length || find.length === text.length) return offsets;
+  const words = wordBoundaries(find, text);
   let next = before.indexOf(find),
     shift = 0;
   const out: Adjustment[] = [];
@@ -54,7 +72,12 @@ export function moveSpacing(offsets: Adjustment[], before: string, find: string,
       shift += text.length - find.length;
       next = before.indexOf(find, next + find.length);
     }
-    if (next >= 0 && next < at) return;
+    if (next >= 0 && next < at) {
+      const position = words.get(at - next);
+      if (position === undefined) return;
+      out.push({ at: next + position + shift, value });
+      continue;
+    }
     out.push({ at: at + shift, value });
   }
   return out;

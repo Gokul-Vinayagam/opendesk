@@ -1,3 +1,4 @@
+import MergeProjects from './MergeProjects';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type FileInfo } from '../../lib/storage';
@@ -97,6 +98,7 @@ export default function TemplateCopy({
           />
         </label>
       </details>
+      {id && <MergeProjects key={id} id={id} name={name} clean={clean} list={list} />}
       {clean && (
         <p>Review the copy before sharing. Links, tracked edits and embedded content remain.</p>
       )}

@@ -1,5 +1,9 @@
 # OpenDesk
 
+**Batch templates** · In Split view, open **Use a file as a template**, choose a saved Writer, Sheets or Slides project and supply a name. Under **Create a batch from rows**, paste a table or load a saved workbook range. The first row should match fields such as {{Name}}. Prepare up to 50 copies and download them in one unencrypted ZIP. Choose native projects or DOCX, XLSX and PPTX. The original stays unchanged.
+
+**Review and recovery** · Generate a Sheets answer template for PDF forms, compare numeric claims across files and check translation placeholders. You can also recover a separate version from local history and merge changed text from a linked file into a new copy. See [supported workflows and remaining limits](docs/suite-advances.md).
+
 **Compare and reuse saved work** · Compare linked file text before an update. Find template placeholders in Writer, Sheets and Slides. Layout downloads can be passphrase-protected. Translation pairs have their own opt-in for backup and restore. Review [support and limits across 20 areas](docs/suite-advances.md).
 
 **Office and PDF updates** · Import inherited slide numbering and supported Word page fields. Use MINVERSE and seven more pivot metrics, confirm vertical OCR label merges and combine batch form results as a single flattened PDF. Combined output exposes every included record to its recipients.

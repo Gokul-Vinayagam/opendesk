@@ -35,3 +35,30 @@ export function bodySpans(rows: string[][], depth: number, trace: boolean) {
   }
   return out;
 }
+
+// Detect row labels in more than one hierarchy level. A populated or changed parent begins a new group.
+export function nestedSpans(rows: string[][], depth: number, trace: boolean, levels: number) {
+  if (levels <= 1) return bodySpans(rows, depth, trace);
+  const first = Number(trace);
+  const result: ReturnType<typeof bodySpans> = [];
+  for (let col = first; col < first + Math.min(5, levels); col++) {
+    const hasData = (r: string[]) => r.slice(col + 1).some((s) => s.trim());
+    for (let r = depth; r < rows.length && result.length < 250; r++) {
+      if (!rows[r][col]?.trim() || !hasData(rows[r])) continue;
+      let end = r;
+      while (end + 1 < rows.length) {
+        const next = rows[end + 1];
+        if (
+          next.slice(first, col + 1).some(Boolean) ||
+          !hasData(next) ||
+          (trace && next[0] !== rows[r][0])
+        )
+          break;
+        end++;
+      }
+      if (end > r) result.push({ r, end, column: col });
+      r = end;
+    }
+  }
+  return result;
+}

@@ -30,15 +30,25 @@ export async function copyProject(
   clean = false,
   fields = '',
 ) {
+  const project = await prepareProject(f, name, clean, templateValues(fields));
+  if (project.kind === 'writer') return (await import('../writer/model')).saveWriter(project.data);
+  if (project.kind === 'sheets') return (await import('../sheets/model')).saveBook(project.data);
+  return (await import('../slides/model')).saveDeck(project.data);
+}
+export async function prepareProject(
+  f: Pick<StoredFile, 'name' | 'blob'> | undefined,
+  name: string,
+  clean: boolean,
+  data: Map<string, string>,
+) {
   if (!f || !name.trim() || name.length > 80 || /[\\/]/.test(name))
     throw Error('Choose a local template and a name up to 80 characters without slashes.');
-  const data = templateValues(fields);
   const raw = await f.blob.text(),
     newId = crypto.randomUUID();
   if (data.size && (raw.match(/\{\{/g)?.length ?? 0) > 10000)
     throw Error('Use a template with fewer fields.');
   if (/\.opendoc$/i.test(f.name)) {
-    const { readWriter, saveWriter } = await import('../writer/model');
+    const { readWriter } = await import('../writer/model');
     const doc = readWriter(raw);
     if (clean) {
       delete doc.attachments;
@@ -57,11 +67,11 @@ export async function copyProject(
         }
       readWriter(JSON.stringify(doc));
     }
-    return saveWriter({ ...doc, id: newId, name });
+    return { kind: 'writer' as const, data: { ...doc, id: newId, name } };
   }
   if (/\.opensheet$/i.test(f.name)) {
     const { readNative } = await import('../sheets/validate');
-    const { saveBook } = await import('../sheets/model');
+
     const book = readNative(raw);
     if (clean)
       for (const sheet of book.sheets) {
@@ -79,10 +89,10 @@ export async function copyProject(
       }
       readNative(JSON.stringify(book));
     }
-    return saveBook({ ...book, id: newId, name });
+    return { kind: 'sheets' as const, data: { ...book, id: newId, name } };
   }
   if (/\.openslides$/i.test(f.name)) {
-    const { readDeck, saveDeck } = await import('../slides/model');
+    const { readDeck } = await import('../slides/model');
     const deck = readDeck(raw);
     if (clean) {
       delete deck.attachments;
@@ -103,7 +113,7 @@ export async function copyProject(
       }
       readDeck(JSON.stringify(deck));
     }
-    return saveDeck({ ...deck, id: newId, name });
+    return { kind: 'slides' as const, data: { ...deck, id: newId, name } };
   }
   throw Error('Choose a Writer, Sheets or Slides project.');
 }

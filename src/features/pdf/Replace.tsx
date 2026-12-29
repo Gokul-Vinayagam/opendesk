@@ -60,10 +60,11 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       <p>
         Edits are saved in a separate copy. Each edited Latin text run must fit its original width.
         Standard WinAnsi fonts are supported. Some embedded WinAnsi fonts can reuse ASCII characters
-        already in that run. Keep the same character count when crossing a custom spacing
-        adjustment. By default, the entire run must match exactly once. Image replacement supports a
-        direct image and fits its existing frame. Choose a draw number to edit just one use of a
-        repeated image. Old objects can remain in the file. Use Redact for sensitive content.
+        already in that run. Custom spacing can follow matching word boundaries. For adjustments
+        inside a word, keep the same character count. By default, the entire run must match exactly
+        once. Image replacement supports a direct image and fits its existing frame. Choose a draw
+        number to edit just one use of a repeated image. Old objects can remain in the file. Use
+        Redact for sensitive content.
       </p>
       {size > 1 && (
         <label>
