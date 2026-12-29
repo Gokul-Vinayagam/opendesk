@@ -20,6 +20,24 @@ const digest = async (blob: Blob) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (v) =>
     v.toString(16).padStart(2, '0'),
   ).join('');
+// Group small entries to avoid a sequential round trip per file. Read large files alone.
+async function digests(files: StoredFile[]) {
+  const hashes: string[] = [];
+  for (let i = 0; i < files.length;) {
+    let bytes = 0,
+      end = i;
+    while (
+      end < files.length &&
+      end - i < 6 &&
+      (end === i || bytes + files[end].blob.size <= 4 * 1024 * 1024)
+    ) {
+      bytes += files[end++].blob.size;
+    }
+    hashes.push(...(await Promise.all(files.slice(i, end).map((f) => digest(f.blob)))));
+    i = end;
+  }
+  return hashes;
+}
 export async function exportLibrary(
   includeProfile: boolean | Profile = false,
   selection?: readonly string[],
@@ -73,9 +91,12 @@ export async function exportLibrary(
           });
         }
   }
-  const index = [];
-  for (const file of files)
-    index.push({ ...info(file), size: file.blob.size, digest: await digest(file.blob) });
+  const hashes = await digests(files);
+  const index = files.map((file, i) => ({
+    ...info(file),
+    size: file.blob.size,
+    digest: hashes[i],
+  }));
   const groups = collections(
     await getSetting(groupKey),
     new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
@@ -145,11 +166,12 @@ export async function unpackLibrary(archive: Blob) {
       throw invalid();
     ids.add(entry.id);
     const blob = archive.slice(cursor, cursor + entry.size, entry.type);
-    if (blob.size !== entry.size || (await digest(blob)) !== entry.digest) throw invalid();
+    if (blob.size !== entry.size) throw invalid();
     cursor += entry.size;
     files.push({ ...info(entry), blob });
   }
   if (cursor !== archive.size) throw invalid();
+  if ((await digests(files)).some((hash, i) => hash !== index[i].digest)) throw invalid();
   if (index[0].groups !== undefined) {
     const raw = JSON.stringify(index[0].groups);
     if ((await digest(new Blob([raw]))) !== index[0].groupDigest) throw invalid();

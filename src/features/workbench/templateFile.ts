@@ -20,9 +20,16 @@ export function templateValues(source: string) {
   }
   return map;
 }
-import { getFile } from '../../lib/storage';
+import { getFile, type StoredFile } from '../../lib/storage';
 export async function fromLocalTemplate(id: string, name: string, clean = false, fields = '') {
-  const f = await getFile(id);
+  return copyProject(await getFile(id), name, clean, fields);
+}
+export async function copyProject(
+  f: StoredFile | undefined,
+  name: string,
+  clean = false,
+  fields = '',
+) {
   if (!f || !name.trim() || name.length > 80 || /[\\/]/.test(name))
     throw Error('Choose a local template and a name up to 80 characters without slashes.');
   const data = templateValues(fields);

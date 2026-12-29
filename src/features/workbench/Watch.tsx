@@ -10,12 +10,16 @@ export default function Watch({
   list: { id: string; name: string }[];
   save: (name: string, data: Blob) => Promise<string>;
 }) {
+  const [passphrase, secret] = useState(''),
+    [repeat, confirm] = useState('');
   const [portable, bundle] = useState(false),
     [extra, choose] = useState<string[]>([]);
+  const invalid =
+    portable && !!(passphrase || repeat) && (passphrase.length < 12 || repeat !== passphrase);
   const [auto, start] = useState(false),
     [status, say] = useState('');
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || invalid) return;
     const last = new Map<string, string>();
     let stopped = false,
       timer = 0;
@@ -25,20 +29,27 @@ export default function Watch({
         const ids = [id, ...extra],
           index = new Map(cards.map((c) => [c.id, c]));
         if (portable || ids.some((key) => index.get(key)?.type === projectType)) {
+          const protectedCopy = portable && !!passphrase;
           const marker = JSON.stringify(ids.map((key) => index.get(key)));
           if (marker !== last.get('package')) {
             const { exportLibrary } = await import('../../lib/backup');
             if (stopped) return;
             const blob = await exportLibrary(false, ids);
             if (stopped) return;
-            await save('Workspace.odbackup', blob);
+            const data = protectedCopy
+              ? await (await import('../../lib/protectedBackup')).protectBackup(blob, passphrase)
+              : blob;
+            if (stopped) return;
+            await save(protectedCopy ? 'Protected-workspace.odbackup' : 'Workspace.odbackup', data);
             last.set('package', marker);
           }
           if (stopped) return;
           say(
             'Checked ' +
               ids.length +
-              ' files in one portable backup. Last check ' +
+              (protectedCopy
+                ? ' files in one protected backup. Last check '
+                : ' files in one portable backup. Last check ') +
               new Date().toLocaleTimeString(),
           );
           timer = window.setTimeout(() => void tick(), 15000);
@@ -75,7 +86,7 @@ export default function Watch({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [auto, id, save, extra, portable]);
+  }, [auto, id, save, extra, portable, passphrase, invalid]);
   return (
     <>
       {list.length > 0 && (
@@ -101,20 +112,50 @@ export default function Watch({
           type="checkbox"
           disabled={auto}
           checked={portable}
-          onChange={(e) => bundle(e.target.checked)}
+          onChange={(e) => {
+            bundle(e.target.checked);
+            secret('');
+            confirm('');
+          }}
         />
         Save one portable backup per change
       </label>
       <p>OCR projects always use portable backups with their source images.</p>
       {portable && (
-        <p>
-          Includes selected files, stars, matching collection names and linked OCR images. Up to 60
-          MB combined. Restore the .odbackup file through Recovery. These copies are unencrypted.
-        </p>
+        <fieldset disabled={auto}>
+          <label>
+            Folder backup passphrase (optional)
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={passphrase}
+              onChange={(e) => secret(e.target.value)}
+            />
+          </label>
+          <label>
+            Repeat folder passphrase
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={repeat}
+              onChange={(e) => confirm(e.target.value)}
+            />
+          </label>
+          {invalid && (
+            <p role="alert">Enter at least 12 characters and repeat the same passphrase.</p>
+          )}
+          <p>
+            Includes selected files, stars, matching collection names and linked OCR images. Up to
+            60 MB combined. Restore the .odbackup file through Recovery. Empty passphrase fields
+            leave copies unencrypted. Save your passphrase separately. Earlier copies stay
+            unchanged.
+          </p>
+        </fieldset>
       )}
       <label>
         <input
           type="checkbox"
+          disabled={!auto && invalid}
           checked={auto}
           onChange={(e) => {
             start(e.target.checked);

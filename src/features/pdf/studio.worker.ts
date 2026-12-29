@@ -6,7 +6,7 @@ self.onmessage = async ({ data: task }: MessageEvent<StudioTask>) => {
   try {
     if (task.kind === 'batchForms') {
       const { filledArchive } = await import('./formBatch');
-      const result = await filledArchive(task.input, task.rows, task.start);
+      const result = await filledArchive(task.input, task.rows, task.start, task.flatten);
       self.postMessage({ result }, { transfer: [result] });
       return;
     }

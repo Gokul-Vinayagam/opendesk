@@ -44,12 +44,13 @@ function transitionXml(s: Slide) {
     '</mc:Fallback></mc:AlternateContent>'
   );
 }
+import { applyCrops } from './crop';
 export function writeShow(bytes: ArrayBuffer, slides: Slide[]): ArrayBuffer {
   // Only rewrite our own known generator output, never arbitrary user-supplied XML.
   const parts = unpack(bytes, 4000, 60_000_000);
   for (const [i, s] of slides.entries()) {
     const path = `ppt/slides/slide${i + 1}.xml`;
-    const source = strFromU8(parts[path]);
+    const source = applyCrops(strFromU8(parts[path]), s);
     if (!source.includes('</p:clrMapOvr>') || !/<p:cSld(?: name="[^"]*")?>/.test(source))
       throw new Error('Cannot safely write slide timing. Save a native copy.');
     const name = escapeXml(s.name).replaceAll('\n', '&#10;').replaceAll('\r', '&#13;');

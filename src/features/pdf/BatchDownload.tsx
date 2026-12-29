@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { studioBytes } from './studioClient';
 import { downloadFile, createTextFile } from '../../lib/storage';
@@ -14,7 +15,8 @@ export default function BatchDownload({
   s: Studio;
   say: (v: string) => void;
 }) {
-  const t = useWords();
+  const t = useWords(),
+    [flatten, setFlatten] = useState(false);
   return (
     <>
       <div style={{ maxHeight: 240, overflow: 'auto' }}>
@@ -34,6 +36,16 @@ export default function BatchDownload({
         ))}
       </div>
       {(s.pending || s.pageDirty) && <p>Save or discard current edits first.</p>}
+      <label>
+        <input type="checkbox" checked={flatten} onChange={(e) => setFlatten(e.target.checked)} />
+        {t('Flatten filled copies')}
+      </label>
+      {flatten && (
+        <p>
+          Answers become page content. This removes fillable fields from the copies. It does not
+          prevent further PDF edits.
+        </p>
+      )}
       <button
         disabled={s.pending || s.pageDirty || s.locked || !!s.progress}
         onClick={() =>
@@ -44,13 +56,14 @@ export default function BatchDownload({
                 input: await s.blob.arrayBuffer(),
                 rows: batch,
                 start: row,
+                flatten,
               },
               signal,
             );
             signal.throwIfAborted();
             const blob = new Blob([result], { type: 'application/zip' });
             downloadFile({
-              ...createTextFile('Filled-forms.zip'),
+              ...createTextFile(flatten ? 'Flattened-forms.zip' : 'Filled-forms.zip'),
               blob,
               size: blob.size,
               type: blob.type,

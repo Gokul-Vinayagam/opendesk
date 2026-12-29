@@ -1,3 +1,4 @@
+import { drillRows } from './pivotTrace';
 import { trials, type Trial } from './desk/trials';
 import { buildPivot, type PivotSpec } from './pivot';
 import { alterStructure } from './structure';
@@ -8,6 +9,7 @@ self.onmessage = ({
   data,
 }: MessageEvent<{
   mode: string;
+  cell: string;
   trial: Trial;
   pivot: PivotSpec;
   sheetId: string;
@@ -22,7 +24,9 @@ self.onmessage = ({
   valuesOnly: boolean;
 }>) => {
   try {
-    if (data.mode === 'trial') postMessage({ result: trials(data.book, data.trial) });
+    if (data.mode === 'drill')
+      postMessage({ result: drillRows(data.book, data.sheetId, data.cell, calculate(data.book)) });
+    else if (data.mode === 'trial') postMessage({ result: trials(data.book, data.trial) });
     else if (data.mode === 'pivot')
       postMessage({
         result: buildPivot(data.book, data.pivot, calculate(data.book), data.sheetId),

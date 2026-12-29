@@ -1,3 +1,6 @@
+import { useWords } from '../../lib/locale';
+import { sheetTask } from './client';
+import type { Sheet } from './model';
 import { useState } from 'react';
 import PivotPanel from './PivotPanel';
 import { RefreshCw } from 'lucide-react';
@@ -5,6 +8,7 @@ import { runPivot } from './runPivot';
 import type { useSheetEditor } from './useSheetEditor';
 type Editor = ReturnType<typeof useSheetEditor>;
 export default function PivotSummary({ editor }: { editor: Editor }) {
+  const t = useWords();
   const [editing, setEditing] = useState(false);
   const sheet = editor.sheet!,
     spec = sheet.pivot!;
@@ -36,6 +40,31 @@ export default function PivotSummary({ editor }: { editor: Editor }) {
             onClick={() => setEditing(!editing)}
           >
             {editing ? 'Close settings' : 'Edit pivot'}
+          </button>
+        )}
+        {source && !source.protected && !editor.book?.structureLocked && (
+          <button
+            disabled={editor.busy}
+            title="Select a pivot value to copy the matching original rows into a separate worksheet."
+            onClick={() => {
+              const book = editor.book!,
+                cell = editor.selection;
+              editor.run(async (signal) => {
+                const detail = await sheetTask<Sheet>(
+                  { mode: 'drill', book, sheetId: sheet.id, cell },
+                  signal,
+                );
+                signal.throwIfAborted();
+                editor.change((current) => {
+                  if (current !== book) throw Error('Workbook changed. Select the pivot again.');
+                  return { ...current, sheets: [...current.sheets, detail] };
+                });
+                editor.setActive(detail.id);
+                editor.select('A1');
+              });
+            }}
+          >
+            {t('Copy rows to new sheet')}
           </button>
         )}
         {source && (

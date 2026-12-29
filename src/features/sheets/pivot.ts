@@ -5,7 +5,6 @@ import {
   rangeOf,
   scalar,
   type Sheet,
-  type Book,
   type Results,
   type Value,
 } from './model';
@@ -27,7 +26,12 @@ function add<K>(map: Map<K, Bucket>, key: K, v: Value) {
   if (bucket) bucket.push(v);
   else map.set(key, [v]);
 }
-export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
+export function summarize(
+  source: Sheet,
+  spec: PivotSpec,
+  results: Results,
+  trace?: import('./pivotTrace').PivotTrace,
+) {
   checkSpec(spec);
   const { s, e } = rangeOf(spec.range);
   const data = results[source.id];
@@ -58,6 +62,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
       continue;
     const group: Group = rows.get(key) ?? { all: [], by: new Map() };
     rows.set(key, group);
+    trace?.record(group, r, column, true);
     group.all.push(v);
     add(group.by, column, v);
     let parent = group;
@@ -70,6 +75,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
         parent.children.set(key, child);
         childCount++;
       }
+      trace?.record(child, r, column);
       child.all.push(v);
       add(child.by, column, v);
       parent = child;
@@ -117,6 +123,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   if (spec.top && spec.top < grouped.length) {
     const other: Group = { all: [], by: new Map() };
     for (const { row } of grouped.splice(spec.top)) {
+      trace?.combine(other, row);
       for (const n of row.all) other.all.push(n);
       for (const [label, bucket] of row.by) for (const n of bucket) add(other.by, label, n);
     }
@@ -168,6 +175,7 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   let index = 0;
   function writeGroup(label: Value, row: Group, n: number | undefined, subtotal = false) {
     const i = index++;
+    trace?.take(i + 1, columns, row);
     write(i + 1, 0, literal(label), subtotal);
     columns.forEach((col, j) => {
       const list = row.by.get(col.label);
@@ -200,38 +208,11 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
   for (const { label, row, n } of grouped) emit(label, row, n);
   if (spec.totals) {
     const r = index + 1;
+    trace?.take(r, columns);
     write(r, 0, 'Grand total', true);
     columns.forEach((c, i) => number(r, i + 1, c.n, grand, c.n, true));
     if (totalColumn) number(r, columns.length + 1, grand, grand, grand, true);
   }
   return result;
 }
-export function buildPivot(book: Book, spec: PivotSpec, results: Results, id?: string) {
-  const source = book.sheets.find((s) => s.id === spec.source);
-  if (!source)
-    throw new Error('Pivot source missing. Restore the worksheet or detach the summary.');
-  if (source.pivot) throw new Error('Detach this summary before using it as a pivot source.');
-  const target = book.sheets.find((s) => s.id === id);
-  if (id && !target?.pivot) throw new Error('The pivot is no longer linked.');
-  const output = summarize(source, spec, results);
-  let number = book.sheets.length + 1;
-  while (book.sheets.some((s) => s.name.toLowerCase() === 'pivot ' + number)) number++;
-  output.name = target?.name ?? 'Pivot ' + number;
-  output.id = target?.id ?? output.id;
-  output.pivot = spec;
-  output.charts = target?.charts ?? [];
-  output.protected = true;
-  const next = {
-    ...book,
-    sheets: target ? book.sheets.map((s) => (s.id === id ? output : s)) : [...book.sheets, output],
-  };
-  if (
-    next.sheets.length > 100 ||
-    next.sheets.reduce((n, s) => n + Object.keys(s.cells).length, 0) > 200000 ||
-    JSON.stringify(next).length > 30000000
-  )
-    throw new Error(
-      'This pivot would exceed workbook limits. Reduce the source or number of groups.',
-    );
-  return output;
-}
+export { buildPivot } from './buildPivot';

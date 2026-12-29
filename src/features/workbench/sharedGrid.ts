@@ -81,3 +81,22 @@ export function pasteBlock(rows: string[][], raw: string, row: number, col: numb
     throw Error('The shared draft would exceed 50,000 characters.');
   return out;
 }
+
+export function filterRows(
+  rows: string[][],
+  column: number,
+  query: string,
+  header: boolean,
+  order: number,
+) {
+  const key = query.trim().normalize().toLowerCase(),
+    read = (r: string[]) => r[column] ?? '';
+  const matches = rows
+    .slice(Number(header))
+    .filter((r) => read(r).normalize().toLowerCase().includes(key));
+  if (order) {
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    matches.sort((a, b) => order * collator.compare(read(a), read(b)));
+  }
+  return header && rows.length ? [rows[0], ...matches] : matches;
+}

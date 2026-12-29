@@ -78,7 +78,13 @@ export type Replacement =
     }
   | { kind: 'image'; page: number; image: string; ordinal?: number };
 export type StudioTask =
-  | { kind: 'batchForms'; input: ArrayBuffer; rows: FormValue[][]; start: number }
+  | {
+      kind: 'batchForms';
+      flatten?: boolean;
+      input: ArrayBuffer;
+      rows: FormValue[][];
+      start: number;
+    }
   | {
       kind: 'reviewReplacement';
       input: ArrayBuffer;
@@ -86,7 +92,7 @@ export type StudioTask =
     }
   | { kind: 'replace'; input: ArrayBuffer; change: Replacement }
   | { kind: 'fields'; input: ArrayBuffer }
-  | { kind: 'edit'; input: ArrayBuffer; marks: Mark[]; values: FormValue[] }
+  | { kind: 'edit'; flatten?: boolean; input: ArrayBuffer; marks: Mark[]; values: FormValue[] }
   | { kind: 'optimize'; input: ArrayBuffer }
   | { kind: 'encrypt'; input: ArrayBuffer; options: SecurityOptions }
   | { kind: 'decrypt'; input: ArrayBuffer; password: string }

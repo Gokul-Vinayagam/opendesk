@@ -1,4 +1,5 @@
-import { restoreArrays, writeArrays } from './excelArrays';
+import { importNames } from './importNames';
+import { verifyLegacy, type Legacy, restoreArrays, writeArrays } from './excelArrays';
 import { arrayFormula } from './arrays';
 import { safeLink } from './desk/properties';
 import { matchesCell, dateSerial, restoreDates } from './cellRules';
@@ -31,7 +32,13 @@ export function importBook(data: ArrayBuffer, name: string): Book {
   }
   if (!['xlsx', 'xls', 'ods', 'csv', 'tsv', 'json'].includes(ext ?? ''))
     throw new Error('Open XLSX, XLS, ODS, CSV, TSV, JSON or OpenDesk workbook files.');
-  const source = readBook(data, ext as Format, true, ext === 'xlsx' ? restoreArrays : undefined);
+  const legacy: Legacy[] = [];
+  const source = readBook(
+    data,
+    ext as Format,
+    true,
+    ext === 'xlsx' ? (src) => restoreArrays(src, legacy) : undefined,
+  );
   const book = blankBook(name.replace(/\.[^.]+$/, ''));
   book.sheets = [];
   for (const name of source.SheetNames) {
@@ -69,39 +76,11 @@ export function importBook(data: ArrayBuffer, name: string): Book {
     });
     book.sheets.push(sheet);
   }
-  for (const n of source.Workbook?.Names ?? []) {
-    if (
-      n.Name.toLowerCase() === '_xlnm.print_titles' &&
-      n.Sheet !== undefined &&
-      book.sheets[n.Sheet] &&
-      n.Ref.endsWith('!$1:$1')
-    )
-      book.sheets[n.Sheet].paper = { titles: true };
-    const match = n.Ref.match(/^'?(.+?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);
-    if (!match) continue;
-    const sheet = book.sheets.find((s) => s.name === match[1].replaceAll("''", "'"));
-    if (n.Name.toLowerCase() === '_xlnm.print_area') {
-      if (sheet) {
-        const ref = match[2] + match[3] + (match[4] ? ':' + match[4] + match[5] : '');
-        try {
-          rangeOf(ref);
-          sheet.printArea = ref;
-        } catch {
-          (book.importWarnings ??= []).push('Print area outside the worksheet limit.');
-        }
-      }
-      continue;
-    }
-    if (n.Name.toLowerCase().startsWith('_xlnm.')) continue;
-    if (sheet)
-      book.names[n.Name.toUpperCase()] = {
-        sheet: sheet.id,
-        range: match[2] + match[3] + (match[4] ? ':' + match[4] + match[5] : ''),
-      };
-  }
+  importNames(source, book);
   if (ext === 'xlsx') {
     importStyles(book, source, data);
     for (const sheet of book.sheets) restoreDates(sheet);
+    verifyLegacy(book, legacy);
   }
   return book;
 }

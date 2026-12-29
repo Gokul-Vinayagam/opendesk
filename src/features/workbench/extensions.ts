@@ -1,4 +1,4 @@
-import { translateSaved } from './memory';
+import { auditTranslations, translateSaved } from './memory';
 import { topics } from './query';
 import { gloss } from './gloss';
 import { brief } from './brief';
@@ -11,6 +11,7 @@ export const operations = [
   'Hindi to English terms',
   'Tamil to Hindi terms',
   'Hindi to Tamil terms',
+  'audit saved translations',
   'translate saved lines',
   'reverse saved translations',
   'prepare brief',
@@ -89,6 +90,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       ).text.split('\n');
     }
     switch (step) {
+      case 'audit saved translations':
+        lines = auditTranslations(lines.join('\n'), pairs).result.split('\n');
+        break;
       case 'translate saved lines':
       case 'reverse saved translations':
         lines = translateSaved(

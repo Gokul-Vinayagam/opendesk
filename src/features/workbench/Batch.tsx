@@ -35,7 +35,7 @@ export default function Batch({ draft }: { draft: string }) {
         ? await getSetting('office-glossary')
         : undefined;
       const pairs = ext.steps.some(
-        (s) => s === 'translate saved lines' || s === 'reverse saved translations',
+        (s) => s === 'translate saved lines' || s.endsWith('saved translations'),
       )
         ? await getSetting('translation-pairs')
         : undefined;
