@@ -1,7 +1,7 @@
 import { useWords } from '../../lib/locale';
 import { getSetting, putSetting } from '../../lib/storage';
 import { useEffect, useState } from 'react';
-import { memoryPairs, translateSaved } from './memory';
+import { auditTranslations, memoryPairs, translateSaved } from './memory';
 export default function TranslationMemory({
   text,
   output,
@@ -81,6 +81,20 @@ export default function TranslationMemory({
           }}
         >
           {t('Apply saved translations')}
+        </button>
+        <button
+          disabled={!text.trim()}
+          onClick={() => {
+            try {
+              const report = auditTranslations(text, raw, reverse);
+              output(report.result);
+              say(report.summary);
+            } catch (e) {
+              say(e instanceof Error ? e.message : 'Review pairs.');
+            }
+          }}
+        >
+          {t('List untranslated text')}
         </button>
       </fieldset>
       <p role="status">{status}</p>

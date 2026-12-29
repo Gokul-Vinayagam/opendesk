@@ -42,7 +42,22 @@ export async function drawSlide(slide: Slide, signal: AbortSignal): Promise<Blob
         const img = new Image();
         img.src = item.src ?? '';
         await img.decode();
-        ctx.drawImage(img, item.x, item.y, item.width, item.height);
+        if (item.crop) {
+          const { l, t, r, b } = item.crop,
+            w = img.naturalWidth / 100000,
+            h = img.naturalHeight / 100000;
+          ctx.drawImage(
+            img,
+            l * w,
+            t * h,
+            (100000 - l - r) * w,
+            (100000 - t - b) * h,
+            item.x,
+            item.y,
+            item.width,
+            item.height,
+          );
+        } else ctx.drawImage(img, item.x, item.y, item.width, item.height);
         continue;
       }
       ctx.fillStyle = item.fill || 'transparent';

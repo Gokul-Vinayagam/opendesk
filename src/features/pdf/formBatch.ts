@@ -51,7 +51,12 @@ export function prepareBatch(
     }
   });
 }
-export async function filledArchive(input: ArrayBuffer, rows: FormValue[][], start: number) {
+export async function filledArchive(
+  input: ArrayBuffer,
+  rows: FormValue[][],
+  start: number,
+  flatten = false,
+) {
   if (!rows.length || rows.length > 50 || input.byteLength * rows.length > 64000000)
     throw Error('Reduce batch size.');
   const { editTask } = await import('./studioOperations');
@@ -59,7 +64,7 @@ export async function filledArchive(input: ArrayBuffer, rows: FormValue[][], sta
   const entries: Record<string, Uint8Array> = {};
   let total = 0;
   for (const [i, values] of rows.entries()) {
-    const result = await editTask({ kind: 'edit', input, marks: [], values });
+    const result = await editTask({ kind: 'edit', input, marks: [], values, flatten });
     if (!(result instanceof ArrayBuffer) || (total += result.byteLength) > 64000000)
       throw Error('Reduce batch size.');
     entries['form-row-' + (i + start) + '.pdf'] = new Uint8Array(result);

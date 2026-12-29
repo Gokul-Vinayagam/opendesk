@@ -1,5 +1,9 @@
 # OpenDesk
 
+**Reopen older versions** · In Recovery, browse an .odbackup and restore one file as a separate copy. Current work stays intact. Open the restored version in another tab, or reuse a native project with new placeholder values. For automatic protected copies, choose a portable backup in Folder sync and enter the passphrase twice.
+
+**Editing and export** · Adjust reversible PPTX picture crops, check Writer page numbers, inspect rows behind a pivot total, or import supported fixed Excel arrays. You can also flatten filled PDF copies, download reviewed OCR tables as CSV, filter a shared grid for a local export and list missing translations. See the [20-area checklist and limitations](docs/suite-advances.md). Cropping retains the original pixels and flattening leaves answers readable.
+
 **Portable projects and batch forms** · In Recovery, choose files for a smaller backup. Split view can package a named layout with its saved files. Folder sync can save one verified package when watched files change. Include any linked attachments separately. For PDF Studio, start with a blank form, choose the matching workbook rows, review the answers and download a ZIP of separate PDFs. These exports are unencrypted unless you explicitly set a backup passphrase in Recovery.
 
 **Editing** · Choose Roman or alphabetic page numbering in Writer. Slides imports common numbered lists as editable text. Sheets supports matrix operations and up to six row levels in a pivot. Review proposed merged headers in OCR Studio. In Workbench, reuse exact translations across files, paste a block in a shared table or supply template fields for a new project. See the [workflow guide](docs/suite-advances.md) for scope and compatibility limits.
@@ -431,7 +435,7 @@ Open a PPTX or ODP from **All files** to review an editable copy without duplica
 
 Slides can open basic PPTX files as editable copies: text, rectangles/ellipses, embedded PNG/JPEG images, geometry, rotation, basic text colors/alignment/bold, slide backgrounds and speaker notes. Archive expansion runs in a cancellable worker with 30 MB compressed/60 MB expanded bounds. XML is parsed locally with DTD/entity declarations rejected. A compatibility review precedes creation; successful reads retain the original PPTX in the file manager. Unsupported objects detected by the parser are refused.
 
-This is not an exact PowerPoint renderer. Mixed text runs, theme/master inheritance, complex fills, cropping, grouped objects, merged tables, advanced charts, transitions and fonts can differ or require refusal. Non-widescreen content is proportionally fitted to 16:9. Preview every imported slide. Tests round-trip actual exported PPTX objects/notes and verify that editing the copy preserves the source file.
+This is not an exact PowerPoint renderer. Mixed text runs, theme/master inheritance, complex fills, nonrectangular crops, grouped objects, merged tables, advanced charts, transitions and fonts can differ or require refusal. Non-widescreen content is proportionally fitted to 16:9. Preview every imported slide. Tests round-trip actual exported PPTX objects/notes and verify that editing the copy preserves the source file.
 
 ### Presentation master
 

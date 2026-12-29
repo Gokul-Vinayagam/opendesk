@@ -1,4 +1,5 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { numeral, type NumberStyle } from '../../lib/numbering';
+import { useEffect, type RefObject } from 'react';
 import type { Editor } from '@tiptap/react';
 import './livePages.css';
 export default function LivePages({
@@ -9,6 +10,9 @@ export default function LivePages({
   number,
   start,
   setPage,
+  format,
+  total,
+  count,
 }: {
   editor: Editor;
   paper: RefObject<HTMLDivElement>;
@@ -16,9 +20,11 @@ export default function LivePages({
   toggle: (v: boolean) => void;
   number: number;
   start: number;
+  format?: NumberStyle;
+  total: number;
+  count: (v: number) => void;
   setPage: (v: number) => void;
 }) {
-  const [total, count] = useState(1);
   useEffect(() => {
     const body = paper.current?.querySelector<HTMLElement>('.writer-prose');
     if (!body) return;
@@ -52,7 +58,7 @@ export default function LivePages({
       body.removeEventListener('load', schedule, true);
       cancelAnimationFrame(frame);
     };
-  }, [editor, paged, paper, setPage]);
+  }, [editor, paged, paper, setPage, count]);
   function jump(i: number) {
     const el = paper.current?.querySelector<HTMLElement>('.writer-prose');
     if (el) el.scrollLeft = i * (el.clientWidth + 32);
@@ -74,7 +80,7 @@ export default function LivePages({
           >
             {Array.from({ length: total }, (_, i) => (
               <option key={i} value={i}>
-                Page {start + i} of {start + total - 1}
+                Page {numeral(start + i, format)} · {i + 1} of {total}
               </option>
             ))}
           </select>

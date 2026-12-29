@@ -6,6 +6,7 @@ import { buildCues } from './animation';
 import MediaVisual from './MediaVisual';
 import { isMedia } from './media';
 import { lazy, Suspense } from 'react';
+import { cropStyle } from './crop';
 const DataVisual = lazy(() => import('./DataVisual'));
 import type { Slide, Item } from './model';
 export default function Stage({
@@ -189,7 +190,12 @@ export default function Stage({
                   <DataVisual object={o} />
                 </Suspense>
               ) : o.kind === 'image' ? (
-                <img src={o.src} alt={o.text || 'Slide image'} draggable={false} />
+                <img
+                  style={cropStyle(o.crop)}
+                  src={o.src}
+                  alt={o.text || 'Slide image'}
+                  draggable={false}
+                />
               ) : (
                 (currentRuns(o)?.map((run, i) => (
                   <span

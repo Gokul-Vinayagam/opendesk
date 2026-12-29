@@ -20,6 +20,7 @@ export async function pptxExport(input: Deck) {
   p.title = d.name;
   for (const s of d.slides) {
     const out = p.addSlide();
+    let pictureIndex = 0;
     out.hidden = !!s.hidden;
     out.background = { color: s.background.slice(1) };
     const mediaNotes = visibleSlide(d, s)
@@ -104,7 +105,13 @@ export async function pptxExport(input: Deck) {
             showCatAxisTitle: true,
           },
         );
-      else if (o.kind === 'image') out.addImage({ ...box, data: o.src, altText: o.text });
+      else if (o.kind === 'image')
+        out.addImage({
+          ...box,
+          objectName: 'OpenDeskPicture' + pictureIndex++,
+          data: o.src,
+          altText: o.text,
+        });
       else if (o.kind === 'text' || o.text)
         out.addText(
           currentRuns(o)?.map((run) => ({

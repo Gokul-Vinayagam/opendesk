@@ -13,6 +13,8 @@ test('local translation memory matches complete cells and works in both directio
   const apply = page.getByRole('button', { name: 'Apply saved translations' });
   await apply.click();
   await expect(result).toHaveValue('வணக்கம்\tनाम\nExample');
+  await page.getByRole('button', { name: 'List untranslated text' }).click();
+  await expect(result).toHaveValue(/Row 2, cell 1 · 1× · Example/);
   await text.fill('नाम');
   await page.getByLabel('Translate in reverse').check();
   await apply.click();
@@ -31,4 +33,19 @@ test('selective backup never downloads the entire library for an empty selection
   await expect(button).toBeDisabled();
   await page.getByLabel('Choose files for backup').uncheck();
   await expect(button).toBeEnabled();
+});
+
+test('shared export filters leave the original text intact', async ({ page }) => {
+  await page.goto('/?tools=draft');
+  await page.getByRole('button', { name: 'Open shared draft' }).click();
+  const source = page.getByLabel('Shared text');
+  const text = 'Group\tScore\nEast\t2\nWest\t4';
+  await source.fill(text);
+  await page.getByText('Shared table', { exact: true }).click();
+  await page.getByText('Filter export rows', { exact: true }).click();
+  await page.getByLabel('Contains text', { exact: true }).fill('east');
+  await expect(page.getByText('1 matching row', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save filtered workbook' }).click();
+  await expect(page.getByRole('link', { name: 'Open saved copy' })).toBeVisible();
+  await expect(source).toHaveValue(text);
 });

@@ -1,3 +1,4 @@
+import FilteredCopy from './FilteredCopy';
 import FormulaReview from './FormulaReview';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -32,12 +33,12 @@ export default function SharedTable({
       say(e instanceof Error ? e.message : 'Edit failed.');
     }
   }
-  async function save(slides: boolean) {
+  async function save(slides: boolean, data = rows) {
     lock(true);
     say('');
     link('');
     try {
-      link(fileRoute(await saveGrid(rows, slides)));
+      link(fileRoute(await saveGrid(data, slides)));
     } catch (e) {
       say(e instanceof Error ? e.message : 'Check local storage.');
     } finally {
@@ -123,6 +124,7 @@ export default function SharedTable({
               </table>
             </div>
             {/(^|[\t\n])=/.test(text) && <FormulaReview key={text} text={text} />}
+            <FilteredCopy key={cols} rows={rows} cols={cols} busy={busy} save={save} />
             <div className="actions">
               <button
                 disabled={!last || last.after !== text}

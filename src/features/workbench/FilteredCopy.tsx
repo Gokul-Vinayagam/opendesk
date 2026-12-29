@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { useWords } from '../../lib/locale';
+import { filterRows } from './sharedGrid';
+import { downloadRows } from '../../lib/csvCopy';
+export default function FilteredCopy({
+  rows,
+  cols,
+  busy,
+  save,
+}: {
+  rows: string[][];
+  cols: number;
+  busy: boolean;
+  save: (slides: boolean, data: string[][]) => Promise<void>;
+}) {
+  const t = useWords(),
+    [column, choose] = useState(0),
+    [query, filter] = useState(''),
+    [order, sort] = useState(0),
+    [header, keep] = useState(true);
+  const subset = filterRows(rows, column, query, header, order);
+  const matches = subset.length - Number(header);
+  return (
+    <details>
+      <summary>{t('Filter export rows')}</summary>
+      <p>
+        Filter and sort a local copy. The shared grid stays in its original order. Formulas export
+        as text.
+      </p>
+      <label>
+        Match column
+        <select value={column} onChange={(e) => choose(Number(e.target.value))}>
+          {Array.from({ length: cols }, (_, i) => (
+            <option key={i} value={i}>
+              {String.fromCharCode(65 + i)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Contains text
+        <input value={query} maxLength={2000} onChange={(e) => filter(e.target.value)} />
+      </label>
+      <label>
+        Sort by match column
+        <select value={order} onChange={(e) => sort(Number(e.target.value))}>
+          <option value="0">Original order</option>
+          <option value="1">Ascending</option>
+          <option value="-1">Descending</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" checked={header} onChange={(e) => keep(e.target.checked)} />
+        Keep first row as header
+      </label>
+      <p role="status">
+        {matches} matching {matches === 1 ? 'row' : 'rows'}
+      </p>
+      <fieldset disabled={!matches || busy}>
+        <button onClick={() => void save(false, subset)}>Save filtered workbook</button>
+        <button onClick={() => void save(true, header ? subset.slice(1) : subset)}>
+          Make slides from matches
+        </button>
+        <button onClick={() => downloadRows(subset, 'Shared table')}>{t('Download CSV')}</button>
+      </fieldset>
+    </details>
+  );
+}

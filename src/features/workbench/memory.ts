@@ -37,3 +37,35 @@ export function translateSaved(text: string, raw: string, reverse = false) {
   });
   return { result, matched, remaining };
 }
+
+export function auditTranslations(text: string, raw: string, reverse = false) {
+  const pairs = memoryPairs(raw, reverse),
+    missing = new Map<string, { row: number; column: number; count: number }>();
+  let matched = 0,
+    remaining = 0;
+  for (const [row, line] of text.split(/\r\n?|\n/).entries()) {
+    for (const [column, cell] of line.split('\t').entries()) {
+      const key = cell.trim().normalize('NFC');
+      if (!key) continue;
+      if (pairs.has(key)) {
+        matched++;
+        continue;
+      }
+      remaining++;
+      const prev = missing.get(key);
+      if (prev) prev.count++;
+      else missing.set(key, { row: row + 1, column: column + 1, count: 1 });
+    }
+  }
+  const summary =
+    matched + ' matched · ' + remaining + ' untranslated · ' + missing.size + ' unique gaps';
+  const result = [
+    summary,
+    ...Array.from(
+      missing,
+      ([key, p]) => 'Row ' + p.row + ', cell ' + p.column + ' · ' + p.count + '× · ' + key,
+    ),
+  ].join('\n');
+  if (result.length > 200000) throw Error('Report too large. Review fewer lines.');
+  return { summary, result };
+}

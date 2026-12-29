@@ -1,4 +1,4 @@
-import { numeral } from '../../lib/numbering';
+import { runningFooter } from './pageNumber';
 import { useState } from 'react';
 import LivePages from './LivePages';
 import PageMap from './PageMap';
@@ -24,6 +24,7 @@ export default function WriterPaper({
   const [width, height] = dimensions(doc.setup);
   const d = paperDesign(doc.setup);
   const [enabled, toggle] = useState(false),
+    [total, count] = useState(1),
     [number, setPage] = useState(0);
   const supported = d.columns === 1 && d.direction === 'ltr';
   const paged = enabled && supported;
@@ -44,6 +45,9 @@ export default function WriterPaper({
           toggle={toggle}
           start={d.start}
           number={number}
+          total={total}
+          count={count}
+          format={d.numbering}
           setPage={setPage}
         />
       )}
@@ -100,8 +104,15 @@ export default function WriterPaper({
             </aside>
           )}
           <div className="writer-page-footer">
-            {current.footer}{' '}
-            {current.numbers && numeral(d.start + (paged ? number : 0), d.numbering)}
+            {runningFooter(
+              current.footer,
+              current.numbers,
+              paged ? number : 0,
+              d.start,
+              total,
+              paged && !!doc.setup.totalPages,
+              d.numbering,
+            )}
           </div>
         </div>
       </div>

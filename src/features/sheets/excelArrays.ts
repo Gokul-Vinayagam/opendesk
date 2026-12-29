@@ -29,9 +29,10 @@ const decode = (s: string) =>
       .replace(/\b(?:_xlfn\.)?(?:_xlws\.)?ANCHORARRAY\((\$?[A-Za-z]{1,3}\$?\d+)\)/gi, '$1#')
       .replace(/\b(?:_xlfn\.)?_xlws\./gi, ''),
   );
-export function restoreArrays(source: WorkBook) {
+export type Legacy = { sheet: string; key: string; height: number; width: number };
+export function restoreArrays(source: WorkBook, legacy?: Legacy[]) {
   let found = false;
-  for (const sheet of Object.values(source.Sheets)) {
+  for (const [name, sheet] of Object.entries(source.Sheets)) {
     const areas = new Map<string, string>();
     for (const [key, c] of Object.entries(sheet)) {
       if (key.startsWith('!')) continue;
@@ -40,12 +41,13 @@ export function restoreArrays(source: WorkBook) {
       if (!cell.F || !cell.f) continue;
       const { s, e } = rangeOf(cell.F);
       if (
-        !cell.D ||
+        (!cell.D && (!legacy || !/^\s*(?:TRANSPOSE|MMULT|FREQUENCY)\s*\(/i.test(cell.f))) ||
         address(s.r, s.c) !== key ||
         !arrayFormula.test('=' + cell.f) ||
         (e.r - s.r + 1) * (e.c - s.c + 1) > 50000
       )
         throw Error('Unsupported Excel array. Export a values-only source copy.');
+      if (!cell.D) legacy?.push({ sheet: name, key, height: e.r - s.r + 1, width: e.c - s.c + 1 });
       areas.set(cell.F, key);
       found = true;
     }
@@ -93,4 +95,23 @@ export function writeArrays(book: Book, source: WorkBook) {
       if (x.f) x.f = encode(x.f);
     }
   }
+}
+
+export function verifyLegacy(book: Book, legacy: Legacy[]) {
+  if (!legacy.length) return;
+  const sheets = new Map(book.sheets.map((s) => [s.id, s.name]));
+  const pending = new Map(legacy.map((area) => [area.sheet + '!' + area.key, area]));
+  calculate(book, (id, key, h, w) => {
+    const name = sheets.get(id) + '!' + key,
+      entry = pending.get(name);
+    if (entry && entry.height === h && entry.width === w) pending.delete(name);
+  });
+  if (pending.size)
+    throw Error(
+      'A fixed Excel array does not match its calculated dimensions. Use a values-only source copy.',
+    );
+  (book.importWarnings ??= []).push(
+    legacy.length +
+      ' fixed Excel arrays converted to dynamic arrays. Check spill ranges after editing.',
+  );
 }

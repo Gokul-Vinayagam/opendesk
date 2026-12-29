@@ -1,3 +1,4 @@
+import { sides, parseCrop, validCrop } from '../slides/crop';
 import { listText, textRuns } from './richText';
 export { paragraphText } from './richText';
 import { isGeometry } from '../slides/desk/shapes';
@@ -176,13 +177,14 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
           slide.unsupported.push('external image');
           continue;
         }
-        if (
-          descendants(element, 'srcRect').some((el) =>
-            Array.from(el.attributes).some((a) => Number(a.value) !== 0),
-          )
-        ) {
-          slide.unsupported.push('cropped image');
-          continue;
+        const rect = descendants(element, 'srcRect')[0];
+        if (rect) {
+          const crop = parseCrop(rect);
+          if (!validCrop(crop)) {
+            slide.unsupported.push('unsupported image crop');
+            continue;
+          }
+          if (sides.some((k) => crop[k])) item.crop = crop;
         }
         try {
           item.kind = 'image';

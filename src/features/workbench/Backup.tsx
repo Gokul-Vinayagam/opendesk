@@ -1,3 +1,5 @@
+import RecoverCopy from './RecoverCopy';
+import type { StoredFile } from '../../lib/storage';
 import BackupFiles from './BackupFiles';
 import { useWords } from '../../lib/locale';
 import { protectBackup, openBackup } from '../../lib/protectedBackup';
@@ -5,7 +7,8 @@ import { useState } from 'react';
 import { createTextFile, downloadFile } from '../../lib/storage';
 import { exportLibrary, unpackLibrary, restoreLibrary } from '../../lib/backup';
 export default function Backup() {
-  const t = useWords();
+  const t = useWords(),
+    [preview, inspect] = useState<StoredFile[]>();
   const [selection, choose] = useState<string[]>();
   const [password, change] = useState(''),
     [repeat, confirmPassword] = useState('');
@@ -13,12 +16,21 @@ export default function Backup() {
     [settings, include] = useState(false);
   const [busy, lock] = useState(false),
     [msg, say] = useState('');
-  async function run(file?: File) {
+  async function run(file?: File, browse = false) {
     lock(true);
+    inspect(undefined);
     say('Checking files…');
     try {
       if (file) {
         const files = await unpackLibrary(await openBackup(file, password));
+        if (browse) {
+          if (!files.some((f) => !f.id.startsWith('ocr-asset.'))) throw Error('No files found.');
+          inspect(files);
+          change('');
+          confirmPassword('');
+          say('Backup checked. Choose a version to restore.');
+          return;
+        }
         if (
           !confirm(
             'Restore missing files from this backup of ' +
@@ -137,7 +149,29 @@ export default function Backup() {
           }}
         />
       </label>
+      <label>
+        Browse backup for a separate copy
+        <input
+          type="file"
+          accept=".odbackup"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void run(file, true);
+          }}
+        />
+      </label>
       <p role="status">{msg}</p>
+      {preview && (
+        <RecoverCopy
+          files={preview}
+          close={() => {
+            inspect(undefined);
+            say('');
+          }}
+        />
+      )}
     </details>
   );
 }

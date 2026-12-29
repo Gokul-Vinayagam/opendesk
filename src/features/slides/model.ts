@@ -1,3 +1,4 @@
+import { validCrop, type Crop } from './crop';
 import { validateRuns, type Run } from '../converter/richText';
 import {
   validateExtras,
@@ -15,6 +16,7 @@ import { putFile, type StoredFile } from '../../lib/storage';
 export const mime = 'application/x-opendesk-slides+json';
 export interface Item extends Appearance {
   runs?: Run[];
+  crop?: Crop;
   animation?: {
     order?: number;
     easing?: 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out';
@@ -156,6 +158,7 @@ export function readDeck(text: string): Deck {
         ) ||
         typeof o.text !== 'string' ||
         o.text.length > 32767 ||
+        (o.crop !== undefined && (o.kind !== 'image' || !validCrop(o.crop))) ||
         typeof o.src !== 'string' ||
         !color(o.color) ||
         (o.vertical !== undefined && !['top', 'middle', 'bottom'].includes(o.vertical)) ||

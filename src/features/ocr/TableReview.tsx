@@ -1,3 +1,4 @@
+import { downloadRows } from '../../lib/csvCopy';
 import { headerSpans } from './headerSpans';
 import { useWords } from '../../lib/locale';
 import { inferCuts } from './boundaries';
@@ -228,10 +229,13 @@ export default function TableReview({
                 </tbody>
               </table>
             </div>
-            <p>
-              {rows.length} rows · Preview shows up to 60. Verify low-confidence words against the
-              scan.
-            </p>
+            <p>{rows.length} rows · Check the first 60 against the scan.</p>
+            <button
+              disabled={excessive || !value.trim()}
+              onClick={() => downloadRows(rows, 'Reviewed OCR table')}
+            >
+              {t('Download CSV')}
+            </button>
             <button onClick={() => void create()} disabled={!!id || excessive}>
               Save as workbook
             </button>

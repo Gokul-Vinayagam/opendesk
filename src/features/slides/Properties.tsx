@@ -1,3 +1,4 @@
+import CropPanel from './CropPanel';
 import MediaAccessibility from './MediaAccessibility';
 import { isMedia } from './media';
 import AnimationProperties from './AnimationProperties';
@@ -25,6 +26,7 @@ export default function Properties({
           onChange={(e) => update({ text: e.target.value })}
         />
       </label>
+      {object.kind === 'image' && <CropPanel object={object} update={update} />}
       {(object.kind === 'table' || object.kind === 'chart') && (
         <DataProperties object={object} update={update} />
       )}

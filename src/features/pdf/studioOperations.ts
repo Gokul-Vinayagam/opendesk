@@ -22,5 +22,6 @@ export async function editTask(
   if (task.kind === 'fields') return readFields(doc);
   if (task.values.length) fillFields(doc, task.values);
   await paintMarks(doc, task.marks);
+  if (task.flatten) doc.getForm().flatten({ updateFieldAppearances: false });
   return buffer(await doc.save({ updateFieldAppearances: false }));
 }
