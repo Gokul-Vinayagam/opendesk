@@ -1,5 +1,11 @@
 # OpenDesk
 
+**Compare two tables** · In **Check rows before export**, choose a unique key, expand **Compare another table** and paste tab-separated records. With a single heading row, columns can be in a different order. Choose current, incoming or omit for each conflict. Save a separate workbook or CSV. The source and shared draft stay unchanged.
+
+**Print and present** · Writer builds print previews and image exports without assembling a PDF first. **Download selected PDF** uses the current page filter, order and 1, 2 or 4 pages per sheet, with searchable text. Slides supports 64 transition presets plus None. Sheets exports additional statistical measures and preserves pivot display order.
+
+**Device and research review** · In Folder sync, compare up to 30 files from a device or connected folder. Select the versions to save as independent copies. The import report includes file names and hashes. In Research, choose numbered passages and add notes for CSV export. Download the notes before starting another search.
+
 **Review before export** · In OCR tables, shared table filters, batch templates, translation memory and PDF form batches, choose **Check rows before export**. Select a key column, search for duplicate rows or conflicting values and download flagged records as CSV. Reports include the original values, so handle them as carefully as your source. The TSV extension step uses the first column and skips one header.
 
 **Recovery** · Open a backup and choose **Compare with this device**. OpenDesk compares the bytes of matching file IDs and checks the trash. Select missing files to restore under their original IDs without replacing local edits. Restore OCR projects individually to include their images.

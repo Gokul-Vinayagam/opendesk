@@ -46,6 +46,10 @@ export const operations = [
   'quote CSV fields',
   'sentence case',
   'audit TSV by first column (with header)',
+  'trim TSV cells',
+  'remove exact duplicate TSV records',
+  'list conflicting TSV keys',
+  'transpose TSV table',
 ] as const;
 type Operation = (typeof operations)[number];
 export interface Extension {

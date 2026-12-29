@@ -1,3 +1,4 @@
+import { transformTable } from './transformTable';
 import { auditLines } from './audit';
 import { joinSplit, removeExtraSpaces } from './ocrLines';
 import { translationChecks, translateSentences, auditTranslations, translateSaved } from './memory';
@@ -44,6 +45,12 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       ).text.split('\n');
     }
     switch (step) {
+      case 'trim TSV cells':
+      case 'remove exact duplicate TSV records':
+      case 'list conflicting TSV keys':
+      case 'transpose TSV table':
+        lines = transformTable(lines, step);
+        break;
       case 'match sentences with saved translations':
         lines = translateSentences(lines.join('\n'), pairs).result.split('\n');
         break;

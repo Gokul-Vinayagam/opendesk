@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { newWriter, type WriterDocument } from './model';
 import { deliver, exportDocx, htmlExport, textExport, type WriterFormat } from './export';
-import { renderCancelable, type PrintPages } from './pdfExport';
+import { renderCancelable, renderPreview, type PrintPages } from './pdfExport';
 import { exportHtml } from './exportHtml';
 import { getSetting, putSetting } from '../../lib/storage';
 export function useWriterExports(
@@ -25,14 +25,14 @@ export function useWriterExports(
     try {
       const html = exportHtml(editor);
       let blob: Blob;
-      if (format === 'pdf' || format === 'print') {
-        const rendered = await renderCancelable(doc, html, job.signal, setBusy);
-        blob = rendered.blob;
-        if (format === 'print') {
-          setPreview({ ...rendered.preview, spread });
-          return;
-        }
-      } else if (format === 'docx') blob = await exportDocx(doc, job.signal);
+      if (format === 'print') {
+        const preview = await renderPreview(doc, html, job.signal, setBusy);
+        job.signal.throwIfAborted();
+        setPreview({ ...preview, spread });
+        return;
+      }
+      if (format === 'pdf') blob = (await renderCancelable(doc, html, job.signal, setBusy)).blob;
+      else if (format === 'docx') blob = await exportDocx(doc, job.signal);
       else if (format === 'md' || format === 'odt' || format === 'rtf') {
         const { documentOutput } = await import('../converter/documents');
         blob = await documentOutput(doc.body, format, doc.name, job.signal, setBusy);

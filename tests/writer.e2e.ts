@@ -147,6 +147,23 @@ test('find replace, notes, templates, searchable PDF, print and plain exports', 
     .getByRole('button', { name: 'Print preview', exact: true })
     .click();
   await expect(page.getByRole('img', { name: 'Print page 1' })).toBeVisible();
+  await page.getByLabel('Pages per sheet').selectOption('2');
+  const [selected] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download selected PDF' }).click(),
+  ]);
+  const selection = await PDFDocument.load(await readFile(await selected.path()));
+  expect(selection.getPageCount()).toBe(1);
+  expect(selection.getPage(0).getWidth()).toBeCloseTo(doc.getPage(0).getHeight());
+  expect(
+    selection.context
+      .enumerateIndirectObjects()
+      .some(
+        ([, v]) =>
+          v instanceof PDFRawStream &&
+          new TextDecoder().decode(decodePDFRawStream(v).decode()).includes('beginbfchar'),
+      ),
+  ).toBe(true);
   const pixels = await page
     .getByRole('img', { name: 'Print page 1' })
     .evaluate((img: HTMLImageElement) => {

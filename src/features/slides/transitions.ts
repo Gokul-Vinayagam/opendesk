@@ -1,3 +1,4 @@
+import { wheelFrames } from './wheelFrames';
 const move = (x: number, y: number) => ({ transform: `translate(${x}%,${y}%)` });
 const wipe = (edges: string) => ({ clipPath: `inset(${edges})` });
 const tilt = (axis: string, angle: number) => ({
@@ -27,7 +28,7 @@ const presets = {
   ripple: { transform: 'scale(.88) skewX(9deg)', filter: 'blur(9px)', opacity: 0.08 },
   news: { transform: 'rotate(540deg) scale(.02)', opacity: 0.1 },
   diamond: { clipPath: 'polygon(50% 50%,50% 50%,50% 50%,50% 50%)' },
-  wheel: { transform: 'rotate(-240deg)', clipPath: 'circle(0% at 50% 50%)' },
+  wheel: {},
   'crawl in': { transform: 'translateY(32%)', opacity: 0 },
   dissolve: { opacity: 0.02, filter: 'contrast(4) blur(6px)' },
   blinds: {
@@ -39,6 +40,15 @@ const presets = {
       'polygon(0% 0%,50% 0%,50% 0%,50% 50%,100% 50%,100% 50%,50% 50%,50% 50%,0% 50%,0% 50%)',
   },
   appear: { opacity: 0.001 },
+  'cover left': move(100, 0),
+  'cover right': move(-100, 0),
+  'cover up': move(0, 100),
+  'cover down': move(0, -100),
+  'vertical blinds': {},
+  'vertical checkerboard': {},
+  'wheel one spoke': {},
+  'wheel two spokes': {},
+  'wheel eight spokes': {},
   push: move(100, 0),
   'push right': move(-100, 0),
   'push up': move(0, 100),
@@ -76,6 +86,15 @@ export type Transition = keyof typeof presets;
 export const transitions = Object.keys(presets) as Transition[];
 export function frames(name: Transition): Keyframe[] {
   if (name === 'none') return [];
+  if (name === 'wheel' || name.startsWith('wheel '))
+    return wheelFrames(
+      name === 'wheel' ? 4 : name === 'wheel one spoke' ? 1 : name === 'wheel two spokes' ? 2 : 8,
+    );
+  if (name === 'vertical blinds' || name === 'vertical checkerboard') {
+    return frames(name === 'vertical blinds' ? 'blinds' : 'checkerboard').map((f) => ({
+      clipPath: String(f.clipPath).replace(/(-?[\d.]+%) (-?[\d.]+%)/g, '$2 $1'),
+    }));
+  }
   const first: Keyframe = presets[name];
   const end: Keyframe = {};
   if (first.clipPath)
@@ -92,6 +111,11 @@ export function frames(name: Transition): Keyframe[] {
   if (first.transform) end.transform = 'none';
   if (first.filter) end.filter = 'none';
   if (first.opacity !== undefined) end.opacity = 1;
+  if (name.startsWith('cover '))
+    return [
+      { ...first, boxShadow: '0 0 32px rgba(0,0,0,.3)' },
+      { ...end, boxShadow: '0 0 0 rgba(0,0,0,0)' },
+    ];
   if (name === 'appear') return [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 0.01 }, end];
   if (name === 'soft landing')
     return [

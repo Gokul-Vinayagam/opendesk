@@ -16,6 +16,15 @@ const effects: Partial<Record<Transition, string>> = {
   checkerboard: 'checker dir="horz"',
   appear: 'cut',
   news: 'newsflash',
+  'cover left': 'cover dir="l"',
+  'cover right': 'cover dir="r"',
+  'cover up': 'cover dir="u"',
+  'cover down': 'cover dir="d"',
+  'vertical blinds': 'blinds dir="vert"',
+  'vertical checkerboard': 'checker dir="vert"',
+  'wheel one spoke': 'wheel spokes="1"',
+  'wheel two spokes': 'wheel spokes="2"',
+  'wheel eight spokes': 'wheel spokes="8"',
   push: 'push dir="l"',
   'push right': 'push dir="r"',
   'push up': 'push dir="u"',
@@ -75,6 +84,14 @@ export function writeShow(bytes: ArrayBuffer, slides: Slide[]): ArrayBuffer {
 function readEffect(el: Element): Transition {
   const tag = el.localName;
   const dir = attribute(el, 'dir');
+  if (tag === 'wheel') {
+    const spokes = attribute(el, 'spokes');
+    if (spokes === '1') return 'wheel one spoke';
+    if (spokes === '2') return 'wheel two spokes';
+    if (spokes === '8') return 'wheel eight spokes';
+  }
+  if (tag === 'blinds' && dir === 'vert') return 'vertical blinds';
+  if (tag === 'checker' && dir === 'vert') return 'vertical checkerboard';
   if (tag === 'fade') return 'fade';
   if (tag === 'diamond' || tag === 'wheel' || tag === 'dissolve' || tag === 'blinds') return tag;
   if (tag === 'checker') return 'checkerboard';

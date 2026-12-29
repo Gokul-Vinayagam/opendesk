@@ -63,3 +63,34 @@ it('keeps caches out of static exports and refuses stale or unsupported reports'
   b.sheets[1].pivot!.metric = 'median';
   expect(() => exportBook(b, calculate(b), 'xlsx', false, false, true)).toThrow(/numeric/);
 });
+
+it('preserves display order separately from source indexes and maps statistical measures', async () => {
+  for (const metric of [
+    'population variance',
+    'variance',
+    'population stdev',
+    'numeric count',
+  ] as const) {
+    const book = sample(),
+      source = book.sheets[0];
+    source.cells.B3.input = 'West';
+    source.cells.B4.input = 'East';
+    source.cells.B6 = { input: 'East' };
+    source.cells.C6 = { input: '10' };
+    const spec = { ...book.sheets[1].pivot!, metric, range: 'B2:C6', order: 'label' as const };
+    book.sheets[1] = buildPivot(book, spec, calculate(book));
+    const bytes = await exportBook(
+      book,
+      calculate(book),
+      'xlsx',
+      false,
+      false,
+      true,
+    )[0].blob.arrayBuffer();
+    const part = strFromU8(unzipSync(new Uint8Array(bytes))['xl/pivotTables/pivotTable2.xml']);
+    expect(part).toContain('<item x="1"/><item x="0"/>');
+    const loaded = importBook(bytes, 'sorted.xlsx').sheets[1];
+    expect(loaded.pivot).toMatchObject({ metric, order: 'label' });
+    expect(loaded.cells.A2.input).toBe('East');
+  }
+});

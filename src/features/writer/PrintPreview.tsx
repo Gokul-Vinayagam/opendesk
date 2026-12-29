@@ -1,5 +1,8 @@
 import { orderPages, printSheets } from './printOrder';
-import { useEffect, useState } from 'react';
+import { useWords } from '../../lib/locale';
+import { createTextFile, downloadFile } from '../../lib/storage';
+import { selectedPdf } from './pdfExport';
+import { useEffect, useState, useRef } from 'react';
 import { pageSelection } from './pagination';
 import WriterDialog from './WriterDialog';
 import type { PrintPages } from './pdfExport';
@@ -34,6 +37,30 @@ export default function PrintPreview({
     aspectRatio: width + '/' + height,
     background: 'white',
   };
+  const t = useWords(),
+    job = useRef<AbortController>(),
+    [progress, status] = useState('');
+  useEffect(() => () => job.current?.abort(), []);
+  async function savePdf() {
+    const ctrl = new AbortController();
+    job.current = ctrl;
+    warn('');
+    status('Preparing PDF…');
+    try {
+      const blob = await selectedPdf(preview, chosen, perSheet, ctrl.signal, status);
+      ctrl.signal.throwIfAborted();
+      downloadFile({
+        ...createTextFile(preview.title + ' - selection.pdf'),
+        type: blob.type,
+        size: blob.size,
+        blob,
+      });
+    } catch (e) {
+      if (!ctrl.signal.aborted) warn(e instanceof Error ? e.message : 'PDF export failed.');
+    } finally {
+      status('');
+    }
+  }
   const print = () => {
     const popup = window.open('', '_blank');
     if (!popup) return warn('Allow pop-ups to open the print window.');
@@ -71,51 +98,63 @@ export default function PrintPreview({
         {urls.length} page(s). Paper appearance is preserved. PDF exports also include searchable
         text.
       </p>
-      <label>
-        Page range{' '}
-        <input
-          value={range}
-          placeholder="All pages or 1, 3-5"
-          onChange={(e) => select(e.target.value)}
-        />
-      </label>
-      <label>
-        Print sides
-        <select value={side} onChange={(e) => choose(e.target.value)}>
-          <option value="all">All selected pages</option>
-          <option value="odd">Odd pages only</option>
-          <option value="even">Even pages only</option>
-        </select>
-      </label>
-      <label>
-        <input type="checkbox" checked={reverse} onChange={(e) => flip(e.target.checked)} />
-        Reverse page order
-      </label>
-      <label>
-        Pages per sheet
-        <select value={perSheet} onChange={(e) => layout(Number(e.target.value))}>
-          {[1, 2, 4].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-      {perSheet > 1 && (
-        <p role="status">
-          {sheets.length} {sheets.length === 1 ? 'sheet' : 'sheets'} · Use one page per sheet in the
-          system print dialog.
-        </p>
+      <fieldset disabled={!!progress}>
+        <legend>Print and PDF settings</legend>
+        <label>
+          Page range{' '}
+          <input
+            value={range}
+            placeholder="All pages or 1, 3-5"
+            onChange={(e) => select(e.target.value)}
+          />
+        </label>
+        <label>
+          Print sides
+          <select value={side} onChange={(e) => choose(e.target.value)}>
+            <option value="all">All selected pages</option>
+            <option value="odd">Odd pages only</option>
+            <option value="even">Even pages only</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={reverse} onChange={(e) => flip(e.target.checked)} />
+          Reverse page order
+        </label>
+        <label>
+          Pages per sheet
+          <select value={perSheet} onChange={(e) => layout(Number(e.target.value))}>
+            {[1, 2, 4].map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+        {perSheet > 1 && (
+          <p role="status">
+            {sheets.length} {sheets.length === 1 ? 'sheet' : 'sheets'} · Use one page per sheet in
+            the system print dialog.
+          </p>
+        )}
+        {!chosen.length ? (
+          <p role="alert">Choose pages between 1 and {urls.length}.</p>
+        ) : (
+          <span>{chosen.length} selected </span>
+        )}
+        {issue && <p role="alert">{issue}</p>}
+        <button disabled={!chosen.length} onClick={print}>
+          Print pages
+        </button>
+        <button disabled={!chosen.length} onClick={() => void savePdf()}>
+          {t('Download selected PDF')}
+        </button>
+      </fieldset>
+      {progress && (
+        <>
+          <span role="status">{progress}</span>
+          <button onClick={() => job.current?.abort()}>Cancel PDF</button>
+        </>
       )}
-      {!chosen.length ? (
-        <p role="alert">Choose pages between 1 and {urls.length}.</p>
-      ) : (
-        <span>{chosen.length} selected </span>
-      )}
-      {issue && <p role="alert">{issue}</p>}
-      <button disabled={!chosen.length} onClick={print}>
-        Print pages
-      </button>
       <button onClick={() => toggle(!spread)}>{spread ? 'Single page' : 'Multiple pages'}</button>
       <div className="writer-print-pages" data-spread={spread}>
         {sheets.map((sheet, i) => (

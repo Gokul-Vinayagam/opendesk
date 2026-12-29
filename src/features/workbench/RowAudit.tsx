@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
 import { auditRows } from './audit';
+const CompareRows = lazy(() => import('./CompareRows'));
 export default function RowAudit({
   rows,
   header,
@@ -76,6 +77,9 @@ export default function RowAudit({
           <p role="status">
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
+          <Suspense fallback={<p>Loading comparison…</p>}>
+            <CompareRows key={index} rows={rows} header={header} column={index} />
+          </Suspense>
           <ul style={{ maxHeight: 220, overflow: 'auto', overflowWrap: 'anywhere' }}>
             {matches.slice(0, count).map((f) => (
               <li key={f.row}>

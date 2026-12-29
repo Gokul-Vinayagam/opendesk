@@ -12,8 +12,8 @@ type Folder = FileSystemDirectoryHandle & {
 const picker = (
   window as Window & { showDirectoryPicker?: (options: { mode: 'readwrite' }) => Promise<Folder> }
 ).showDirectoryPicker;
-const supported =
-  /\.(docx|rtf|odt|pptx|xlsx|opensheet|openslides|opendoc|pdf|txt|md|csv|tsv|ods|odp|xls|ppt|png|jpe?g|webp)$/i;
+import { supported } from './intake';
+import BatchIntake from './BatchIntake';
 export default function Sync() {
   const [list, files] = useState<FileInfo[]>([]),
     [selected, select] = useState(''),
@@ -125,6 +125,7 @@ export default function Sync() {
               <button
                 disabled={busy}
                 onClick={() => {
+                  nextConnection((n) => n + 1);
                   connect(undefined);
                   show([]);
                   pick('');
@@ -142,6 +143,7 @@ export default function Sync() {
           folder.
         </p>
       )}
+      <BatchIntake key={connection} remote={remote} refresh={files} />
       <div className="pair">
         <div>
           <h3>From OpenDesk</h3>
