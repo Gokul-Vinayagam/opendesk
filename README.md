@@ -2,6 +2,8 @@
 
 The free suite includes an optional editable page view, selective Office replacements, protected backups, cross-file research, multi-page OCR tables and date pivots on both axes.
 
+In the Office copy editor, use **Find and replace → Match across formatting changes** for DOCX and PPTX phrases that span multiple styles. **Whole words only** is also available for XLSX. In **PDF Studio → Edit**, choose text replacement pages and use **Check replacements** to review match counts before saving. The original stays in your library. Use Redact to remove sensitive information.
+
 See the [20-area release checklist](docs/suite-advances.md) for examples, recovery instructions and current limits.
 
 ### Collections

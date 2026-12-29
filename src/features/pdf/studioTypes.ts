@@ -57,9 +57,22 @@ export interface RasterPage {
   png: boolean;
 }
 export type Replacement =
-  | { kind: 'text'; page: number; find: string; text: string; all?: boolean; partial?: boolean }
+  | {
+      kind: 'text';
+      page: number;
+      pages?: number[];
+      find: string;
+      text: string;
+      all?: boolean;
+      partial?: boolean;
+    }
   | { kind: 'image'; page: number; image: string; ordinal?: number };
 export type StudioTask =
+  | {
+      kind: 'reviewReplacement';
+      input: ArrayBuffer;
+      change: Extract<Replacement, { kind: 'text' }>;
+    }
   | { kind: 'replace'; input: ArrayBuffer; change: Replacement }
   | { kind: 'fields'; input: ArrayBuffer }
   | { kind: 'edit'; input: ArrayBuffer; marks: Mark[]; values: FormValue[] }
@@ -67,7 +80,7 @@ export type StudioTask =
   | { kind: 'encrypt'; input: ArrayBuffer; options: SecurityOptions }
   | { kind: 'decrypt'; input: ArrayBuffer; password: string }
   | { kind: 'raster'; pages: RasterPage[] };
-export type StudioResult = ArrayBuffer | FormField[];
+export type StudioResult = ArrayBuffer | FormField[] | { report: string };
 export const clamp = (value: number, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 export const safeText = (text: string) => /^[\x20-\x7e\xa0-\xff\n\r]*$/.test(text);
 export function newMark(kind: MarkKind, page: number): Mark {

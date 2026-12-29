@@ -1,3 +1,5 @@
+import { range } from './desk/types';
+import { studioTask } from './studioClient';
 import PageText from './PageText';
 import { useState } from 'react';
 import { ImageInput } from './Signature';
@@ -8,6 +10,40 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
     [partial, setPartial] = useState(false);
   const [find, match] = useState(''),
     [text, replace] = useState('');
+  const [scope, setScope] = useState('current'),
+    [input, setInput] = useState('');
+  const [preview, show] = useState<{ key: string; report: string }>();
+  const size = s.pdf?.numPages ?? 0;
+  const key = JSON.stringify([scope, input, find, text, partial, all, page]);
+  function submit(review: boolean) {
+    let pages: number[];
+    try {
+      if (scope === 'all' && size > 200) throw Error('Choose up to 200 pages at once.');
+      pages =
+        scope === 'current'
+          ? [page]
+          : scope === 'all'
+            ? Array.from({ length: size }, (_, i) => i)
+            : range(input, size);
+      if (pages.length > 200) throw Error('Choose up to 200 pages at once.');
+    } catch (e) {
+      s.report(e instanceof Error ? e.message : 'Choose valid pages.');
+      return;
+    }
+    const change = { kind: 'text' as const, page, find, text, all, partial, pages };
+    if (!review) {
+      s.copy('replace', undefined, change);
+      return;
+    }
+    show(undefined);
+    void s.run(async (signal) => {
+      const result = await studioTask(
+        { kind: 'reviewReplacement', change, input: await s.blob.arrayBuffer() },
+        signal,
+      );
+      if ('report' in result) show({ key, report: result.report });
+    });
+  }
   return (
     <>
       <PageText
@@ -19,12 +55,33 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         }}
       />
       <p>
-        Edits the selected page in a separate copy. Each edited Latin text run must use a standard
-        WinAnsi font and fit its original width. Simple split runs with zero positioning offsets are
-        supported. By default, the entire run must match exactly once. Image replacement supports a
-        direct image and fits its existing frame. Choose a draw number to edit just one use of a
-        repeated image. Old objects can remain in the file. Use Redact for sensitive content.
+        Edits are saved in a separate copy. Each edited Latin text run must use a standard WinAnsi
+        font and fit its original width. For custom spacing, keep the same character count. By
+        default, the entire run must match exactly once. Image replacement supports a direct image
+        and fits its existing frame. Choose a draw number to edit just one use of a repeated image.
+        Old objects can remain in the file. Use Redact for sensitive content.
       </p>
+      {size > 1 && (
+        <label>
+          Text replacement pages
+          <select value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="current">Current page ({page + 1})</option>
+            <option value="range">Page range</option>
+            {size <= 200 && <option value="all">All {size} pages</option>}
+          </select>
+        </label>
+      )}
+      {scope === 'range' && (
+        <label>
+          Pages to edit (up to 200)
+          <input
+            maxLength={800}
+            placeholder="1-3,5"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+        </label>
+      )}
       <label>
         Exact text run
         <input value={find} onChange={(e) => match(e.target.value)} />
@@ -39,18 +96,17 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       </label>
       <label>
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Replace
-        all supported matches on this page
+        all supported matches {scope === 'current' ? 'on this page' : 'on selected pages'}
       </label>
-      <button
-        disabled={!find || !text}
-        onClick={() =>
-          s.copy('replace', undefined, { kind: 'text', page, find, text, all, partial })
-        }
-      >
+      <button disabled={!find || !text || find === text} onClick={() => submit(true)}>
+        Check replacements
+      </button>
+      {preview?.key === key && <p role="status">{preview.report}</p>}
+      <button disabled={!find || !text || find === text} onClick={() => submit(false)}>
         Save text replacement
       </button>
       <label>
-        Image object number in page drawing order (optional)
+        Image object number in page drawing order (optional) · Page {page + 1}
         <input
           type="number"
           min="1"

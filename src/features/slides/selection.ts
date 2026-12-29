@@ -11,9 +11,11 @@ export function selectChanges(result: Preview, excluded: Set<number>): Changes {
       ? (next.get(section) ?? new Map<number, string>())
       : new Map(next.get(section));
     touched.add(section);
-    const old = result.original.get(section)?.get(index);
-    if (old === undefined) rows.delete(index);
-    else rows.set(index, old);
+    for (const key of result.hits[i].indices ?? [index]) {
+      const old = result.original.get(section)?.get(key);
+      if (old === undefined) rows.delete(key);
+      else rows.set(key, old);
+    }
     if (rows.size) next.set(section, rows);
     else next.delete(section);
   }

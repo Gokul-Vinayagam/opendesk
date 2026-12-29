@@ -1,5 +1,5 @@
 import { draws } from './draws';
-import { textOperator } from './textOperator';
+import { textOperator, type Adjustment } from './textOperator';
 import {
   PDFArray,
   PDFDict,
@@ -22,14 +22,17 @@ function decode(stream: PDFRawStream) {
   const content = new TextDecoder().decode(data);
   const operators = content
     .split(/\r?\n/)
-    .filter((line) => line !== '[] 0 d' && textOperator(line.trim()) === undefined)
+    .filter((line) => line !== '[] 0 d' && textOperator(line.trim(), []) === undefined)
     .join('\n');
   if (/[[\]{}%\\]|<<|>>|\b(?:BI|ID|EI|BDC|EMC)\b/.test(operators)) refuse();
   return content;
 }
-export async function replaceContent(input: ArrayBuffer, change: Replacement) {
-  const doc = await PDFDocument.load(input);
+export class ReplacementError extends Error {}
+type TextChange = Extract<Replacement, { kind: 'text' }>;
+type Faces = Map<StandardFonts, Awaited<ReturnType<PDFDocument['embedFont']>>>;
+async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
   const page = doc.getPage(change.page);
+  if (!page.node.Contents() && change.kind === 'text') return 0;
   const res = page.node.Resources()?.clone();
   if (!res) refuse();
   const contents = page.node.Contents();
@@ -74,11 +77,12 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
     const { find, text } = change;
     if (!find || !text || ![find, text].every((v) => /^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(v)))
       refuse();
-    const fonts = res.lookup(name('Font'), PDFDict);
+    const fonts = res.lookupMaybe(name('Font'), PDFDict);
     const candidates: {
       index: number;
       line: number;
       font: StandardFonts;
+      offsets: Adjustment[];
       before: string;
       after: string;
     }[] = [];
@@ -104,7 +108,8 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
           fontKey = font[1];
           continue;
         }
-        const string = inside ? textOperator(op) : undefined;
+        const offsets: Adjustment[] = [];
+        const string = inside ? textOperator(op, offsets) : undefined;
         if (string !== undefined) {
           if (change.partial ? !string.includes(find) : string !== find) continue;
           if (
@@ -120,6 +125,7 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
             string.length + count * (text.length - find.length) > 32767
           )
             refuse();
+          if (!fonts) refuse();
           const dict = fonts.lookup(name(fontKey), PDFDict);
           const base = dict.lookup(name('BaseFont'), PDFName).decodeText() as StandardFonts;
           if (
@@ -133,6 +139,7 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
             index,
             line,
             font: base,
+            offsets,
             before: string,
             after: string.split(find).join(text),
           });
@@ -143,20 +150,98 @@ export async function replaceContent(input: ArrayBuffer, change: Replacement) {
       if (inside) refuse();
     });
 
-    if (!candidates.length || (!change.all && candidates.length !== 1)) refuse();
+    if (!candidates.length) return 0;
+    if (!change.all && candidates.length > 1)
+      throw new ReplacementError('More than one match. Narrow the search or select Replace all.');
     const edits = new Map<number, string[]>();
-    const faces = new Map<StandardFonts, Awaited<ReturnType<typeof doc.embedFont>>>();
-    for (const { index, line, font, before, after } of candidates) {
+
+    for (const { index, line, font, before, after, offsets } of candidates) {
       const face = faces.get(font) ?? (await doc.embedFont(font));
       faces.set(font, face);
-      if (face.widthOfTextAtSize(after, 12) > face.widthOfTextAtSize(before, 12)) refuse();
+      if (face.widthOfTextAtSize(after, 12) > face.widthOfTextAtSize(before, 12))
+        throw new ReplacementError(
+          'The new text is too wide for page ' + (change.page + 1) + '. Choose shorter text.',
+        );
+      if (offsets.length && before.length !== after.length)
+        throw new ReplacementError(
+          'Text with custom spacing on page ' +
+            (change.page + 1) +
+            ' requires the same number of characters.',
+        );
       const lines = edits.get(index) ?? source[index].split(/\r?\n/);
-      lines[line] = face.encodeText(after).toString() + ' Tj';
+      if (!offsets.length) lines[line] = face.encodeText(after).toString() + ' Tj';
+      else {
+        const chunks: string[] = [];
+        let cursor = 0;
+        for (const { at, value } of offsets) {
+          if (cursor < at) chunks.push(face.encodeText(after.slice(cursor, at)).toString());
+          chunks.push(value);
+          cursor = at;
+        }
+        if (cursor < after.length) chunks.push(face.encodeText(after.slice(cursor)).toString());
+        lines[line] = '[' + chunks.join(' ') + '] TJ';
+      }
       edits.set(index, lines);
     }
     for (const [index, lines] of edits)
       refs[index] = doc.context.register(doc.context.flateStream(lines.join('\n')));
     page.node.set(name('Contents'), doc.context.obj(refs));
+    return candidates.reduce((n, c) => n + c.before.split(find).length - 1, 0);
   }
+  return 1;
+}
+async function apply(doc: PDFDocument, change: Replacement) {
+  const pages =
+    change.kind === 'text' && change.pages ? Array.from(new Set(change.pages)) : [change.page];
+  if (
+    !pages.length ||
+    pages.length > 200 ||
+    pages.some((i) => !Number.isInteger(i) || i < 0 || i >= doc.getPageCount())
+  )
+    throw new ReplacementError('Select 1–200 pages in this PDF.');
+  const faces: Faces = new Map(),
+    hits: string[] = [];
+  let total = 0;
+  for (const page of pages) {
+    let count;
+    try {
+      count = await editPage(doc, { ...change, page }, faces);
+    } catch (e) {
+      if (e instanceof ReplacementError) throw e;
+      throw new ReplacementError(
+        'Cannot safely edit page ' +
+          (page + 1) +
+          '. Check its font, content and match options. No copy was saved.',
+      );
+    }
+    if (count) {
+      total += count;
+      hits.push(page + 1 + ' (' + count + ')');
+    }
+    if (change.kind === 'text' && !change.all && total > 1)
+      throw new ReplacementError('Multiple matches. Narrow the search or select Replace all.');
+  }
+  if (!total)
+    throw new ReplacementError(
+      'No matching editable content. Check capitalization, page range and text options.',
+    );
+  return (
+    total +
+    ' match' +
+    (total === 1 ? '' : 'es') +
+    ' across ' +
+    hits.length +
+    ' of ' +
+    pages.length +
+    ' selected pages. Page (matches) · ' +
+    hits.join(', ')
+  );
+}
+export async function reviewReplacement(input: ArrayBuffer, change: TextChange) {
+  return apply(await PDFDocument.load(input), change);
+}
+export async function replaceContent(input: ArrayBuffer, change: Replacement) {
+  const doc = await PDFDocument.load(input);
+  await apply(doc, change);
   return (await doc.save({ updateFieldAppearances: false })).slice().buffer as ArrayBuffer;
 }

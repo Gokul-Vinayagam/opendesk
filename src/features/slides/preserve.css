@@ -153,6 +153,27 @@
   padding: 8px;
   border-radius: 6px;
 }
+.copy-match {
+  padding: 10px 0;
+  border-top: 1px solid var(--rim);
+  overflow-wrap: anywhere;
+}
+.copy-match :is(ins, del) {
+  white-space: pre-wrap;
+}
+.copy-match input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: var(--ui-accent);
+}
+.copy-match details {
+  max-height: 30dvh;
+  overflow: auto;
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 8px;
+}
 .copy-batch figure {
   margin: 4px;
 }

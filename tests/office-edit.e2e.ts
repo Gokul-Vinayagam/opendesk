@@ -98,7 +98,8 @@ test('batch text and embedded picture changes survive in a single DOCX copy', as
           children: [
             new Paragraph({
               children: [
-                new TextRun('North'),
+                new TextRun('Nor'),
+                new TextRun({ text: 'th', bold: true }),
                 new ImageRun({ data, type: 'png', transformation: { width: 64, height: 64 } }),
               ],
             }),
@@ -110,6 +111,8 @@ test('batch text and embedded picture changes survive in a single DOCX copy', as
   await open(page, 'poster.docx', docx);
   await page.getByText('Find and replace', { exact: true }).click();
   await page.getByLabel('Find in Office file').fill('North');
+  await page.getByLabel('Match across formatting changes').check();
+  await page.getByLabel('Whole words only').check();
   await page.getByLabel('Replace with').fill('East');
   await page.getByRole('button', { name: 'Preview changes' }).click();
   await page.getByRole('button', { name: 'Apply replacements (1)' }).click();
