@@ -1,6 +1,7 @@
 import { collections, restoreGroups, groupKey } from './collectionBackup';
 import { getSetting } from './storage';
-type Archive = StoredFile[] & { groups?: ReturnType<typeof collections> };
+import type { Profile } from './profileBackup';
+type Archive = StoredFile[] & { profile?: Profile; groups?: ReturnType<typeof collections> };
 import { getAsset, restoreAsset } from '../features/ocr/assets';
 import { projectType, type OcrProject } from '../features/ocr/types';
 const assetPrefix = 'ocr-asset.';
@@ -19,7 +20,7 @@ const digest = async (blob: Blob) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (v) =>
     v.toString(16).padStart(2, '0'),
   ).join('');
-export async function exportLibrary() {
+export async function exportLibrary(includeProfile = false) {
   const tx = (await database()).transaction('files', 'readonly');
   const files: StoredFile[] = [];
   let bytes = 0;
@@ -67,6 +68,15 @@ export async function exportLibrary() {
       groups,
       groupDigest: await digest(new Blob([JSON.stringify(groups)])),
     });
+  if (includeProfile) {
+    const { gatherProfile } = await import('./profileBackup');
+    const profile = await gatherProfile(getSetting, new Set(files.map((f) => f.id)));
+    if (Object.keys(profile).length)
+      Object.assign(index[0], {
+        profile,
+        profileDigest: await digest(new Blob([JSON.stringify(profile)])),
+      });
+  }
   const manifest = new TextEncoder().encode(JSON.stringify(index));
   if (manifest.length > 2000000) throw Error('File index too large.');
   const header = new Uint8Array(8);
@@ -85,6 +95,8 @@ export async function unpackLibrary(archive: Blob) {
     digest: string;
     groups?: unknown;
     groupDigest?: string;
+    profile?: unknown;
+    profileDigest?: string;
   })[];
   if (!Array.isArray(index) || index.length > 1000 || !index.length) throw invalid();
   let cursor = size + 8;
@@ -125,9 +137,16 @@ export async function unpackLibrary(archive: Blob) {
       new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
     );
   }
+  if (index[0].profile !== undefined) {
+    const { validateProfile } = await import('./profileBackup');
+    if ((await digest(new Blob([JSON.stringify(index[0].profile)]))) !== index[0].profileDigest)
+      throw invalid();
+    files.profile = validateProfile(index[0].profile, ids);
+  }
   return files;
 }
-export async function restoreLibrary(files: Archive) {
+export async function restoreLibrary(files: Archive, includeProfile = false) {
+  const helper = includeProfile && files.profile ? await import('./profileBackup') : undefined;
   const records = await Promise.all(files.filter((f) => !f.id.startsWith(assetPrefix)).map(encode));
   let assets = 0;
   for (const file of files.filter((f) => f.id.startsWith(assetPrefix))) {
@@ -159,6 +178,7 @@ export async function restoreLibrary(files: Archive) {
         groupKey,
       );
     }
+    if (helper && files.profile) await helper.restoreProfile(tx, files.profile, active);
     await tx.done;
     return added;
   } catch (e) {

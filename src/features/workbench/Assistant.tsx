@@ -190,7 +190,9 @@ export default function Assistant({
                     <button
                       disabled={busy || !text.trim() || from === to}
                       onClick={() =>
-                        void run(async (signal) => output(await translate(text, from, to, signal)))
+                        void run(async (signal) =>
+                          output(await translate(text, from, to, signal, say)),
+                        )
                       }
                     >
                       Translate
@@ -199,9 +201,7 @@ export default function Assistant({
                 </details>
               )}
               <p>
-                Review suggested corrections. They use simple English rules. Offline ranking selects
-                sentences. Brackets give their position in the source. Action items use English
-                cues.{' '}
+                Check edits. Brackets identify sentences. Tasks use English, Hindi and Tamil cues.{' '}
                 {ready
                   ? 'Device AI runs locally. Check its answers.'
                   : 'Generative answers require an installed browser model.'}

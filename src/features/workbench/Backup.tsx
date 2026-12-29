@@ -7,6 +7,7 @@ export default function Backup() {
   const t = useWords();
   const [password, change] = useState(''),
     [repeat, confirmPassword] = useState('');
+  const [settings, include] = useState(false);
   const [busy, lock] = useState(false),
     [msg, say] = useState('');
   async function run(file?: File) {
@@ -21,13 +22,18 @@ export default function Backup() {
               files.length +
               ' entries and ' +
               (files.groups?.length ?? 0) +
-              ' collections? Existing and recycled file IDs will be skipped.',
+              ' collections? Existing and recycled file IDs will be skipped.' +
+              (files.profile
+                ? settings
+                  ? ' Restore missing settings categories only.'
+                  : ' Workspace settings will be skipped.'
+                : ''),
           )
         ) {
           say('Cancelled.');
           return;
         }
-        const n = await restoreLibrary(files);
+        const n = await restoreLibrary(files, settings);
         say(
           n +
             ' entries restored. ' +
@@ -36,7 +42,7 @@ export default function Backup() {
         );
       } else {
         if (password && password !== repeat) throw Error('Passphrases do not match.');
-        const data = await exportLibrary();
+        const data = await exportLibrary(settings);
         const blob = password ? await protectBackup(data, password) : data;
         downloadFile({
           ...createTextFile('OpenDesk-' + new Date().toISOString().slice(0, 10) + '.odbackup'),
@@ -60,9 +66,23 @@ export default function Backup() {
       <p>
         Export all active files, including linked project files, collections, names and stars.
         Matching collection names or IDs are skipped. Up to 1,000 files including OCR assets and 128
-        MiB. Settings, draft rooms, version history and deleted files stay here. Leave the
+        MiB. Other settings, draft rooms, version history and deleted files stay here. Leave the
         passphrase empty for an unencrypted backup. Enter it before choosing a protected backup to
         restore. Lost passphrases cannot be recovered. Restore only backups you trust.
+      </p>
+      <label>
+        <input
+          type="checkbox"
+          disabled={busy}
+          checked={settings}
+          onChange={(e) => include(e.target.checked)}
+        />
+        {t('Include workspace settings')}
+      </label>
+      <p>
+        Opt in before export or restore to include Writer templates, named layouts, glossary terms
+        and extension recipes. Restore skips each category that already has content. Templates can
+        contain private text. Use a passphrase for sensitive material.
       </p>
       <label>
         Backup passphrase (optional)

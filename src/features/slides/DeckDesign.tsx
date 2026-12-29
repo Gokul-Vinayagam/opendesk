@@ -1,3 +1,4 @@
+import SelectionStyle from './SelectionStyle';
 import BuildSequence from './BuildSequence';
 import { useState } from 'react';
 import { arrangeSlide } from './AutoGrid';
@@ -76,6 +77,12 @@ export default function DeckDesign({
           </>
         )}
         {warning && <p role="alert">{warning}</p>}
+        <SelectionStyle
+          key={selected}
+          item={s.items.find((o) => o.id === selected)}
+          slide={s.id}
+          change={change}
+        />
         <BuildSequence slide={s} change={change} />
         <button className="deck-master-btn" onClick={() => setOpen(true)}>
           Edit presentation master

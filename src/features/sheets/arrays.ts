@@ -1,5 +1,6 @@
 import { includeMask } from './mask';
-import { sortBy, textSplit, unique, wrap } from './advancedArrays';
+import { elementWise } from './elementWise';
+import { flag, sortBy, textSplit, unique, wrap } from './advancedArrays';
 import { address, rangeOf, type Sheet, type Value } from './model';
 import { arrayFormula, block, splitArgs, reshape, type ArrayContext } from './arrayInput';
 export { arrayNames, arrayFormula } from './arrayInput';
@@ -7,7 +8,10 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
   if (depth > 24) throw Error('#DEPTH!');
   const { charge } = ctx;
   const [source, option, order] = args;
-  function range(ref: string) {
+  function range(expression: string) {
+    return elementWise(expression, leaf, charge);
+  }
+  function leaf(ref: string) {
     const expr = ('=' + ref).match(arrayFormula);
     return expr
       ? matrix(expr[1].toUpperCase(), splitArgs(expr[2]), ctx, depth + 1)
@@ -32,7 +36,14 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
     );
   }
   if (name === 'SEQUENCE') {
-    const [h, w, start, step] = Array.from({ length: 4 }, (_, i) => Number(args[i] || 1));
+    const [h, w, start, step] = Array.from({ length: 4 }, (_, i) => {
+      const input = args[i];
+      if (!input) return 1;
+      if (Number.isFinite(Number(input))) return Number(input);
+      const value = range(input);
+      if (value.length !== 1 || value[0].length !== 1) throw Error('#VALUE!');
+      return Number(value[0][0]);
+    });
     if (
       args.length > 4 ||
       !source ||
@@ -54,23 +65,31 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
   if (name === 'FILTER') {
     if (!option || args.length > 3 || (order !== undefined && !/^"[^"]*"$/.test(order)))
       throw Error('#VALUE!');
-    const mask = includeMask(option, range, rows.length);
-    const out = rows.filter((_, i) => mask[i]);
+    let horizontal: boolean | undefined;
+    const mask = includeMask(option, range, rows.length, rows[0].length, (v) => {
+      if (horizontal !== undefined && v !== horizontal) throw Error('#VALUE!');
+      horizontal = v;
+    });
+    const out = horizontal
+      ? rows.map((row) => row.filter((_, j) => mask[j])).filter((row) => row.length)
+      : rows.filter((_, i) => mask[i]);
     return out.length ? out : [[order?.slice(1, -1) ?? '#CALC!']];
   }
   if (name === 'SORT') {
+    const across = flag(args[3]);
+    const entries = across ? rows[0].map((_, i) => rows.map((r) => r[i])) : rows;
     const col = Number(option || 1) - 1,
       sign = Number(order || 1);
     if (
-      args.length > 3 ||
+      args.length > 4 ||
       !Number.isInteger(col) ||
       col < 0 ||
-      col >= rows[0].length ||
+      col >= entries[0].length ||
       Math.abs(sign) !== 1
     )
       throw Error('#VALUE!');
     const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
-    return rows.sort((a, b) => {
+    entries.sort((a, b) => {
       const x = a[col],
         y = b[col];
       return (
@@ -78,6 +97,7 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
         (typeof x === 'number' && typeof y === 'number' ? x - y : compare(String(x), String(y)))
       );
     });
+    return across ? rows.map((_, i) => entries.map((col) => col[i])) : entries;
   }
   if (name === 'TRANSPOSE' && args.length !== 1) throw Error('#VALUE!');
   if (name === 'TRANSPOSE') return rows[0].map((_, i) => rows.map((row) => row[i]));

@@ -26,6 +26,7 @@ export default function WriterPaper({
     [number, setPage] = useState(0);
   const supported = d.columns === 1 && d.direction === 'ltr';
   const paged = enabled && supported;
+  const current = doc.setup.first && (!paged || number === 0) ? doc.setup.first : doc.setup;
   const footnotes = notes(editor);
   return (
     <div className="writer-paper-wrap">
@@ -80,7 +81,7 @@ export default function WriterPaper({
           )}
           {ruler && !paged && <PageMap paper={paper} setup={doc.setup} zoom={zoom} />}
           <div className="w-corners" aria-hidden />
-          <div className="writer-page-header">{doc.setup.header}</div>
+          <div className="writer-page-header">{current.header}</div>
           <EditorContent editor={editor} />
           {footnotes.length > 0 && (
             <aside className="writer-endnotes">
@@ -93,7 +94,7 @@ export default function WriterPaper({
             </aside>
           )}
           <div className="writer-page-footer">
-            {doc.setup.footer} {doc.setup.numbers && d.start + (paged ? number : 0)}
+            {current.footer} {current.numbers && d.start + (paged ? number : 0)}
           </div>
         </div>
       </div>

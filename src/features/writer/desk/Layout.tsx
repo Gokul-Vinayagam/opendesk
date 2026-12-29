@@ -1,3 +1,4 @@
+import FirstPage from '../FirstPage';
 import { useState } from 'react';
 import { useTools } from './context';
 import { paperDesign } from './layout';
@@ -148,6 +149,7 @@ export function Layout() {
           />
           Page numbers
         </label>
+        <FirstPage setup={s} change={change} />
         {s.numbers && (
           <label>
             <input

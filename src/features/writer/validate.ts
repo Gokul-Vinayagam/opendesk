@@ -8,6 +8,11 @@ export function validateDocument(doc: WriterDocument) {
   };
   if (
     !doc.setup ||
+    (doc.setup.first !== undefined &&
+      (!doc.setup.first ||
+        typeof doc.setup.first.header !== 'string' ||
+        typeof doc.setup.first.footer !== 'string' ||
+        typeof doc.setup.first.numbers !== 'boolean')) ||
     !Number.isFinite(doc.setup.margin) ||
     doc.setup.margin < 10 ||
     doc.setup.margin > 40 ||

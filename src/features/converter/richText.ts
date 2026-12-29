@@ -1,6 +1,8 @@
 import { children, descendants } from './xml';
 export interface Run {
   text: string;
+  highlight?: string;
+  baseline?: number;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -50,6 +52,11 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
           if (style.hasAttribute(key)) run[prop] = ['true', '1'].includes(style.getAttribute(key)!);
         if (style.hasAttribute('u')) run.underline = style.getAttribute('u') !== 'none';
         if (style.hasAttribute('strike')) run.strike = style.getAttribute('strike') !== 'noStrike';
+        const highlight = children(style, 'highlight')[0];
+        const bg = highlight && children(highlight, 'srgbClr')[0]?.getAttribute('val');
+        if (bg && /^[0-9A-F]{6}$/i.test(bg)) run.highlight = '#' + bg.toLowerCase();
+        const offset = Number(style.getAttribute('baseline')) / 1000;
+        if (offset && Math.abs(offset) <= 100) run.baseline = offset;
         const face = children(style, 'latin')[0]?.getAttribute('typeface');
         if (face && /^[-\p{L}\p{N} ._]{1,80}$/u.test(face)) run.face = face;
         const fill = color(style);
@@ -63,9 +70,23 @@ export function textRuns(paragraphs: Element[], color: (el: Element) => string |
   const styles = new Set(
     runs
       .filter((r) => r.text.trim())
-      .map((r) => [r.bold, r.italic, r.color, r.size, r.face, r.underline, r.strike].join('|')),
+      .map((r) =>
+        [
+          r.bold,
+          r.italic,
+          r.color,
+          r.size,
+          r.face,
+          r.underline,
+          r.strike,
+          r.highlight,
+          r.baseline,
+        ].join('|'),
+      ),
   );
-  return styles.size > 1 && runs.length <= 2048 ? runs : undefined;
+  return (styles.size > 1 || runs.some((r) => r.highlight || r.baseline)) && runs.length <= 2048
+    ? runs
+    : undefined;
 }
 export function validateRuns(runs?: Run[]) {
   if (runs === undefined) return;
@@ -82,6 +103,10 @@ export function validateRuns(runs?: Run[]) {
         [r.bold, r.italic, r.underline, r.strike].some(
           (v) => v !== undefined && typeof v !== 'boolean',
         ) ||
+        (r.highlight !== undefined &&
+          (typeof r.highlight !== 'string' || !/^#[a-f0-9]{6}$/i.test(r.highlight))) ||
+        (r.baseline !== undefined &&
+          (!Number.isFinite(r.baseline) || Math.abs(r.baseline) > 100)) ||
         (r.color !== undefined &&
           (typeof r.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(r.color))) ||
         (r.size !== undefined && (!Number.isFinite(r.size) || r.size < 8 || r.size > 144)),

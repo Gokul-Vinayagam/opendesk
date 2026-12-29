@@ -1,3 +1,4 @@
+import { searchTerms } from './query';
 const stop = new Set(
   'a an and as are at be by for from has have how i in is it its of on or our that the this to was we what when where which who will with you your'.split(
     ' ',
@@ -24,7 +25,8 @@ export function analyze(source: string, query = '', limit = 4) {
     for (const term of terms) freq.set(term, (freq.get(term) ?? 0) + 1);
     return { text, i, terms };
   });
-  const terms = new Set(tokens(query));
+  const filter = searchTerms(query);
+  const terms = new Set(tokens(filter.keywords));
   const weights = new Map(
     [...counts].map(([t, n]) => [
       t,
@@ -34,8 +36,10 @@ export function analyze(source: string, query = '', limit = 4) {
   const topics = [...counts.keys()].sort((a, b) => weights.get(b)! - weights.get(a)!).slice(0, 10);
   const seen = new Set<string>();
   const candidates = lines
+    .filter((l) => filter.match(l.text))
     .map((line) => {
-      let score = 0;
+      let score =
+        filter.phrases * 2 + (query.trim() && !filter.keywords && !filter.phrases ? 1 : 0);
       for (const term of line.terms) {
         if (query.trim())
           score += terms.has(term) ? Math.log(1 + passages.length / freq.get(term)!) : 0;
@@ -55,10 +59,12 @@ export function analyze(source: string, query = '', limit = 4) {
     topics,
     results: candidates.map((l) => '[' + (l.i + 1) + '] ' + l.text).join('\n\n'),
     actions: passages
-      .filter((t) =>
-        /\b(todo|owner|due|must|action|follow[- ]?up|deadline|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(
-          t,
-        ),
+      .filter(
+        (t) =>
+          /செய்ய வேண்டும்|வேண்டும்|காலக்கெடு|பொறுப்பாளர்|कार्यवाही|करना है|करें|अंतिम तिथि|समय सीमा/u.test(t) ||
+          /\b(todo|owner|due|must|action|follow[- ]?up|deadline|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(
+            t,
+          ),
       )
       .join('\n'),
   };

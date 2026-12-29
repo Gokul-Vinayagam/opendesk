@@ -30,7 +30,13 @@ function pieces(s: string, op: string) {
   if (quote || depth) invalid();
   return [...out, s.slice(start)];
 }
-export function includeMask(expression: string, read: Read, height: number) {
+export function includeMask(
+  expression: string,
+  read: Read,
+  height: number,
+  width = 1,
+  orient?: (v: boolean) => void,
+) {
   let nodes = 0;
   function parse(raw: string, depth: number): boolean[] {
     const s = raw.trim();
@@ -41,7 +47,7 @@ export function includeMask(expression: string, read: Read, height: number) {
       const out = parse(terms[0], depth + 1);
       for (const term of terms.slice(1)) {
         const mask = parse(term, depth + 1);
-        for (let i = 0; i < height; i++)
+        for (let i = 0; i < out.length; i++)
           out[i] = op === '+' ? out[i] || mask[i] : out[i] && mask[i];
       }
       return out;
@@ -50,8 +56,11 @@ export function includeMask(expression: string, read: Read, height: number) {
     const rule = s.match(
       /^(.+?)\s*(>=|<=|<>|=|>|<)\s*(-?\d+(?:\.\d+)?|"(?:[^"]|"")*"|true|false|\$?[a-z]{1,3}\$?\d+)$/i,
     );
-    const values = read((rule?.[1] ?? s).trim());
-    if (values.length !== height || values[0].length !== 1) return invalid();
+    const data = read((rule?.[1] ?? s).trim());
+    const horizontal = data.length === 1 && data[0].length === width && (width > 1 || height > 1);
+    orient?.(horizontal);
+    const values = horizontal ? data[0].map((v) => [v]) : data;
+    if (!horizontal && (values.length !== height || values[0].length !== 1)) return invalid();
     if (!rule)
       return values.map(([v]) =>
         typeof v === 'boolean' || typeof v === 'number' ? Boolean(v) : v === '' ? false : invalid(),

@@ -1,3 +1,4 @@
+import RememberDevice from './RememberDevice';
 import LinkedFile from './LinkedFile';
 import type { Binding } from './deviceUpdate';
 import { digest, limit } from './snapshot';
@@ -97,6 +98,7 @@ export default function SystemCopy({ id }: { id: string }) {
         </>
       )}
       <p role="status">{message}</p>
+      {picker && <RememberDevice id={id} binding={binding} bind={bind} />}
       {binding && <LinkedFile key={binding.id} binding={binding} bind={bind} />}
     </div>
   );

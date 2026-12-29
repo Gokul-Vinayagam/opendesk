@@ -14,8 +14,11 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
           );
         if (file.originalSize > 40_000_000)
           throw new Error('A DOCX entry is too large to import safely.');
-        return /word\/(document|styles|numbering|header\d+|footer\d+|comments|footnotes|endnotes)\.xml$/.test(
-          file.name,
+        return (
+          file.name === 'word/_rels/document.xml.rels' ||
+          /word\/(document|styles|numbering|header\d+|footer\d+|comments|footnotes|endnotes)\.xml$/.test(
+            file.name,
+          )
         );
       },
     });
@@ -35,24 +38,22 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
       warnings.push(
         'Floating shapes, fields, controls, comments or unsupported drawing layouts may be simplified.',
       );
-    function part(kind: string) {
-      const parts = Object.entries(entries).filter(
-        ([name]) => name.startsWith('word/' + kind) && name.endsWith('.xml'),
-      );
-      if (
-        parts.length === 1 &&
-        parts[0][1].length <= 100000 &&
-        xml.includes('w:' + kind + 'Reference')
-      )
-        return strFromU8(parts[0][1]);
+    const parts: Record<string, string> = {};
+    let total = 0;
+    for (const [path, bytes] of Object.entries(entries)) {
+      if (!/^word\/(header|footer)\d+\.xml$/.test(path) || bytes.length > 100000) continue;
+      total += bytes.length;
+      if (total > 1000000) break;
+      parts[path] = strFromU8(bytes);
     }
+    const links = entries['word/_rels/document.xml.rels'];
     const result = await mammoth.convertToHtml(
       { arrayBuffer: data },
       { includeDefaultStyleMap: true },
     );
     self.postMessage({
-      header: part('header'),
-      footer: part('footer'),
+      parts,
+      relations: links && links.length <= 1000000 ? strFromU8(links) : '',
       html: result.value,
       source: xml.length <= 2000000 ? xml : '',
       warnings: [...warnings, ...result.messages.map((m) => m.message)],

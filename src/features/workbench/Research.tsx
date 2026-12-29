@@ -57,7 +57,8 @@ export default function Research({ list }: { list: FileInfo[] }) {
       <summary>Research across files</summary>
       <p>
         Choose up to 10 files. Search passages, dates and figures by keyword or leave blank for a
-        separate brief from each source.
+        separate brief from each source. Put a required phrase in quotes and add a minus sign before
+        text to exclude it, such as “annual plan” -draft.
       </p>
       <fieldset disabled={busy}>
         <legend>Local sources</legend>

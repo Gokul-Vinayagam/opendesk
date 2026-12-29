@@ -1,3 +1,5 @@
+import { useWords } from '../../lib/locale';
+import { inferCuts } from './boundaries';
 import Repair from './Repair';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -13,6 +15,7 @@ export default function TableReview({
   page: OcrPage;
   disabled: boolean;
 }) {
+  const t = useWords();
   const [all, combine] = useState(false),
     [skip, omit] = useState(true),
     [trace, track] = useState(false);
@@ -87,6 +90,22 @@ export default function TableReview({
               onChange={(e) => boundaries(e.target.value)}
             />
           </label>
+        )}
+        {page.width && (
+          <button
+            onClick={() => {
+              try {
+                boundaries(inferCuts(all ? pages : [page], gap).join(', '));
+                warn(
+                  'Suggested boundaries ready. Review the percentages and detect the table again.',
+                );
+              } catch (e) {
+                warn(e instanceof Error ? e.message : 'Check the scans.');
+              }
+            }}
+          >
+            {t('Suggest column boundaries')}
+          </button>
         )}
         {pages.length > 1 && (
           <label>

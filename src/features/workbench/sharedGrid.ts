@@ -41,17 +41,22 @@ export async function saveGrid(rows: string[][], slides: boolean) {
       });
     return saveDeck(readDeck(JSON.stringify(d)));
   }
-  const { blankBook, saveBook, address } = await import('../sheets/model');
+  const { saveBook } = await import('../sheets/model');
+  return saveBook(await gridBook(rows, false));
+}
+export async function gridBook(rows: string[][], formulas: boolean) {
+  const { blankBook, address } = await import('../sheets/model');
   const b = blankBook('Shared table');
   rows.forEach((r, i) =>
     r.forEach((input, j) => {
       if (input)
         b.sheets[0].cells[address(i, j)] = {
-          input: /^[=']/.test(input) ? "'" + input : input,
+          input:
+            input.startsWith("'") || (!formulas && input.startsWith('=')) ? "'" + input : input,
           ...(i === 0 ? { style: { bold: true, background: '#dceee4' } } : {}),
         };
     }),
   );
   b.sheets[0].freeze = 1;
-  return saveBook(b);
+  return b;
 }

@@ -25,6 +25,7 @@ export interface PivotSpec {
   source: string;
   range: string;
   row: number;
+  detail?: number;
   value: number;
   column?: number;
   where?: Rule[];
@@ -41,7 +42,14 @@ export function checkSpec(spec: PivotSpec) {
   const { s, e } = rangeOf(spec.range);
   compileFilters(spec.where, s.c, e.c);
   if (s.r === e.r) throw new Error('Select a header row and at least one data row.');
-  for (const k of [spec.row, spec.value, ...(spec.column === undefined ? [] : [spec.column])])
+  if (spec.detail !== undefined && spec.detail === spec.row)
+    throw Error('Choose a different subgroup column.');
+  for (const k of [
+    spec.row,
+    spec.value,
+    ...(spec.detail === undefined ? [] : [spec.detail]),
+    ...(spec.column === undefined ? [] : [spec.column]),
+  ])
     if (!Number.isInteger(k) || k < s.c || k > e.c)
       throw new Error('Pivot columns must belong to the selected range.');
   if (

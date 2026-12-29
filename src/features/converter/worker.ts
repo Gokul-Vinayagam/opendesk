@@ -3,12 +3,14 @@ export function workerRequest<T>(
   payload: unknown,
   signal: AbortSignal,
   progress: (message: string) => void,
+  release?: (worker: Worker) => void,
 ): Promise<T> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = create();
-    const done = () => {
-      worker.terminate();
+    const done = (ok = false) => {
+      if (ok && release) release(worker);
+      else worker.terminate();
       signal.removeEventListener('abort', cancel);
     };
     const cancel = () => {
@@ -23,7 +25,7 @@ export function workerRequest<T>(
         progress(data.progress);
         return;
       }
-      done();
+      done(!data.error);
       if (data.error) reject(new Error(data.error));
       else resolve(data.result as T);
     };
@@ -35,6 +37,11 @@ export function workerRequest<T>(
         ),
       );
     };
-    worker.postMessage(payload);
+    try {
+      worker.postMessage(payload);
+    } catch (e) {
+      done();
+      reject(e);
+    }
   });
 }

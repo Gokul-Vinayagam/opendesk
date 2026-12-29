@@ -1,3 +1,4 @@
+import { acquire, release } from './calculateWorker';
 import { workerRequest } from '../converter/worker';
 export function sheetTask<T>(payload: unknown, signal: AbortSignal) {
   const timeout = new AbortController();
@@ -11,11 +12,16 @@ export function sheetTask<T>(payload: unknown, signal: AbortSignal) {
       ),
     30000,
   );
+  const calculate =
+    !!payload && typeof payload === 'object' && 'mode' in payload && payload.mode === 'calculate';
   return workerRequest<T>(
-    () => new Worker(new URL('./sheets.worker.ts', import.meta.url), { type: 'module' }),
+    calculate
+      ? acquire
+      : () => new Worker(new URL('./sheets.worker.ts', import.meta.url), { type: 'module' }),
     payload,
     timeout.signal,
     () => {},
+    calculate ? release : undefined,
   )
     .catch((e: unknown) => {
       if (timeout.signal.aborted && !signal.aborted)
