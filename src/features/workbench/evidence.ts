@@ -4,7 +4,7 @@ export function evidence(source: string, query: string) {
   if (!results) return 'No relevant passages found.';
   const lines = results.split('\n\n');
   const amount =
-    /[₹$€£¥]\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:%|million|lakh|crore|kg|km|hours?|days?)|\b\d{4}-\d\d-\d\d\b/gi;
+    /(?:[₹$€£¥]|\b(?:INR|USD|GBP|EUR))\s?\d+(?:,\d+)*(?:\.\d+)?|\b\d+(?:,\d+)*(?:\.\d+)?\s?(?:%|million|lakh|crore|kg|km|hours?|days?)|\b\d{4}-\d\d-\d\d\b/gi;
   const groups = new Map<string, Set<string>>();
   for (const line of lines) {
     const number = line.match(/^\[\d+\]/)?.[0] ?? '';

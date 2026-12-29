@@ -82,7 +82,7 @@ export function applyExtension(source: string, ext: Extension) {
         break;
       case 'extract amounts':
         lines = lines.flatMap(
-          (v) => v.match(/(?:[₹€£$¥]|\b(?:INR|EUR|GBP|USD))\s?\d[\d,]*(?:\.\d+)?/gi) ?? [],
+          (v) => v.match(/(?:[₹€£$¥]|\b(?:INR|EUR|GBP|USD))\s?\d+(?:,\d+)*(?:\.\d+)?/gi) ?? [],
         );
         break;
       case 'extract emails':
