@@ -60,7 +60,8 @@ export default function Research({ list }: { list: FileInfo[] }) {
         separate brief from each source. Put a required phrase in quotes and add a minus sign before
         text to exclude it, such as “annual plan” -draft. Filter by type:risk, type:decision,
         type:action, type:question or type:amount. Multiple types match any of them. These filters
-        use local phrase patterns.
+        use local phrase patterns. Try since:2026-01-01 and until:2026-12-31 for inclusive ISO dates
+        in a passage.
       </p>
       <fieldset disabled={busy}>
         <legend>Local sources</legend>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { projectType } from '../ocr/types';
 import { getFile, listCards } from '../../lib/storage';
 export default function Watch({
   id,
@@ -9,7 +10,8 @@ export default function Watch({
   list: { id: string; name: string }[];
   save: (name: string, data: Blob) => Promise<string>;
 }) {
-  const [extra, choose] = useState<string[]>([]);
+  const [portable, bundle] = useState(false),
+    [extra, choose] = useState<string[]>([]);
   const [auto, start] = useState(false),
     [status, say] = useState('');
   useEffect(() => {
@@ -20,11 +22,33 @@ export default function Watch({
     async function tick() {
       try {
         const cards = await listCards();
-        for (const key of [id, ...extra]) {
-          const card = cards.find((f) => f.id === key);
+        const ids = [id, ...extra],
+          index = new Map(cards.map((c) => [c.id, c]));
+        if (portable || ids.some((key) => index.get(key)?.type === projectType)) {
+          const marker = JSON.stringify(ids.map((key) => index.get(key)));
+          if (marker !== last.get('package')) {
+            const { exportLibrary } = await import('../../lib/backup');
+            if (stopped) return;
+            const blob = await exportLibrary(false, ids);
+            if (stopped) return;
+            await save('Workspace.odbackup', blob);
+            last.set('package', marker);
+          }
+          if (stopped) return;
+          say(
+            'Checked ' +
+              ids.length +
+              ' files in one portable backup. Last check ' +
+              new Date().toLocaleTimeString(),
+          );
+          timer = window.setTimeout(() => void tick(), 15000);
+          return;
+        }
+        for (const key of ids) {
+          const card = index.get(key);
           if (stopped) return;
           if (!card) throw Error('Source removed.');
-          const marker = JSON.stringify([card.updatedAt, card.name, card.size]);
+          const marker = JSON.stringify([card.revision, card.updatedAt, card.name, card.size]);
           if (last.get(key) !== marker) {
             const f = await getFile(key);
             if (stopped) return;
@@ -51,7 +75,7 @@ export default function Watch({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [auto, id, save, extra]);
+  }, [auto, id, save, extra, portable]);
   return (
     <>
       {list.length > 0 && (
@@ -71,6 +95,22 @@ export default function Watch({
             </label>
           ))}
         </details>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          disabled={auto}
+          checked={portable}
+          onChange={(e) => bundle(e.target.checked)}
+        />
+        Save one portable backup per change
+      </label>
+      <p>OCR projects always use portable backups with their source images.</p>
+      {portable && (
+        <p>
+          Includes selected files, stars, matching collection names and linked OCR images. Up to 60
+          MB combined. Restore the .odbackup file through Recovery. These copies are unencrypted.
+        </p>
       )}
       <label>
         <input

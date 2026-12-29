@@ -67,8 +67,18 @@ export type Replacement =
       partial?: boolean;
       fit?: boolean;
     }
+  | {
+      kind: 'transform';
+      page: number;
+      ordinal: number;
+      scale: number;
+      x: number;
+      y: number;
+      rotation: 0 | 90 | 180 | 270;
+    }
   | { kind: 'image'; page: number; image: string; ordinal?: number };
 export type StudioTask =
+  | { kind: 'batchForms'; input: ArrayBuffer; rows: FormValue[][]; start: number }
   | {
       kind: 'reviewReplacement';
       input: ArrayBuffer;

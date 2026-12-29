@@ -1,3 +1,4 @@
+import { numeral } from '../../lib/numbering';
 import { useState } from 'react';
 import LivePages from './LivePages';
 import PageMap from './PageMap';
@@ -99,7 +100,8 @@ export default function WriterPaper({
             </aside>
           )}
           <div className="writer-page-footer">
-            {current.footer} {current.numbers && d.start + (paged ? number : 0)}
+            {current.footer}{' '}
+            {current.numbers && numeral(d.start + (paged ? number : 0), d.numbering)}
           </div>
         </div>
       </div>

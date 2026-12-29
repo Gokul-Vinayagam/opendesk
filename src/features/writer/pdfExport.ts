@@ -157,6 +157,7 @@ export async function renderDocument(
           d.start,
           slices.length,
           !!doc.setup.totalPages,
+          d.numbering,
         ),
         height - Math.max(10, bottom / 2),
       );

@@ -1,9 +1,12 @@
+import { formats, numeral, type NumberStyle } from '../../../lib/numbering';
+import { useWords } from '../../../lib/locale';
 import FirstPage from '../FirstPage';
 import { useState } from 'react';
 import { useTools } from './context';
 import { paperDesign } from './layout';
 import { dimensions } from '../model';
 export function Layout() {
+  const t = useWords();
   const { doc, state, close, panel } = useTools();
   const [s, change] = useState(doc.setup);
   const [d, set] = useState(() => paperDesign(s));
@@ -148,6 +151,19 @@ export function Layout() {
             onChange={() => change({ ...s, numbers: !s.numbers })}
           />
           Page numbers
+        </label>
+        <label>
+          {t('Page number format')}
+          <select
+            value={d.numbering}
+            onChange={(e) => set({ ...d, numbering: e.target.value as NumberStyle })}
+          >
+            {formats.map((f) => (
+              <option value={f} key={f}>
+                {[1, 2, 3].map((n) => numeral(n, f)).join(', ')}
+              </option>
+            ))}
+          </select>
         </label>
         <FirstPage setup={s} change={change} />
         {s.numbers && (

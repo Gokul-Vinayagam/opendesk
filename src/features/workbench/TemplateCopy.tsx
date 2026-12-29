@@ -12,7 +12,8 @@ export default function TemplateCopy({
   add: (file: FileInfo) => void;
 }) {
   const t = useWords();
-  const [clean, strip] = useState(false),
+  const [fields, setFields] = useState(''),
+    [clean, strip] = useState(false),
     [id, pick] = useState(''),
     [name, set] = useState(''),
     [busy, lock] = useState(false),
@@ -33,6 +34,7 @@ export default function TemplateCopy({
           value={id}
           onChange={(e) => {
             pick(e.target.value);
+            setFields('');
             save(undefined);
             say('');
           }}
@@ -58,6 +60,25 @@ export default function TemplateCopy({
         />
         {t('Exclude comments, speaker notes and attachments')}
       </label>
+      <details>
+        <summary>Fill template fields</summary>
+        <p>
+          Use {'{{Name}}'} in Writer text and headers, slide text and notes, or unprotected
+          worksheet labels. Enter Name=Value on each line. Formulas and protected sheets stay
+          unchanged. Leave blank to copy as is.
+        </p>
+        <label>
+          Template values
+          <textarea
+            rows={4}
+            maxLength={12000}
+            disabled={busy}
+            placeholder="Name=Priya"
+            value={fields}
+            onChange={(e) => setFields(e.target.value)}
+          />
+        </label>
+      </details>
       {clean && (
         <p>Review the copy before sharing. Links, tracked edits and embedded content remain.</p>
       )}
@@ -68,7 +89,7 @@ export default function TemplateCopy({
           say('');
           save(undefined);
           try {
-            const f = await fromLocalTemplate(id, name.trim(), clean);
+            const f = await fromLocalTemplate(id, name.trim(), clean, fields);
             save(f);
             add(f);
             set('');

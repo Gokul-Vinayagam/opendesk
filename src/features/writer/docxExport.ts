@@ -43,7 +43,7 @@ export async function docxExport(doc: WriterDocument, options: ReviewExport = {}
         column: { count: d.columns, space: 454 },
         lineNumbers: d.lines ? { countBy: 1 } : undefined,
         page: {
-          pageNumbers: sections.length === 0 ? { start: d.start } : undefined,
+          pageNumbers: { start: !sections.length ? d.start : undefined, formatType: d.numbering },
           borders: d.border
             ? {
                 pageBorderTop: border,

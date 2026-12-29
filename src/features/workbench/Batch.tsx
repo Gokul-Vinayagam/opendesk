@@ -2,15 +2,20 @@ import { zipSync } from 'fflate';
 import { createTextFile, downloadFile, getSetting } from '../../lib/storage';
 import { useEffect, useRef, useState } from 'react';
 import { importFiles, listCards, type FileInfo } from '../../lib/storage';
+import { idleWorker } from '../converter/idleWorker';
 import { workerRequest } from '../converter/worker';
 import { parseExtension } from './extensions';
 import { readable, extract } from './source';
+const pool = idleWorker(
+  () => new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' }),
+);
 export default function Batch({ draft }: { draft: string }) {
   const [files, set] = useState<FileInfo[]>([]),
     [selected, choose] = useState<string[]>([]),
     [output, review] = useState<File[]>([]),
     [msg, say] = useState(''),
     [busy, lock] = useState(false);
+  const [recipe, used] = useState('');
   const controller = useRef<AbortController>();
   useEffect(() => {
     void listCards()
@@ -23,10 +28,16 @@ export default function Batch({ draft }: { draft: string }) {
     controller.current = c;
     lock(true);
     review([]);
+    used(draft);
     try {
       const ext = parseExtension(draft);
       const terms = ext.steps.some((s) => s.endsWith(' terms'))
         ? await getSetting('office-glossary')
+        : undefined;
+      const pairs = ext.steps.some(
+        (s) => s === 'translate saved lines' || s === 'reverse saved translations',
+      )
+        ? await getSetting('translation-pairs')
         : undefined;
       const copies: File[] = [];
       for (const f of files.filter((file) => selected.includes(file.id))) {
@@ -35,10 +46,11 @@ export default function Batch({ draft }: { draft: string }) {
         const timer = setTimeout(() => c.abort(), 5000);
         try {
           const result = await workerRequest<string>(
-            () => new Worker(new URL('./run.worker.ts', import.meta.url), { type: 'module' }),
-            { text, raw: draft, terms },
+            pool.acquire,
+            { text, raw: draft, terms, pairs },
             c.signal,
             () => {},
+            pool.release,
           );
           copies.push(
             new File([result], f.name + ' · ' + ext.name + '.txt', { type: 'text/plain' }),
@@ -93,7 +105,10 @@ export default function Batch({ draft }: { draft: string }) {
         {busy && <button onClick={() => controller.current?.abort()}>Cancel batch</button>}
       </div>
       <p role="status">{msg}</p>
-      {output.length > 0 && (
+      {output.length > 0 && recipe !== draft && (
+        <p>Recipe changed. Prepare new copies to see the results.</p>
+      )}
+      {output.length > 0 && recipe === draft && (
         <>
           <button
             disabled={busy}
@@ -124,8 +139,9 @@ export default function Batch({ draft }: { draft: string }) {
           </button>
           <ul>
             {output.map((file, i) => (
-              <li key={i}>
+              <li key={i + '-' + file.name + '-' + file.lastModified}>
                 {file.name} · {file.size} bytes
+                <CopyPreview file={file} />
               </li>
             ))}
           </ul>
@@ -148,6 +164,35 @@ export default function Batch({ draft }: { draft: string }) {
           </button>
         </>
       )}
+    </details>
+  );
+}
+
+function CopyPreview({ file }: { file: File }) {
+  const [value, show] = useState('');
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open && !value)
+          void file
+            .slice(0, 8192)
+            .text()
+            .then(show)
+            .catch(() => show('Preview unavailable.'));
+      }}
+    >
+      <summary>Preview text</summary>
+      <pre
+        style={{
+          whiteSpace: 'pre-wrap',
+          overflowWrap: 'anywhere',
+          maxHeight: 240,
+          overflow: 'auto',
+        }}
+      >
+        {value}
+      </pre>
+      {file.size > 8192 && <small>First 8 KiB shown</small>}
     </details>
   );
 }

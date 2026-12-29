@@ -1,3 +1,4 @@
+import { translateSaved } from './memory';
 import { topics } from './query';
 import { gloss } from './gloss';
 import { brief } from './brief';
@@ -10,6 +11,8 @@ export const operations = [
   'Hindi to English terms',
   'Tamil to Hindi terms',
   'Hindi to Tamil terms',
+  'translate saved lines',
+  'reverse saved translations',
   'prepare brief',
   'proofread English',
   'extract tasks',
@@ -72,7 +75,7 @@ export function parseExtension(raw: string): Extension {
     throw Error('Choose a version 1 extension with a name and 1–12 supported steps.');
   return { name: ext.name.trim(), steps: ext.steps, version: 1 };
 }
-export function applyExtension(source: string, ext: Extension, terms = '') {
+export function applyExtension(source: string, ext: Extension, terms = '', pairs = '') {
   let lines = source.split(/\r?\n/);
   for (const step of ext.steps) {
     if (step.endsWith(' terms')) {
@@ -86,6 +89,14 @@ export function applyExtension(source: string, ext: Extension, terms = '') {
       ).text.split('\n');
     }
     switch (step) {
+      case 'translate saved lines':
+      case 'reverse saved translations':
+        lines = translateSaved(
+          lines.join('\n'),
+          pairs,
+          step === 'reverse saved translations',
+        ).result.split('\n');
+        break;
       case 'prepare brief':
         lines = brief(lines.join('\n')).split('\n');
         break;

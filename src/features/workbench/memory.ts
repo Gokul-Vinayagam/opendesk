@@ -1,0 +1,39 @@
+export function memoryPairs(raw: string, reverse = false) {
+  const entries = new Map<string, string>();
+  if (raw.length > 100000) throw Error('Use up to 100,000 characters in translation memory.');
+  for (const [i, line] of raw.split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const parts = line.split(line.includes('\t') ? '\t' : '|').map((t) => t.trim());
+    if (parts.length !== 2 || parts.some((v) => !v || v.length > 2000) || entries.size >= 1000)
+      throw Error(
+        'Check translation row ' + (i + 1) + '. Use two entries per row and up to 1,000 pairs.',
+      );
+    const key = parts[reverse ? 1 : 0].normalize('NFC'),
+      value = parts[reverse ? 0 : 1];
+    if (entries.has(key) && entries.get(key) !== value)
+      throw Error('Conflicting translations on row ' + (i + 1) + '.');
+    entries.set(key, value);
+  }
+  return entries;
+}
+export function translateSaved(text: string, raw: string, reverse = false) {
+  const pairs = memoryPairs(raw, reverse);
+  let matched = 0,
+    remaining = 0,
+    total = text.length;
+  if (!pairs.size) throw Error('Add translation pairs first.');
+  const result = text.replace(/[^\n\r\t]+/g, (line) => {
+    const term = line.trim();
+    if (!term) return line;
+    const found = pairs.get(term.normalize('NFC'));
+    if (!found) {
+      remaining++;
+      return line;
+    }
+    total += found.length - term.length;
+    if (total > 200000) throw Error('Result too long. Translate fewer lines.');
+    matched++;
+    return line.replace(term, () => found);
+  });
+  return { result, matched, remaining };
+}

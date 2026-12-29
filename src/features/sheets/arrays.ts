@@ -1,3 +1,4 @@
+import { matrixTools } from './matrixTools';
 import { includeMask } from './mask';
 import { elementWise } from './elementWise';
 import { flag, sortBy, textSplit, unique, wrap } from './advancedArrays';
@@ -56,6 +57,8 @@ function matrix(name: string, args: string[], ctx: ArrayContext, depth = 0): Val
       Array.from({ length: w }, (_, j) => start + (i * w + j) * step),
     );
   }
+  if (['FREQUENCY', 'MMULT', 'MUNIT', 'TRIMRANGE'].includes(name))
+    return matrixTools(name, args, range, charge);
   if (name === 'TEXTSPLIT') return textSplit(args, range, charge);
   const rows = range(source);
   if (name === 'SORTBY') return sortBy(rows, args, range);

@@ -1,9 +1,16 @@
+import BatchDownload from './BatchDownload';
+import { prepareBatch } from './formBatch';
+import { useWords } from '../../lib/locale';
 import { useState } from 'react';
 import { getFile, listCards, type FileInfo } from '../../lib/storage';
 import type { Studio } from './useStudio';
 import type { FormField, FormValue } from './studioTypes';
 import { answersFromRow } from './formData';
 export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormField[] }) {
+  const t = useWords(),
+    [multi, toggle] = useState(false),
+    [end, last] = useState(3),
+    [batch, review] = useState<FormValue[][]>([]);
   const [sheet, select] = useState(''),
     [header, setHeader] = useState(1),
     [sheets, listSheets] = useState<{ id: string; name: string }[]>([]),
@@ -16,6 +23,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
   async function load() {
     lock(true);
     say('');
+    review([]);
     preview([]);
     try {
       const file = await getFile(id);
@@ -38,6 +46,13 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
         { mode: 'calculate', book },
         new AbortController().signal,
       );
+      if (multi) {
+        const rows = prepareBatch(s.fields ?? [], values[page.id], header, row, end);
+        if (s.blob.size * rows.length > 64000000)
+          throw Error('Choose fewer rows. Batch limit is 64 MB.');
+        review(rows);
+        return;
+      }
       preview(answersFromRow(fields, values[page.id], row, header));
     } catch (e) {
       say(e instanceof Error ? e.message : 'Could not read this workbook.');
@@ -69,6 +84,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
               pick(e.target.value);
               listSheets([]);
               select('');
+              review([]);
               preview([]);
             }}
           >
@@ -87,6 +103,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
               value={sheet}
               onChange={(e) => {
                 select(e.target.value);
+                review([]);
                 preview([]);
                 say('');
               }}
@@ -108,6 +125,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
             value={header}
             onChange={(e) => {
               setHeader(+e.target.value);
+              review([]);
               preview([]);
             }}
           />
@@ -121,13 +139,53 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
             value={row}
             onChange={(e) => {
               choose(+e.target.value);
+              review([]);
               preview([]);
             }}
           />
         </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={multi}
+            onChange={(e) => {
+              toggle(e.target.checked);
+              review([]);
+              preview([]);
+            }}
+          />
+          Create a ZIP of filled PDFs
+        </label>
+        {multi && (
+          <>
+            <p>
+              Use a blank form without pending edits. Each row creates a separate PDF. Review all
+              values before downloading. Files contain personal information and are unencrypted.
+            </p>
+            <label>
+              Last answer row (up to 50 copies)
+              <input
+                type="number"
+                min={row}
+                max={Math.min(row + 49, 50000)}
+                value={end}
+                onChange={(e) => {
+                  last(+e.target.value);
+                  review([]);
+                  preview([]);
+                }}
+              />
+            </label>
+          </>
+        )}
         <button disabled={!id} onClick={() => void load()}>
-          {sheets.length ? 'Preview answers' : 'Load worksheets and preview'}
+          {multi
+            ? t('Review batch')
+            : sheets.length
+              ? 'Preview answers'
+              : 'Load worksheets and preview'}
         </button>
+        {!!batch.length && multi && <BatchDownload s={s} row={row} batch={batch} say={say} />}
         {!!answers.length && (
           <>
             <ul>
@@ -141,6 +199,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
               onClick={() => {
                 const names = new Set(answers.map((a) => a.name));
                 s.setValues((old) => [...old.filter((v) => !names.has(v.name)), ...answers]);
+                review([]);
                 preview([]);
                 say('Answers applied. Review before saving.');
               }}

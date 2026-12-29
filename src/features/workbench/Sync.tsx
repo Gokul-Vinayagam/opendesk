@@ -1,3 +1,4 @@
+import { projectType } from '../ocr/types';
 import { limit, digest, snapshot } from './snapshot';
 import SystemCopy from './SystemCopy';
 import Watch from './Watch';
@@ -54,6 +55,13 @@ export default function Sync() {
   async function push() {
     const f = await getFile(selected);
     if (!f) throw Error('Choose a file in your workspace.');
+    if (f.type === projectType) {
+      const { exportLibrary } = await import('../../lib/backup');
+      const blob = await exportLibrary(false, [f.id]);
+      if (dir) return snapshot(dir, 'Scan.odbackup', blob);
+      downloadFile({ ...f, blob, size: blob.size, type: blob.type, name: 'Scan.odbackup' });
+      return 'Portable OCR backup requested. Restore in Recovery.';
+    }
     if (!dir) {
       downloadFile(f);
       return 'Download requested.';
@@ -145,7 +153,7 @@ export default function Sync() {
           >
             <option value="">Choose local file</option>
             {list
-              .filter((f) => supported.test(f.name) && f.size <= limit)
+              .filter((f) => (supported.test(f.name) || f.type === projectType) && f.size <= limit)
               .map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name} · {new Date(f.updatedAt).toLocaleString()}
@@ -157,7 +165,12 @@ export default function Sync() {
               {dir ? 'Sync a copy' : 'Download copy'}
             </button>
           </div>
-          {selected && <SystemCopy key={selected} id={selected} />}
+          {selected && list.find((f) => f.id === selected)?.type === projectType && (
+            <p>OCR backups include original source images. Restore through Recovery.</p>
+          )}
+          {selected && list.find((f) => f.id === selected)?.type !== projectType && (
+            <SystemCopy key={selected} id={selected} />
+          )}
         </div>
         <div>
           <h3>To OpenDesk</h3>
@@ -206,7 +219,12 @@ export default function Sync() {
         <Watch
           key={selected + ':' + connection}
           id={selected}
-          list={list.filter((f) => supported.test(f.name) && f.id !== selected && f.size <= limit)}
+          list={list.filter(
+            (f) =>
+              (supported.test(f.name) || f.type === projectType) &&
+              f.id !== selected &&
+              f.size <= limit,
+          )}
           save={save}
         />
       )}

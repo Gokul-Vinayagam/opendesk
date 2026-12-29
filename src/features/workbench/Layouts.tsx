@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getSetting, updateSetting } from '../../lib/storage';
+import { downloadFile, createTextFile, getSetting, updateSetting } from '../../lib/storage';
 import { useWords } from '../../lib/locale';
 export type Layout = { ids: string[]; active: string; dual: boolean; pin?: string; ratio?: number };
 type Entry = { name: string; layout: Layout };
@@ -51,6 +51,33 @@ export default function Layouts({
       say(e instanceof Error ? e.message : 'Could not update layouts.');
     }
   }
+  async function pack(entry: Entry) {
+    if (
+      !confirm(
+        'Download this layout and the latest saved copies of its files? The backup includes related collection names and OCR assets. Add linked attachments to the layout separately. It is unencrypted.',
+      )
+    )
+      return;
+    try {
+      say('Preparing workspace…');
+      const { exportLibrary } = await import('../../lib/backup');
+      const blob = await exportLibrary(
+        { 'editor-layouts-v1': JSON.stringify([entry]) },
+        entry.layout.ids,
+      );
+      downloadFile({
+        ...createTextFile('Workspace.odbackup'),
+        type: blob.type,
+        size: blob.size,
+        blob,
+      });
+      say(
+        'Restore via Recovery with Include workspace settings enabled. To keep existing layouts, merge missing names.',
+      );
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Cannot prepare this layout.');
+    }
+  }
   return (
     <details>
       <summary>
@@ -72,6 +99,12 @@ export default function Layouts({
         <div className="actions" key={v.name}>
           <button disabled={!!layout.ids.length} onClick={() => restore(v.layout)}>
             {v.name} · {v.layout.ids.length}
+          </button>
+          <button
+            aria-label={t('Download layout and files') + ' ' + v.name}
+            onClick={() => void pack(v)}
+          >
+            {t('Download layout and files')}
           </button>
           {!!layout.ids.length && (
             <button

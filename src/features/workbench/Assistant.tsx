@@ -103,17 +103,16 @@ export default function Assistant({
       {!extensions && list.length > 0 && <Research list={list} />}
       <div className="pair">
         <div>
-          <label>
-            Source text
-            <textarea
-              rows={9}
-              disabled={busy}
-              maxLength={200000}
-              placeholder="Paste a report, notes or a list…"
-              value={text}
-              onChange={(e) => input(e.target.value)}
-            />
-          </label>
+          <label htmlFor="workbench-source">Source text</label>
+          <textarea
+            id="workbench-source"
+            rows={9}
+            disabled={busy}
+            maxLength={200000}
+            placeholder="Paste a report, notes or a list…"
+            value={text}
+            onChange={(e) => input(e.target.value)}
+          />
           {!extensions && (
             <>
               <label>

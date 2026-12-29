@@ -51,10 +51,19 @@ export default function Extensions({
         cancel();
         warn('Time limit exceeded.');
       }, 5000);
-      if (raw.includes(' terms'))
-        void getSetting('office-glossary')
-          .then((terms) => {
-            if (w === active.current) w.postMessage({ text, raw, terms });
+      if (
+        raw.includes(' terms') ||
+        raw.includes('saved lines') ||
+        raw.includes('saved translations')
+      )
+        void Promise.all([
+          raw.includes(' terms') ? getSetting('office-glossary') : undefined,
+          raw.includes('saved lines') || raw.includes('saved translations')
+            ? getSetting('translation-pairs')
+            : undefined,
+        ])
+          .then(([terms, pairs]) => {
+            if (w === active.current) w.postMessage({ text, raw, terms, pairs });
           })
           .catch(() => {
             if (w === active.current) {
@@ -88,7 +97,8 @@ export default function Extensions({
     <>
       <p>
         Build a text tool from these steps. Only listed operations can run. Language steps replace
-        matching office terms using the built-in dictionary and your saved glossary.
+        matching terms using the built-in dictionary and your glossary. Saved translations use exact
+        pairs saved in Offline assistant.
       </p>
       <RecipeBuilder draft={draft} change={write} />
       <label>

@@ -4,7 +4,15 @@ import { gloss } from '../features/workbench/gloss';
 import type { Layout } from '../features/workbench/Layouts';
 import type { IDBPTransaction } from 'idb';
 import type { DeskDB } from './database';
+const preferences = {
+  'workspace-language': ['en', 'ta', 'hi'],
+  theme: ['light', 'dark', 'amoled', 'contrast'],
+  accent: ['signal', 'forest', 'blue', 'violet', 'coral', 'amber', 'teal'],
+};
 const keys = [
+  'workspace-language',
+  'theme',
+  'accent',
   'office-glossary',
   'writer-templates',
   'editor-layouts-v1',
@@ -37,6 +45,11 @@ export function validateProfile(data: unknown, ids: Set<string>): Profile {
     const raw = (data as Profile)[key];
     if (raw === undefined || raw === '') continue;
     if (typeof raw !== 'string') invalid();
+    if (key === 'theme' || key === 'accent' || key === 'workspace-language') {
+      if (!preferences[key].includes(raw)) invalid();
+      clean[key] = raw;
+      continue;
+    }
     if (key === 'office-glossary') {
       if (raw.length > 12000) invalid();
       for (let i = 0; i < 3; i++) gloss('', i, (i + 1) % 3, raw);
@@ -105,7 +118,7 @@ export async function restoreProfile(
     if (!value) continue;
     const current = await store.get(key);
     if (!current || (key !== 'office-glossary' && current === '[]')) await store.put(value, key);
-    else if (mergeNamed && key !== 'office-glossary') {
+    else if (mergeNamed && key !== 'office-glossary' && !Object.hasOwn(preferences, key)) {
       const combined = combineNamed(
         current,
         value,

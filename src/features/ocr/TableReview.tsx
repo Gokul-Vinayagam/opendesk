@@ -1,3 +1,4 @@
+import { headerSpans } from './headerSpans';
 import { useWords } from '../../lib/locale';
 import { inferCuts } from './boundaries';
 import Repair from './Repair';
@@ -16,9 +17,16 @@ export default function TableReview({
   disabled: boolean;
 }) {
   const t = useWords();
+  const [depth, setDepth] = useState(0),
+    [omitSpan, skipSpan] = useState<number[]>([]);
   const [all, combine] = useState(false),
     [skip, omit] = useState(true),
     [trace, track] = useState(false);
+  function resetSpans() {
+    setDepth(0);
+    skipSpan([]);
+    saved('');
+  }
   const [cuts, boundaries] = useState('');
   const [gap, setGap] = useState(1.6),
     [value, set] = useState(''),
@@ -28,7 +36,7 @@ export default function TableReview({
   function detect() {
     try {
       warn('');
-      saved('');
+      resetSpans();
       const points = cuts.trim() ? cuts.split(',').map(Number) : [];
       if (points.some((n) => !(n > 0 && n < 100)))
         throw Error('Enter boundaries between 0 and 100 percent.');
@@ -42,11 +50,12 @@ export default function TableReview({
     rows.length > 8000 ||
     rows.some((r) => r.length > 80) ||
     rows.reduce((n, r) => n + r.length, 0) > 25000;
+  const spans = excessive ? [] : headerSpans(rows, depth, trace);
   async function create() {
     working(true);
     warn('');
     try {
-      const { blankBook, saveBook } = await import('../sheets/model');
+      const { blankBook, saveBook, address } = await import('../sheets/model');
       const { pasteCells } = await import('../sheets/operations');
       const b = blankBook((page.name + ' table ' + page.number).slice(0, 90));
       b.sheets[0] = pasteCells(
@@ -54,6 +63,10 @@ export default function TableReview({
         'A1',
         rows.map((r) => r.map(literal)),
       );
+      b.sheets[0].merges = spans.flatMap(({ r, first, last }, i) =>
+        omitSpan.includes(i) ? [] : [address(r, first) + ':' + address(r, last)],
+      );
+      b.sheets[0].freeze = depth < rows.length ? depth : 0;
       saved((await saveBook(b)).id);
     } catch (e) {
       warn(e instanceof Error ? e.message : 'Could not save table.');
@@ -64,10 +77,7 @@ export default function TableReview({
   return (
     <details>
       <summary>Extract table to Sheets</summary>
-      <p>
-        Repeating word positions suggest columns. Corrected lines stay together. Adjust the gap and
-        detect again to reset the preview.
-      </p>
+      <p>Adjust the gap and detect again to reset the preview. Corrected lines stay together.</p>
       <fieldset disabled={disabled || busy}>
         <label>
           Column gap · {gap} × letter height{' '}
@@ -132,7 +142,7 @@ export default function TableReview({
                 rows={rows}
                 apply={(v) => {
                   set(v);
-                  saved('');
+                  resetSpans();
                 }}
               />
             )}
@@ -148,16 +158,59 @@ export default function TableReview({
                   const el = e.currentTarget;
                   el.setRangeText('\t', el.selectionStart, el.selectionEnd, 'end');
                   set(el.value);
-                  saved('');
+                  resetSpans();
                 }}
                 onChange={(e) => {
                   set(e.target.value);
-                  saved('');
+                  resetSpans();
                 }}
               />
             </label>
             {excessive && (
               <p role="alert">Reduce the table to 8,000 rows, 80 columns and 25,000 cells.</p>
+            )}
+            {!excessive && rows.length > 1 && (
+              <details>
+                <summary>{t('Header rows and merged cells')}</summary>
+                <label>
+                  Freeze header rows
+                  <select
+                    value={depth}
+                    onChange={(e) => {
+                      setDepth(+e.target.value);
+                      skipSpan([]);
+                      saved('');
+                    }}
+                  >
+                    {Array.from({ length: Math.min(rows.length, 6) }, (_, i) => (
+                      <option key={i} value={i}>
+                        {i || 'None'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {depth > 0 && (
+                  <>
+                    <p>Check each suggested merge. Only empty cells to the right are included.</p>
+                    {!spans.length && <p>No merge candidates.</p>}
+                    {spans.map(({ r, first, last }, i) => (
+                      <label key={i}>
+                        <input
+                          type="checkbox"
+                          checked={!omitSpan.includes(i)}
+                          onChange={(e) => {
+                            skipSpan(
+                              e.target.checked ? omitSpan.filter((j) => j !== i) : [...omitSpan, i],
+                            );
+                            saved('');
+                          }}
+                        />
+                        Row {r + 1}, columns {first + 1}–{last + 1} · {rows[r][first]}
+                      </label>
+                    ))}
+                  </>
+                )}
+              </details>
             )}
             <div style={{ overflow: 'auto', maxHeight: 220 }}>
               <table>

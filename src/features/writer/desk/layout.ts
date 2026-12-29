@@ -1,5 +1,7 @@
 import type { PageSetup } from '../model';
+import { numberStyle, type NumberStyle } from '../../../lib/numbering';
 export type Design = {
+  numbering?: NumberStyle;
   top?: number;
   right?: number;
   bottom?: number;
@@ -35,6 +37,7 @@ export function paperDesign(setup: PageSetup) {
     lines: !!d.lines,
     grid: !!d.grid,
     separator: d.separator !== false,
+    numbering: numberStyle(d.numbering),
     start: Number.isInteger(d.start) && d.start! > 0 && d.start! <= 9999 ? d.start! : 1,
   };
 }

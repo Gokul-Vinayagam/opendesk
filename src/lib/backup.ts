@@ -20,11 +20,28 @@ const digest = async (blob: Blob) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (v) =>
     v.toString(16).padStart(2, '0'),
   ).join('');
-export async function exportLibrary(includeProfile = false) {
+export async function exportLibrary(
+  includeProfile: boolean | Profile = false,
+  selection?: readonly string[],
+) {
   const tx = (await database()).transaction('files', 'readonly');
   const files: StoredFile[] = [];
   let bytes = 0;
-  let cursor = await tx.store.openCursor();
+  if (selection) {
+    const keys = new Set(selection);
+    if (!keys.size || keys.size > 1000) throw Error('Select between 1 and 1,000 files.');
+    const rows = await tx.store.count();
+    if (!rows) throw Error('The library is empty.');
+    for (const id of keys) {
+      const raw = await tx.store.get(id);
+      if (!raw) throw Error('A selected file is missing. Refresh the list.');
+      const file = decode(raw);
+      bytes += file.blob.size;
+      if (bytes > limit) throw Error('Select files totaling at most 128 MiB.');
+      files.push(file);
+    }
+  }
+  let cursor = selection ? null : await tx.store.openCursor();
   while (cursor) {
     const file = decode(cursor.value);
     bytes += file.blob.size;
@@ -62,15 +79,19 @@ export async function exportLibrary(includeProfile = false) {
   const groups = collections(
     await getSetting(groupKey),
     new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
-  );
+  ).filter((group) => !selection || group.ids.length);
   if (groups.length)
     Object.assign(index[0], {
       groups,
       groupDigest: await digest(new Blob([JSON.stringify(groups)])),
     });
   if (includeProfile) {
-    const { gatherProfile } = await import('./profileBackup');
-    const profile = await gatherProfile(getSetting, new Set(files.map((f) => f.id)));
+    const { gatherProfile, validateProfile } = await import('./profileBackup');
+    const ids = new Set(files.map((f) => f.id));
+    const profile =
+      includeProfile === true
+        ? await gatherProfile(getSetting, ids)
+        : validateProfile(includeProfile, ids);
     if (Object.keys(profile).length)
       Object.assign(index[0], {
         profile,
