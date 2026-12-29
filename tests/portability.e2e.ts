@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 test('local translation memory matches complete cells and works in both directions', async ({
   page,
@@ -75,7 +76,11 @@ test('inspect conflicting keys and download selected rows without changing the d
   await page.getByRole('searchbox', { name: 'Search flagged rows' }).fill('York');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download flagged rows' }).click();
-  expect((await download).suggestedFilename()).toContain('Flagged rows');
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^Flagged[ _]rows\.csv$/);
+  const csv = await readFile(await file.path(), 'utf8');
+  expect(csv).toContain('"4","Key conflicts with row 3","Bob","York"');
+  expect(csv).not.toContain('Ada');
   await expect(source).toHaveValue(value);
 });
 
