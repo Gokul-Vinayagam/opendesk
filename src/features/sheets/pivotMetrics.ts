@@ -29,6 +29,7 @@ export interface PivotSpec {
   range: string;
   row: number;
   detail?: number;
+  levels?: number[];
   value: number;
   column?: number;
   where?: Rule[];
@@ -48,7 +49,17 @@ export function checkSpec(spec: PivotSpec) {
   if (s.r === e.r) throw new Error('Select a header row and at least one data row.');
   if (spec.detail !== undefined && spec.detail === spec.row)
     throw Error('Choose a different subgroup column.');
+  if (spec.levels !== undefined) {
+    if (
+      !Array.isArray(spec.levels) ||
+      spec.levels.length > 4 ||
+      spec.detail === undefined ||
+      new Set([spec.row, spec.detail, ...spec.levels]).size !== spec.levels.length + 2
+    )
+      throw Error('Choose up to four distinct additional subgroup columns.');
+  }
   for (const k of [
+    ...(spec.levels ?? []),
     spec.row,
     spec.value,
     ...(spec.detail === undefined ? [] : [spec.detail]),

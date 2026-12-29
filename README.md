@@ -1,5 +1,9 @@
 # OpenDesk
 
+**Portable projects and batch forms** · In Recovery, choose files for a smaller backup. Split view can package a named layout with its saved files. Folder sync can save one verified package when watched files change. Include any linked attachments separately. For PDF Studio, start with a blank form, choose the matching workbook rows, review the answers and download a ZIP of separate PDFs. These exports are unencrypted unless you explicitly set a backup passphrase in Recovery.
+
+**Editing** · Choose Roman or alphabetic page numbering in Writer. Slides imports common numbered lists as editable text. Sheets supports matrix operations and up to six row levels in a pivot. Review proposed merged headers in OCR Studio. In Workbench, reuse exact translations across files, paste a block in a shared table or supply template fields for a new project. See the [workflow guide](docs/suite-advances.md) for scope and compatibility limits.
+
 **New in the editors** · Use different even-page headers and footers in Writer. In Sheets, sort columns with horizontal SORTBY keys and group pivot subrows by date. In Slides, change the spacing and style of selected text. In PDF Studio, choose a worksheet and header row for form answers. For scanned tables, join wrapped records using a key column.
 
 **New in Workbench** · Build recipes visually, filter research by topic, swap panes, undo shared table edits and make template copies without comments. On supported browsers, check a linked file for updates. For supported file types, a confirmed device update saves the previous workspace version in Recovery. See the [20-area checklist](docs/suite-advances.md) for examples and remaining limitations.

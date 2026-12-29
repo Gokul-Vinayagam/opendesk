@@ -1,3 +1,4 @@
+import BackupFiles from './BackupFiles';
 import { useWords } from '../../lib/locale';
 import { protectBackup, openBackup } from '../../lib/protectedBackup';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { createTextFile, downloadFile } from '../../lib/storage';
 import { exportLibrary, unpackLibrary, restoreLibrary } from '../../lib/backup';
 export default function Backup() {
   const t = useWords();
+  const [selection, choose] = useState<string[]>();
   const [password, change] = useState(''),
     [repeat, confirmPassword] = useState('');
   const [merge, toggle] = useState(false),
@@ -45,7 +47,7 @@ export default function Backup() {
         );
       } else {
         if (password && password !== repeat) throw Error('Passphrases do not match.');
-        const data = await exportLibrary(settings);
+        const data = await exportLibrary(settings, selection);
         const blob = password ? await protectBackup(data, password) : data;
         downloadFile({
           ...createTextFile('OpenDesk-' + new Date().toISOString().slice(0, 10) + '.odbackup'),
@@ -67,12 +69,14 @@ export default function Backup() {
     <details>
       <summary>{t('Portable library backup')}</summary>
       <p>
-        Export all active files, including linked project files, collections, names and stars.
-        Matching collection names or IDs are skipped. Up to 1,000 files including OCR assets and 128
-        MiB. Other settings, draft rooms, version history and deleted files stay here. Leave the
-        passphrase empty for an unencrypted backup. Enter it before choosing a protected backup to
-        restore. Lost passphrases cannot be recovered. Restore only backups you trust.
+        Export selected files or all active files, including linked project files, collections,
+        names and stars. Matching collection names or IDs are skipped. Up to 1,000 files including
+        OCR assets and 128 MiB. Other settings, draft rooms, version history and deleted files stay
+        here. Leave the passphrase empty for an unencrypted backup. Enter it before choosing a
+        protected backup to restore. Lost passphrases cannot be recovered. Restore only backups you
+        trust.
       </p>
+      <BackupFiles busy={busy} selection={selection} choose={choose} />
       <label>
         <input
           type="checkbox"
@@ -84,8 +88,9 @@ export default function Backup() {
       </label>
       <p>
         Opt in before export or restore to include Writer templates, named layouts, glossary terms
-        and extension recipes. By default restore skips categories with content. Templates can
-        contain private text. Use a passphrase for sensitive material.
+        and extension recipes, plus language, theme and accent. Refresh to load restored
+        preferences. By default restore skips categories with content. Templates can contain private
+        text. Use a passphrase for sensitive material.
       </p>
       {settings && (
         <label>
@@ -116,7 +121,7 @@ export default function Backup() {
           />
         </label>
       )}
-      <button disabled={busy} onClick={() => void run()}>
+      <button disabled={busy || selection?.length === 0} onClick={() => void run()}>
         {t('Download library backup')}
       </button>
       <label>

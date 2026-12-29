@@ -1,5 +1,9 @@
 import { rangeOf, type Value } from './model';
 export const arrayNames = [
+  'FREQUENCY',
+  'MMULT',
+  'MUNIT',
+  'TRIMRANGE',
   'SORTBY',
   'TEXTSPLIT',
   'WRAPROWS',
@@ -115,8 +119,22 @@ export function reshape(
     );
   }
   if (name === 'TOROW' || name === 'TOCOL') {
-    if (args.length > 2 || !['0', '1'].includes(args[1] ?? '0')) throw Error('#VALUE!');
-    const cells = rows.flat().filter((v) => args[1] !== '1' || v !== '');
+    const ignore = args[1] || '0',
+      scan = args[2] || '0';
+    if (args.length > 3 || !/^[0123]$/.test(ignore) || !/^(1|0|true|false)$/i.test(scan))
+      throw Error('#VALUE!');
+    const list = /^(1|true)$/i.test(scan)
+      ? rows[0].flatMap((_, i) => rows.map((r) => r[i]))
+      : rows.flat();
+    const cells = list.filter(
+      (v) =>
+        !(+ignore & 1 && v === '') &&
+        !(
+          +ignore & 2 &&
+          typeof v === 'string' &&
+          /^#(?:REF!|DIV\/0!|VALUE!|NAME\?|NUM!|NULL!|N\/A|CALC!|SPILL!)$/.test(v)
+        ),
+    );
     if (!cells.length) throw Error('#CALC!');
     return name === 'TOROW' ? [cells] : cells.map((v) => [v]);
   }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWords } from '../../lib/locale';
 import { fileRoute } from '../../lib/fileRoute';
-import { rowsOf, saveGrid } from './sharedGrid';
+import { pasteBlock, rowsOf, saveGrid } from './sharedGrid';
 export default function SharedTable({
   text,
   send,
@@ -50,7 +50,8 @@ export default function SharedTable({
       <p>
         Collaborate on this draft as a grid. Tabs separate columns and line breaks separate rows.
         Save a workbook or create one slide per row with the first cell as its title. Check text fit
-        after export.
+        after export. Paste tab-separated cells at any position. Enter moves down and Shift+Enter
+        moves up.
       </p>
       {invalid ? (
         <p>Limit the draft to 100 rows, 16 columns and 2,000 characters per cell.</p>
@@ -77,6 +78,34 @@ export default function SharedTable({
                         <td key={j}>
                           <input
                             maxLength={2000}
+                            onPaste={(e) => {
+                              const raw = e.clipboardData.getData('text/plain');
+                              if (!/[\t\r\n]/.test(raw)) return;
+                              e.preventDefault();
+                              try {
+                                const block = pasteBlock(rows, raw, i, j);
+                                if (
+                                  confirm(
+                                    'Paste this block into the shared draft for everyone? Overlapping cells will be replaced.',
+                                  )
+                                )
+                                  change(block);
+                              } catch (err) {
+                                say(
+                                  err instanceof Error ? err.message : 'Cannot paste this range.',
+                                );
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.nativeEvent.isComposing || e.key !== 'Enter') return;
+                              e.preventDefault();
+                              const next = i + (e.shiftKey ? -1 : 1);
+                              const target = e.currentTarget
+                                .closest('table')
+                                ?.rows[next + 1]?.cells[j + 1]?.querySelector('input');
+                              target?.focus();
+                              target?.select();
+                            }}
                             aria-label={'Draft cell ' + String.fromCharCode(65 + j) + (i + 1)}
                             value={row[j] ?? ''}
                             onChange={(e) => {

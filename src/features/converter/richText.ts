@@ -1,3 +1,4 @@
+import { listLabels } from './listLabels';
 import { children, descendants } from './xml';
 export interface Run {
   text: string;
@@ -12,10 +13,7 @@ export interface Run {
   color?: string;
   size?: number;
 }
-function parts(p: Element) {
-  const props = children(p, 'pPr')[0];
-  const bullet = props && children(props, 'buChar')[0]?.getAttribute('char');
-  const indent = Math.min(8, Math.max(0, Number(props?.getAttribute('lvl')) || 0));
+function parts(p: Element, label: string) {
   const values = Array.from(p.children)
     .map((el) => ({
       text:
@@ -31,19 +29,20 @@ function parts(p: Element) {
       style: children(el, 'rPr')[0],
     }))
     .filter((v) => v.text);
-  if (values.length && bullet) values[0].text = '  '.repeat(indent) + bullet + ' ' + values[0].text;
+  if (values.length && label) values[0].text = label + values[0].text;
   return values;
 }
 export function paragraphText(p: Element) {
-  return parts(p)
+  return parts(p, listLabels([p])[0])
     .map((v) => v.text)
     .join('');
 }
 export function textRuns(paragraphs: Element[], color: (el: Element) => string | undefined) {
   const runs: Run[] = [];
+  const labels = listLabels(paragraphs);
   for (const [index, p] of paragraphs.entries()) {
     if (index) runs.push({ text: '\n' });
-    for (const { text, style } of parts(p)) {
+    for (const { text, style } of parts(p, labels[index])) {
       const run: Run = { text };
       if (style) {
         for (const [prop, key] of [
@@ -123,4 +122,15 @@ export function validateRuns(runs?: Run[]) {
 }
 export function currentRuns(o: { runs?: Run[]; text: string }) {
   return o.runs?.map((r) => r.text).join('') === o.text ? o.runs : undefined;
+}
+
+export function listText(paragraphs: Element[]) {
+  const labels = listLabels(paragraphs);
+  return paragraphs
+    .map((p, i) =>
+      parts(p, labels[i])
+        .map((x) => x.text)
+        .join(''),
+    )
+    .join('\n');
 }

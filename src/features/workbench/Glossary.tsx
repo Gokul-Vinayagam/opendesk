@@ -1,3 +1,4 @@
+import TranslationMemory from './TranslationMemory';
 import ProofReview from './ProofReview';
 import { useEffect, useState } from 'react';
 import { getSetting, putSetting } from '../../lib/storage';
@@ -22,6 +23,7 @@ export default function Glossary({
   }, []);
   return (
     <>
+      <TranslationMemory text={text} output={output} busy={busy} />
       <ProofReview text={text} busy={busy} output={output} />
       <details>
         <summary>Offline office glossary</summary>

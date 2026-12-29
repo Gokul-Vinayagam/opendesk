@@ -12,7 +12,7 @@ function transform(input: string, apply: (s: string) => string) {
   }
   return out + apply(input.slice(start));
 }
-const names = new Set(arrayNames.filter((n) => n !== 'TRANSPOSE'));
+const names = new Set(arrayNames.filter((n) => !['TRANSPOSE', 'MMULT', 'FREQUENCY'].includes(n)));
 const encode = (s: string) =>
   transform(s, (part) =>
     part

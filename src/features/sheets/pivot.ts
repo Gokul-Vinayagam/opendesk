@@ -60,17 +60,19 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     rows.set(key, group);
     group.all.push(v);
     add(group.by, column, v);
-    if (spec.detail !== undefined) {
-      group.children ??= new Map();
-      const key = groupKey(read(spec.detail), spec.detailGroup);
-      let child = group.children.get(key);
+    let parent = group;
+    for (const col of spec.detail === undefined ? [] : [spec.detail, ...(spec.levels ?? [])]) {
+      parent.children ??= new Map();
+      const key = groupKey(read(col), col === spec.detail ? spec.detailGroup : undefined);
+      let child = parent.children.get(key);
       if (!child) {
         child = { all: [], by: new Map() };
-        group.children.set(key, child);
+        parent.children.set(key, child);
         childCount++;
       }
       child.all.push(v);
       add(child.by, column, v);
+      parent = child;
     }
     add(cols, column, v);
     all.push(v);
@@ -131,7 +133,12 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     literal(
       spec.detail === undefined
         ? header
-        : header + ' / ' + (data[address(s.r, spec.detail)] || 'Subgroup'),
+        : [
+            header,
+            ...[spec.detail, ...(spec.levels ?? [])].map(
+              (c) => data[address(s.r, c)] || 'Subgroup',
+            ),
+          ].join(' / '),
     ),
   );
   columns.forEach(({ label }, i) => write(0, i + 1, literal(label)));
@@ -168,15 +175,29 @@ export function summarize(source: Sheet, spec: PivotSpec, results: Results) {
     });
     if (totalColumn) number(i + 1, columns.length + 1, n, n, grand, true);
   }
-  for (const { label, row, n } of grouped) {
+  function emit(label: Value, row: Group, n: number | undefined, level = 0) {
     writeGroup(label, row, n, !!row.children);
-    for (const [childLabel, child] of row.children ?? [])
-      writeGroup(
-        '    ↳ ' + (childLabel === '' ? '(blank)' : String(childLabel)),
-        child,
-        value(child.all),
+    if (!row.children) return;
+    const branches = Array.from(row.children, ([label, row]) => ({
+      label,
+      row,
+      n: value(row.all),
+    }));
+    if (spec.order === 'label')
+      branches.sort((a, b) =>
+        String(a.label).localeCompare(String(b.label), undefined, { numeric: true }),
+      );
+    if (spec.order === 'descending')
+      branches.sort((a, b) => (b.n ?? -Infinity) - (a.n ?? -Infinity));
+    for (const child of branches)
+      emit(
+        '    '.repeat(level + 1) + '↳ ' + (child.label === '' ? '(blank)' : String(child.label)),
+        child.row,
+        child.n,
+        level + 1,
       );
   }
+  for (const { label, row, n } of grouped) emit(label, row, n);
   if (spec.totals) {
     const r = index + 1;
     write(r, 0, 'Grand total', true);

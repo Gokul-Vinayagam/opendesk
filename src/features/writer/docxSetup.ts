@@ -1,3 +1,4 @@
+import { numberStyle } from '../../lib/numbering';
 import { defaultSetup, dimensions, type PageSetup } from './model';
 import { attribute, children, descendants, xmlDocument } from '../converter/xml';
 export function docxSetup(source: string): PageSetup | undefined {
@@ -38,6 +39,7 @@ export function docxSetup(source: string): PageSetup | undefined {
   if (children(section, 'pgBorders').length) setup.design!.border = true;
   const start = children(section, 'pgNumType')[0];
   if (start) {
+    if (attribute(start, 'fmt')) setup.design!.numbering = numberStyle(attribute(start, 'fmt'));
     const n = Number(attribute(start, 'start'));
     if (Number.isInteger(n) && n > 0 && n <= 9999) setup.design!.start = n;
   }

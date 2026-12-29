@@ -1,8 +1,7 @@
-import { moveSpacing } from './textOperator';
 import { fitText } from './fitText';
 import { replacementFont, type Faces } from './replacementFont';
-import { draws } from './draws';
-import { textOperator, type Adjustment } from './textOperator';
+import { drawTransform, draws } from './draws';
+import { moveSpacing, textOperator, type Adjustment } from './textOperator';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import type { Replacement } from './studioTypes';
 
@@ -37,7 +36,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
     return value;
   });
   const source = streams.map(decode);
-  if (change.kind === 'image') {
+  if (change.kind !== 'text') {
     const objects = res.lookup(name('XObject'), PDFDict).clone();
     const entries = objects.entries();
     const uses = draws(source);
@@ -54,6 +53,14 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
       refuse();
     if (!/^\/[A-Za-z0-9_-]+$/.test(key.toString())) refuse();
 
+    if (change.kind === 'transform') {
+      if (!draw.isolated) refuse();
+      refs[draw.index] = doc.context.register(
+        doc.context.flateStream(drawTransform(source[draw.index], draw.line, change)),
+      );
+      page.node.set(name('Contents'), doc.context.obj(refs));
+      return 1;
+    }
     const replacement = await doc.embedPng(change.image);
     if (uses.filter((x) => x.key === selected).length === 1) objects.set(key, replacement.ref);
     else {

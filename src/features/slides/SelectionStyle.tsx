@@ -10,7 +10,9 @@ export default function SelectionStyle({
   slide: string;
   change: (fn: (d: Deck) => Deck) => void;
 }) {
-  const [ink, setInk] = useState('#202020'),
+  const [face, setFace] = useState('Arial'),
+    [size, setSize] = useState('24'),
+    [ink, setInk] = useState('#202020'),
     [space, track] = useState('0'),
     [color, pick] = useState('#fff090'),
     [msg, say] = useState('');
@@ -72,6 +74,41 @@ export default function SelectionStyle({
         <input type="color" value={ink} onChange={(e) => setInk(e.target.value)} />
       </label>
       <button onClick={() => apply({ color: ink })}>Apply text color</button>
+      <label>
+        Selection typeface
+        <select value={face} onChange={(e) => setFace(e.target.value)}>
+          {[
+            'Arial',
+            'Georgia',
+            'Times New Roman',
+            'Courier New',
+            'Verdana',
+            'DM Sans',
+            'Tahoma',
+            'Trebuchet MS',
+          ].map((f) => (
+            <option key={f}>{f}</option>
+          ))}
+        </select>
+      </label>
+      <button onClick={() => apply({ face })}>Apply typeface</button>
+      <label>
+        Selection size (pt)
+        <input
+          type="number"
+          min="6"
+          max="108"
+          value={size}
+          onChange={(e) => setSize(e.target.value)}
+        />
+      </label>
+      <button
+        disabled={!size || +size < 6 || +size > 108}
+        onClick={() => apply({ size: +size / 0.75 })}
+      >
+        Apply size
+      </button>
+      <button onClick={() => apply({ strike: true })}>Strike selection</button>
       <button onClick={() => apply({ bold: true })}>Bold selection</button>
       <button onClick={() => apply({ italic: true })}>Italic selection</button>
       <button onClick={() => apply({ underline: true })}>Underline selection</button>

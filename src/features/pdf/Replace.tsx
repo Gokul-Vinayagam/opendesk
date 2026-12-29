@@ -1,3 +1,4 @@
+import ImagePlacement from './ImagePlacement';
 import { range } from './desk/types';
 import { studioTask } from './studioClient';
 import PageText from './PageText';
@@ -125,6 +126,7 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         Leave blank for a single image. Count direct object draws from 1, including forms. Review
         the saved copy.
       </p>
+      <ImagePlacement s={s} page={page} ordinal={Number(ordinal || 1)} />
       <ImageInput
         label={ordinal ? 'Replace chosen image in copy' : 'Replace single image in copy'}
         onImage={(image) =>

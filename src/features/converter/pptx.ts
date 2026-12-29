@@ -1,4 +1,4 @@
-import { paragraphText, textRuns } from './richText';
+import { listText, textRuns } from './richText';
 export { paragraphText } from './richText';
 import { isGeometry } from '../slides/desk/shapes';
 import { safeLink } from '../slides/desk/extras';
@@ -207,7 +207,7 @@ export function pptxSlides(entries: Record<string, Uint8Array>, editable = false
         item.kind = shape === 'ellipse' ? 'ellipse' : 'rect';
         if (texts.some((p) => descendants(p, 't').some((t) => t.textContent))) {
           if (!item.shape && (!editable || shape !== 'ellipse')) item.kind = 'text';
-          item.text = texts.map(paragraphText).join('\n');
+          item.text = listText(texts);
           if (editable) item.runs = textRuns(texts, solid);
           Object.assign(item, pptxText(element, pres, layout, master, solid, theme));
         }

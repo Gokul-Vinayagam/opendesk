@@ -60,3 +60,24 @@ export async function gridBook(rows: string[][], formulas: boolean) {
   b.sheets[0].freeze = 1;
   return b;
 }
+
+export function pasteBlock(rows: string[][], raw: string, row: number, col: number) {
+  if (raw.length > 50000) throw Error('Paste up to 50,000 characters.');
+  const cells = rowsOf(raw.replace(/\r\n?/g, '\n').replace(/\n$/, ''));
+  if (
+    row + cells.length > 100 ||
+    cells.some((r) => col + r.length > 16 || r.some((v) => v.length > 2000))
+  )
+    throw Error('Paste within 100 rows and 16 columns, with up to 2,000 characters per cell.');
+  const out = rows.map((r) => r.slice());
+  cells.forEach((values, i) => {
+    const target = (out[i + row] ??= []);
+    while (target.length < col) target.push('');
+    values.forEach((v, j) => {
+      target[col + j] = v;
+    });
+  });
+  if (out.map((r) => r.join('\t')).join('\n').length > 50000)
+    throw Error('The shared draft would exceed 50,000 characters.');
+  return out;
+}

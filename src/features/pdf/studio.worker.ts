@@ -4,6 +4,12 @@ import type { StudioTask } from './studioTypes';
 import wasmUrl from '@arshad-shah/qpdf-wasm/qpdf.wasm?url';
 self.onmessage = async ({ data: task }: MessageEvent<StudioTask>) => {
   try {
+    if (task.kind === 'batchForms') {
+      const { filledArchive } = await import('./formBatch');
+      const result = await filledArchive(task.input, task.rows, task.start);
+      self.postMessage({ result }, { transfer: [result] });
+      return;
+    }
     if (task.kind === 'reviewReplacement') {
       const report = await reviewReplacement(task.input, task.change);
       self.postMessage({ result: { report } });

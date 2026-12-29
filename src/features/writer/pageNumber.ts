@@ -1,3 +1,4 @@
+import { numeral, type NumberStyle } from '../../lib/numbering';
 export function runningFooter(
   footer: string,
   numbers: boolean,
@@ -5,6 +6,10 @@ export function runningFooter(
   start: number,
   total: number,
   showTotal: boolean,
+  format?: NumberStyle,
 ) {
-  return footer + (numbers ? '  ' + (index + start) + (showTotal ? ' / ' + total : '') : '');
+  return (
+    footer +
+    (numbers ? '  ' + numeral(index + start, format) + (showTotal ? ' / ' + total : '') : '')
+  );
 }
