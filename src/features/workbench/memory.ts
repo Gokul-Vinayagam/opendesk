@@ -128,6 +128,10 @@ export function translationChecks(text: string, raw: string, reverse = false) {
       if (check(key, value, /[+-]?\p{Nd}+(?:[,.]\p{Nd}+)*%?/gu)) differences.push('numbers');
       if (check(key, value, /\{\{[^{}]+\}\}/g)) differences.push('placeholders');
       if (check(key, value, /https?:\/\/[^\s]+/gi)) differences.push('links');
+      if (check(key, value, /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu))
+        differences.push('email addresses');
+      if (check(key, value, /\p{Sc}/gu)) differences.push('currency symbols');
+      if (check(key, value, /%(?:\d+\$)?[sdif]|\{\d+\}/g)) differences.push('format codes');
       if (differences.length)
         issues.push(
           'Row ' +

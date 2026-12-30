@@ -24,7 +24,7 @@ const formats = [
   ['html', 'Web page', FileCode2],
   ['odt', 'OpenDocument (basic layout)', FileType2],
   ['md', 'Markdown', FileCode2],
-  ['rtf', 'RTF (text only)', FileText],
+  ['rtf', 'RTF (basic formatting)', FileText],
   ['txt', 'Plain text', FileText],
 ] as const;
 export default function WriterHeader({

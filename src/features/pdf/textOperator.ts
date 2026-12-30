@@ -1,3 +1,4 @@
+import { pdfLiteral } from './pdfLiteral';
 // Recognize complete, isolated PDF string-drawing operators. Nonzero TJ
 // adjustments affect positioning and cannot be flattened safely.
 export type Adjustment = { at: number; value: string };
@@ -5,14 +6,26 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
   const array = line.startsWith('[') && /\]\s+TJ$/.test(line);
   if (!array && !/\s+Tj$/.test(line)) return;
   const source = line.slice(array ? 1 : 0, array ? line.lastIndexOf(']') : -2).trim();
-  const token =
-    /<[a-f\d \t\r\n\f]*>|\((?:[^()\\]|\\(?:[()\\]|[0-7]{1,3}))*\)|[+-]?(?:\d+(?:\.\d*)?|\.\d+)/iy;
+  const token = /<[a-f\d \t\r\n\f]*>|[+-]?(?:\d+(?:\.\d*)?|\.\d+)/iy;
   let i = 0,
     parts = 0;
   const bytes: number[] = [];
   while (i < source.length) {
     if (/\s/.test(source[i])) {
       i++;
+      continue;
+    }
+    if (source[i] === '(') {
+      const literal = pdfLiteral(source, i);
+      if (
+        !literal ||
+        ++parts > 5000 ||
+        bytes.length + literal.bytes.length > 32767 ||
+        (!array && parts > 1)
+      )
+        return;
+      for (const byte of literal.bytes) bytes.push(byte);
+      i = literal.end;
       continue;
     }
     token.lastIndex = i;
@@ -24,13 +37,6 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
       if (digits.length > 65534) return;
       const padded = digits.length % 2 ? digits + '0' : digits;
       for (let j = 0; j < padded.length; j += 2) bytes.push(parseInt(padded.slice(j, j + 2), 16));
-    } else if (value.startsWith('(')) {
-      const text = value
-        .slice(1, -1)
-        .replace(/\\([()\\]|[0-7]{1,3})/g, (_, escape: string) =>
-          /^[0-7]/.test(escape) ? String.fromCharCode(parseInt(escape, 8)) : escape,
-        );
-      for (const char of text) bytes.push(char.charCodeAt(0));
     } else if (array) {
       if (!Number.isFinite(Number(value)) || value.length > 24) return;
       if (Number(value) !== 0) {
@@ -52,6 +58,23 @@ function wordBoundaries(find: string, text: string) {
   const from = spaces(find),
     to = spaces(text);
   const map = new Map<number, number>();
+  // Interior adjustments between identical neighboring glyphs remain anchored.
+  for (
+    let i = 1;
+    i < Math.min(find.length, text.length) && find[i - 1] === text[i - 1] && find[i] === text[i];
+    i++
+  )
+    map.set(i, i);
+  for (
+    let i = 1;
+    i < Math.min(find.length, text.length) &&
+    find.at(-i) === text.at(-i) &&
+    find.at(-i - 1) === text.at(-i - 1);
+    i++
+  ) {
+    if (map.has(find.length - i)) break;
+    map.set(find.length - i, text.length - i);
+  }
   if (
     from.length === to.length &&
     find.startsWith(' ') === text.startsWith(' ') &&
@@ -83,5 +106,8 @@ export function moveSpacing(offsets: Adjustment[], before: string, find: string,
     }
     out.push({ at: at + shift, value });
   }
+  // A repeated prefix and suffix can overlap when a replacement is shorter.
+  // Reject crossing boundaries before slicing the replacement into PDF runs.
+  if (out.some((point, i) => i > 0 && point.at < out[i - 1].at)) return;
   return out;
 }

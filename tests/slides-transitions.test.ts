@@ -5,7 +5,7 @@ it('round-trips distinct transition frames, including older projects without dur
   const d = deck();
   expect(readDeck(JSON.stringify(d))).toEqual(d);
   const presets = transitions.filter((t) => t !== 'none');
-  expect(presets).toHaveLength(64);
+  expect(presets).toHaveLength(72);
   expect(new Set(presets.map((t) => JSON.stringify(frames(t)))).size).toBe(presets.length);
   for (const t of presets) {
     d.slides[0].transition = t;

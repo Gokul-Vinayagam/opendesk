@@ -94,3 +94,46 @@ it('preserves display order separately from source indexes and maps statistical 
     expect(loaded.cells.A2.input).toBe('East');
   }
 });
+
+it('preserves sparse cross-tab axes, sorted rows and optional totals in refreshable XLSX', async () => {
+  for (const totals of [true, false]) {
+    const book = sample(),
+      source = book.sheets[0];
+    for (const [i, input] of ['Channel', 'Web', 'Shop', 'Shop'].entries())
+      source.cells['D' + (i + 2)] = { input };
+    const spec = {
+      ...book.sheets[1].pivot!,
+      range: 'B2:D5',
+      column: 3,
+      totals,
+      order: 'descending' as const,
+    };
+    book.sheets[1] = buildPivot(book, spec, calculate(book));
+    const bytes = await exportBook(
+      book,
+      calculate(book),
+      'xlsx',
+      false,
+      false,
+      true,
+    )[0].blob.arrayBuffer();
+    const parts = unzipSync(new Uint8Array(bytes));
+    const table = strFromU8(parts['xl/pivotTables/pivotTable2.xml']);
+    expect(table).toContain(totals ? 'ref="A1:D4"' : 'ref="A1:C3"');
+    expect(table).toContain('<colFields count="1"><field x="2"/></colFields>');
+    expect(strFromU8(parts['xl/pivotCache/pivotCacheRecords2.xml'])).toContain(
+      '<r><x v="0"/><n v="4"/><x v="1"/></r>',
+    );
+    const loaded = importBook(bytes, 'matrix.xlsx').sheets[1];
+    expect(loaded.pivot).toMatchObject({ row: 1, column: 3, value: 2, totals });
+    expect(loaded.cells.C2.input).toBe('4');
+    expect(loaded.cells.B3).toBeUndefined();
+    expect(loaded.cells.D4?.input).toBe(totals ? '16' : undefined);
+    source.cells.D4.input = 'web';
+    expect(() => exportBook(book, calculate(book), 'xlsx', false, false, true)).toThrow(/Refresh/);
+    book.sheets[1] = buildPivot(book, spec, calculate(book));
+    expect(() => exportBook(book, calculate(book), 'xlsx', false, false, true)).toThrow(
+      /capitalization/,
+    );
+  }
+});

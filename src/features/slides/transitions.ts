@@ -1,3 +1,4 @@
+import { bandFrames } from './bandFrames';
 import { wheelFrames } from './wheelFrames';
 const move = (x: number, y: number) => ({ transform: `translate(${x}%,${y}%)` });
 const wipe = (edges: string) => ({ clipPath: `inset(${edges})` });
@@ -7,6 +8,14 @@ const tilt = (axis: string, angle: number) => ({
 });
 const presets = {
   none: {},
+  'split vertical inward': {},
+  'split horizontal inward': {},
+  'random bars vertical': {},
+  'random bars horizontal': {},
+  'strips up left': {},
+  'strips up right': {},
+  'strips down left': {},
+  'strips down right': {},
   'soft landing': { opacity: 0, transform: 'translateY(-40%) scale(.92)' },
   'page turn': {
     transformOrigin: 'left center',
@@ -86,6 +95,8 @@ export type Transition = keyof typeof presets;
 export const transitions = Object.keys(presets) as Transition[];
 export function frames(name: Transition): Keyframe[] {
   if (name === 'none') return [];
+  if (name.endsWith(' inward') || name.startsWith('random bars') || name.startsWith('strips '))
+    return bandFrames(name);
   if (name === 'wheel' || name.startsWith('wheel '))
     return wheelFrames(
       name === 'wheel' ? 4 : name === 'wheel one spoke' ? 1 : name === 'wheel two spokes' ? 2 : 8,

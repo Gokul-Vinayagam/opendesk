@@ -36,7 +36,7 @@ export function limitation(source: Format | 'unknown', target: Format) {
   if (source === 'json' || sheets.includes(source as Format))
     return 'All worksheets are retained. CSV/TSV create one file per sheet; JSON uses a typed workbook schema. Formulas are not calculated. Macros, charts and advanced workbook objects are not transferred; unsupported formula round trips are refused.';
   if (source === 'rtf' || target === 'rtf')
-    return 'RTF conversion is text-only. Formatting, pictures and embedded objects are omitted explicitly.';
+    return 'RTF supports basic formatting. Lists and tables become text. Pictures and embedded objects are omitted.';
   if (source === 'odt' || target === 'odt')
     return 'ODT preserves basic text, headings, lists, tables and embedded raster images. Page styles, comments, drawings and fields are simplified.';
   return 'Document conversion rebuilds structure using Writer. Exact layout, fields and floating objects may change. PDF uses rendered pages plus searchable text; Markdown cannot represent all rich formatting.';

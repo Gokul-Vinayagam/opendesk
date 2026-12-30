@@ -1,3 +1,4 @@
+import { csvToTabs } from './incoming';
 import { transformTable } from './transformTable';
 import { auditLines } from './audit';
 import { joinSplit, removeExtraSpaces } from './ocrLines';
@@ -45,6 +46,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       ).text.split('\n');
     }
     switch (step) {
+      case 'CSV to TSV':
+        lines = csvToTabs(lines.join('\n'));
+        break;
       case 'trim TSV cells':
       case 'remove exact duplicate TSV records':
       case 'list conflicting TSV keys':

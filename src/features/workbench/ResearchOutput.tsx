@@ -9,13 +9,13 @@ export default function ResearchOutput({ rows }: { rows: SourceResult[] }) {
   const [busy, lock] = useState(false),
     [msg, say] = useState(''),
     [path, open] = useState('');
-  async function save(format: 'Writer' | 'Sheets' | 'Slides') {
+  async function save(format: 'Writer' | 'Sheets' | 'Slides', selection = rows) {
     open('');
     say('Saving…');
     lock(true);
     try {
       const { exportResearch } = await import('./researchFiles');
-      const f = await exportResearch(rows, format);
+      const f = await exportResearch(selection, format);
       open(fileRoute(f));
       say('Saved ' + f.name);
     } catch (e) {
@@ -30,7 +30,7 @@ export default function ResearchOutput({ rows }: { rows: SourceResult[] }) {
         Save the displayed results from {rows.length} readable sources. Presentations include the
         full text in speaker notes.
       </p>
-      <Passages rows={rows} />
+      <Passages rows={rows} busy={busy} save={save} />
       {rows.length > 1 && (
         <>
           <Phrases rows={rows} />

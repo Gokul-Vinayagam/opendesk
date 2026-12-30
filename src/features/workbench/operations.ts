@@ -46,6 +46,7 @@ export const operations = [
   'quote CSV fields',
   'sentence case',
   'audit TSV by first column (with header)',
+  'CSV to TSV',
   'trim TSV cells',
   'remove exact duplicate TSV records',
   'list conflicting TSV keys',
