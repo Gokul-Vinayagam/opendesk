@@ -106,5 +106,8 @@ export function moveSpacing(offsets: Adjustment[], before: string, find: string,
     }
     out.push({ at: at + shift, value });
   }
+  // A repeated prefix and suffix can overlap when a replacement is shorter.
+  // Reject crossing boundaries before slicing the replacement into PDF runs.
+  if (out.some((point, i) => i > 0 && point.at < out[i - 1].at)) return;
   return out;
 }

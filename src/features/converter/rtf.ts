@@ -159,7 +159,7 @@ export function escaped(text: string) {
     if (c === '\n') return '\\par\n';
     if (c === '\r') return '';
     if (c === '\t') return '\\tab ';
-    return code > 127 ? '\\u' + (code > 32767 ? code - 65536 : code) + '?' : '\\' + c;
+    return code > 127 ? '\\u' + (code > 32767 ? code - 65536 : code) + ' ?' : '\\' + c;
   });
 }
 export const toRtf = (text: string) => rtfHeader + escaped(text) + '}';

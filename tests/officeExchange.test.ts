@@ -96,3 +96,25 @@ it('flags missing currency, email and formatting codes in a translated value', (
     'email addresses, currency symbols, format codes',
   );
 });
+it('delimits Unicode control words so other RTF readers retain the first digit of a price', () => {
+  const text = '₹15 · €200 · தமிழ் 45';
+  const encoded = richRtf({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+  });
+  expect(encoded).toContain('\\u8377 ?15');
+  expect(plainText(readRichRtf(encoded).body)).toBe(text + '\n');
+});
+it('refuses overlapping PDF spacing anchors that could repeat text', () => {
+  expect(
+    moveSpacing(
+      [
+        { at: 2, value: '10' },
+        { at: 3, value: '15' },
+      ],
+      'aaaaa',
+      'aaaaa',
+      'aaa',
+    ),
+  ).toBeUndefined();
+});

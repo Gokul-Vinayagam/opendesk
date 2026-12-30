@@ -29,12 +29,30 @@ export default function CompareRows({
       return e instanceof Error ? e.message : 'Check both tables.';
     }
   }, [rows, header, column, raw, second, csv]);
-  const [review, update] = useState<{ source: Match[]; choices: Map<string, Decision> }>();
+  const [review, update] = useState<{
+    source: Match[];
+    headings?: string[];
+    choices: Map<string, Decision>;
+  }>();
   const [busy, lock] = useState(false),
     [message, say] = useState(''),
     [url, link] = useState('');
   const list = typeof result === 'string' ? [] : result;
-  const choices = review?.source === list ? review.choices : new Map<string, Decision>();
+  // Parent views can rebuild equivalent arrays while reporting autosave status.
+  // Reuse decisions only when both versions, key identities and column names still match.
+  const headings = header === 1 ? rows[0] : undefined;
+  const choices =
+    review &&
+    (review.source === list ||
+      (review.source.length === list.length &&
+        JSON.stringify(review.headings) === JSON.stringify(headings) &&
+        review.source.every(
+          (m, i) =>
+            m.key === list[i].key &&
+            JSON.stringify([m.left, m.right]) === JSON.stringify([list[i].left, list[i].right]),
+        )))
+      ? review.choices
+      : new Map<string, Decision>();
   const changes = list.filter((r) => r.state !== 'Unchanged');
   const visible = changes.filter(
     (r) =>
@@ -74,7 +92,7 @@ export default function CompareRows({
     <details>
       <summary>{t('Compare another table')}</summary>
       <p>
-        Paste tab-separated values or CSV.{' '}
+        Paste up to 500,000 characters of tab-separated values or CSV.{' '}
         {header === 1
           ? 'Include one heading row. Headings may be reordered.'
           : 'Paste only data rows in the current column order.'}{' '}
@@ -89,6 +107,7 @@ export default function CompareRows({
             aria-label={t('Second key column')}
             value={second}
             onChange={(e) => {
+              update(undefined);
               pair(Number(e.target.value));
               link('');
               say('');
@@ -111,6 +130,7 @@ export default function CompareRows({
             aria-label={t('Input format')}
             value={csv ? 'CSV' : 'TSV'}
             onChange={(e) => {
+              update(undefined);
               format(e.target.value === 'CSV');
               link('');
               say('');
@@ -125,7 +145,6 @@ export default function CompareRows({
           {t('Incoming table')}
           <textarea
             rows={4}
-            maxLength={500000}
             value={raw}
             onChange={(e) => {
               paste(e.target.value);
@@ -172,13 +191,13 @@ export default function CompareRows({
                 <ResolveRow
                   key={r.key}
                   row={r}
-                  headings={header === 1 ? rows[0] : undefined}
+                  headings={headings}
                   decision={choices.get(r.key)}
                   choose={(decision) => {
                     const next = new Map(choices);
                     if (decision) next.set(r.key, decision);
                     else next.delete(r.key);
-                    update({ source: list, choices: next });
+                    update({ source: list, headings, choices: next });
                     link('');
                     say('');
                   }}
