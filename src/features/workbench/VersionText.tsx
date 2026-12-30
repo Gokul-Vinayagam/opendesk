@@ -1,3 +1,6 @@
+import RowAudit from './RowAudit';
+import { tableInput, type TableInput } from './tableInput';
+import { incomingRows } from './incoming';
 import { useState } from 'react';
 import { getFile } from '../../lib/storage';
 import { useWords } from '../../lib/locale';
@@ -17,12 +20,14 @@ export default function VersionText({
     [preview, show] = useState<ReturnType<typeof differences>>(),
     [busy, lock] = useState(false),
     [error, say] = useState('');
+  const [tables, compareTables] = useState<{ rows: string[][]; initial: TableInput }>();
   if (
     !/\.(opendoc|opensheet|openslides|odt|rtf|txt|md|csv|tsv)$/i.test(input.name) ||
     input.size > 30000000
   )
     return null;
   async function compare() {
+    compareTables(undefined);
     lock(true);
     say('');
     try {
@@ -35,6 +40,13 @@ export default function VersionText({
       const left = await projectLines(local),
         right = await projectLines({ name: input.name, blob });
       show(differences(left, right));
+      if ([input.name, local.name].every((name) => /\.(csv|tsv)$/i.test(name))) {
+        const signal = new AbortController().signal;
+        const a = await tableInput(local.blob, local.name, 1, '', signal);
+        const b = await tableInput(blob, input.name, 1, '', signal);
+        const rows = incomingRows(a.raw, a.csv);
+        if (rows.length > 1) compareTables({ rows, initial: b });
+      }
     } catch (e) {
       say(e instanceof Error ? e.message : 'Could not compare text.');
     } finally {
@@ -72,6 +84,15 @@ export default function VersionText({
             </>
           ) : (
             <p>No visible text changes.</p>
+          )}
+          {tables && (
+            <>
+              <p>
+                Compare the workspace table with the incoming file below. Each first row is treated
+                as headings. Export a separate copy.
+              </p>
+              <RowAudit rows={tables.rows} header={1} initial={tables.initial} />
+            </>
           )}
           <p>Text snapshot only. Formatting and other data can differ. Reopen after changes.</p>
         </div>

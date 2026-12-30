@@ -49,6 +49,8 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       case 'CSV to TSV':
         lines = csvToTabs(lines.join('\n'));
         break;
+      case 'fill down first TSV column':
+      case 'sort TSV records by first column':
       case 'trim TSV cells':
       case 'remove exact duplicate TSV records':
       case 'list conflicting TSV keys':

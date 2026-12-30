@@ -2,22 +2,29 @@ import ResolveRow from './ResolveRow';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWords } from '../../lib/locale';
-import { fileRoute } from '../../lib/fileRoute';
+import { saveReview } from './saveReview';
+import TableSource from './TableSource';
+import type { TableAction, TableInput } from './tableInput';
 import { downloadRows } from '../../lib/csvCopy';
-import { matchTables, mergeRows, type Decision, type Match } from './tableMerge';
+import { unchangedRows, matchTables, mergeRows, type Decision, type Match } from './tableMerge';
+const none = new Map<string, Decision>();
 export default function CompareRows({
   rows,
   header,
   column,
+  action,
+  initial,
 }: {
   rows: string[][];
   header: number;
   column: number;
+  action?: TableAction;
+  initial?: TableInput;
 }) {
   const [second, pair] = useState(-1),
-    [csv, format] = useState(false),
-    [unresolved, restrict] = useState(false);
-  const [raw, paste] = useState(''),
+    [csv, format] = useState(initial?.csv ?? false),
+    [unresolved, restrict] = useState(false),
+    [raw, paste] = useState(initial?.raw ?? ''),
     [filter, find] = useState(''),
     [shown, show] = useState(20);
   const t = useWords();
@@ -37,51 +44,28 @@ export default function CompareRows({
   const [busy, lock] = useState(false),
     [message, say] = useState(''),
     [url, link] = useState('');
-  const list = typeof result === 'string' ? [] : result;
-  // Parent views can rebuild equivalent arrays while reporting autosave status.
-  // Reuse decisions only when both versions, key identities and column names still match.
+  const list = useMemo(() => (typeof result === 'string' ? [] : result), [result]);
   const headings = header === 1 ? rows[0] : undefined;
   const choices =
     review &&
-    (review.source === list ||
-      (review.source.length === list.length &&
-        JSON.stringify(review.headings) === JSON.stringify(headings) &&
-        review.source.every(
-          (m, i) =>
-            m.key === list[i].key &&
-            JSON.stringify([m.left, m.right]) === JSON.stringify([list[i].left, list[i].right]),
-        )))
+    unchangedRows(review.source, list) &&
+    JSON.stringify(review.headings) === JSON.stringify(headings)
       ? review.choices
-      : new Map<string, Decision>();
+      : none;
   const changes = list.filter((r) => r.state !== 'Unchanged');
   const visible = changes.filter(
     (r) =>
       (!unresolved || mergeRows([r], choices).pending > 0) &&
       (r.label ?? r.key).toLowerCase().includes(filter.toLowerCase()),
   );
-  const { data, pending } = mergeRows(list, choices);
+  const { data, pending } = useMemo(() => mergeRows(list, choices), [list, choices]);
   const output = [...rows.slice(0, header), ...data];
   async function save() {
     lock(true);
     say('');
     link('');
     try {
-      const { gridBook } = await import('./sharedGrid');
-      const { saveBook, extent, scalar } = await import('../sheets/model');
-      if (output.some((r) => r.some((v) => v.length > 32766)))
-        throw Error('Shorten cells to 32,766 characters for Sheets.');
-      const b = await gridBook(output, false);
-      b.name = 'Reconciled table';
-      const sheet = b.sheets[0];
-      sheet.freeze = header;
-      for (const c of Object.values(sheet.cells))
-        if (!c.input.startsWith("'") && typeof scalar(c.input) !== 'string')
-          c.input = "'" + c.input;
-      const size = extent(sheet);
-      sheet.rows = Math.max(sheet.rows, size.r + 1);
-      sheet.cols = Math.max(sheet.cols, size.c + 1);
-      const { readNative } = await import('../sheets/validate');
-      link(fileRoute(await saveBook(readNative(JSON.stringify(b)))));
+      link(await saveReview(output, header));
     } catch (e) {
       say(e instanceof Error ? e.message : 'Cannot save this workbook.');
     } finally {
@@ -96,9 +80,8 @@ export default function CompareRows({
         {header === 1
           ? 'Include one heading row. Headings may be reordered.'
           : 'Paste only data rows in the current column order.'}{' '}
-        Choose one or two columns that together identify each record. For a changed row, choose a
-        version or pick each changed field. Unchanged and unmatched rows are kept unless omitted.
-        Your sources stay unchanged.
+        Choose one or two key columns. For changes, choose a version or choose each field. Other
+        rows stay unless omitted. Your sources stay unchanged.
       </p>
       <fieldset disabled={busy}>
         <label>
@@ -141,9 +124,22 @@ export default function CompareRows({
             <option>CSV</option>
           </select>
         </label>
+        <TableSource
+          load={(v) => {
+            paste(v.raw);
+            format(v.csv);
+            update(undefined);
+            find('');
+            show(20);
+            link('');
+            say('');
+            restrict(false);
+          }}
+        />
         <label>
           {t('Incoming table')}
           <textarea
+            aria-label={t('Incoming table')}
             rows={4}
             value={raw}
             onChange={(e) => {
@@ -223,6 +219,26 @@ export default function CompareRows({
             <button type="button" disabled={!!pending || !data.length} onClick={() => void save()}>
               {t('Save reconciled workbook')}
             </button>
+            {action && (
+              <button
+                type="button"
+                disabled={!!pending || !data.length}
+                onClick={() => {
+                  try {
+                    action.apply(output);
+                    if (action.keep) return;
+                    paste('');
+                    update(undefined);
+                    link('');
+                    say('');
+                  } catch (e) {
+                    say(e instanceof Error ? e.message : 'Check the selection.');
+                  }
+                }}
+              >
+                {action.label}
+              </button>
+            )}
             {url && <Link to={url}>Open reconciled workbook</Link>}
             {message && <p role="alert">{message}</p>}
           </>

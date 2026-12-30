@@ -106,3 +106,23 @@ export class PivotAxis {
     );
   }
 }
+
+const modes = {
+  value: 'normal',
+  row: 'percentOfRow',
+  column: 'percentOfCol',
+  total: 'percentOfTotal',
+};
+// Calc needs an explicit base reference even for whole-axis percentages.
+export function shareAttributes(mode: PivotSpec['share'], base: number) {
+  return mode === 'value'
+    ? ''
+    : ' baseField="' + base + '" baseItem="0" showDataAs="' + modes[mode] + '" numFmtId="10"';
+}
+export function readShare(mode: string | null) {
+  const share = (Object.keys(modes) as PivotSpec['share'][]).find(
+    (key) => modes[key] === (mode || 'normal'),
+  );
+  if (!share) throw Error('Unsupported pivot display.');
+  return share;
+}

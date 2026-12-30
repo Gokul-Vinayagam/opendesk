@@ -88,7 +88,26 @@ export default function FilteredCopy({
       <p role="status">
         {matches} matching {matches === 1 ? 'row' : 'rows'}
       </p>
-      <RowAudit rows={subset} header={Number(header)} />
+      <RowAudit
+        rows={subset}
+        header={Number(header)}
+        action={{
+          label: t('Save reviewed slides'),
+          keep: true,
+          apply: (result) => {
+            const data = result.slice(Number(header));
+            if (
+              busy ||
+              data.length > 100 ||
+              data.some((r) => r.length > 16 || r.some((v) => v.length > 2000))
+            )
+              throw Error(
+                'Wait for saves to finish. Use up to 100 records, 16 columns and 2,000 characters per cell.',
+              );
+            void save(true, data);
+          },
+        }}
+      />
       {matches > 0 && (
         <details>
           <summary>Copy rows for batch templates</summary>

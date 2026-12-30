@@ -19,7 +19,7 @@ export default function DeckDesign({
   change: (fn: (d: Deck) => Deck) => void;
 }) {
   const t = useWords();
-  const [preserve, keep] = useState(false);
+  const [preserve, keep] = useState(true);
   const [warning, warn] = useState('');
   const [open, setOpen] = useState(false);
   return (

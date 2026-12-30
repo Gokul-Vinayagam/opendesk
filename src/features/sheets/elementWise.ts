@@ -1,3 +1,4 @@
+import { constant } from './arrayConstant';
 import type { Value } from './model';
 type Grid = Value[][];
 function apply(a: Value, b: Value, op: string): Value {
@@ -44,8 +45,8 @@ export function elementWise(
         continue;
       }
       if (c === "'" || c === '"') quote = c;
-      else if (c === '(') level++;
-      else if (c === ')') level--;
+      else if (c === '(' || c === '{') level++;
+      else if (c === ')' || c === '}') level--;
       else if (!level && last && !'+-*/&'.includes(last) && '+-*/&'.includes(c)) {
         const p = c === '&' ? 1 : '+-'.includes(c) ? 2 : 3;
         if (p <= rank) {
@@ -63,6 +64,7 @@ export function elementWise(
         return matrix.map((row) => row.map((v) => apply(0, v, s[0])));
       }
       if (s.startsWith('(') && s.endsWith(')')) return parse(s.slice(1, -1), depth + 1);
+      if (s.startsWith('{')) return constant(s, charge);
       return leaf(s);
     }
     const l = parse(s.slice(0, cut), depth + 1),

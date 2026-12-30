@@ -3,9 +3,12 @@ import { pdfLiteral } from './pdfLiteral';
 // adjustments affect positioning and cannot be flattened safely.
 export type Adjustment = { at: number; value: string };
 export function textOperator(line: string, offsets?: Adjustment[]): string | undefined {
-  const array = line.startsWith('[') && /\]\s+TJ$/.test(line);
-  if (!array && !/\s+Tj$/.test(line)) return;
-  const source = line.slice(array ? 1 : 0, array ? line.lastIndexOf(']') : -2).trim();
+  const array = line.startsWith('[') && /\]\s*TJ$/.test(line);
+  const nextLine = line.endsWith("'");
+  if (!array && !/[)>]\s*(?:Tj|')$/.test(line)) return;
+  const source = line
+    .slice(array ? 1 : 0, array ? line.lastIndexOf(']') : nextLine ? -1 : -2)
+    .trim();
   const token = /<[a-f\d \t\r\n\f]*>|[+-]?(?:\d+(?:\.\d*)?|\.\d+)/iy;
   let i = 0,
     parts = 0;

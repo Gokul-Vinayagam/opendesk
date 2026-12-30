@@ -1,6 +1,6 @@
 import FilteredCopy from './FilteredCopy';
 import FormulaReview from './FormulaReview';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWords } from '../../lib/locale';
 import { fileRoute } from '../../lib/fileRoute';
@@ -18,7 +18,7 @@ export default function SharedTable({
     [busy, lock] = useState(false),
     [msg, say] = useState(''),
     [saved, link] = useState('');
-  const rows = open ? rowsOf(text) : [],
+  const rows = useMemo(() => (open ? rowsOf(text) : []), [open, text]),
     cols = rows.reduce((n, r) => Math.max(n, r.length), 1);
   const invalid =
     rows.length > 100 || cols > 16 || rows.some((r) => r.some((v) => v.length > 2000));

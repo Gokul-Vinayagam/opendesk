@@ -6,7 +6,10 @@ export function continuous(
   cuts: number[],
   skipHeaders: boolean,
   trace: boolean,
+  repeated = 1,
 ) {
+  if (!Number.isInteger(repeated) || repeated < 1 || repeated > 5)
+    throw Error('Choose 1–5 repeated header rows.');
   const output: string[][] = [];
   let heading = '',
     cells = 0,
@@ -20,13 +23,15 @@ export function continuous(
       gap,
       cuts.map((x) => (x * page.width!) / 100),
     );
-    for (const [index, row] of rows.entries()) {
+    const key = JSON.stringify(
+      rows
+        .slice(0, repeated)
+        .map((row) => row.map((v) => v.trim().replace(/\s+/g, ' ').normalize().toLowerCase())),
+    );
+    const skip = skipHeaders && rows.length >= repeated && key === heading;
+    if (!heading) heading = key;
+    for (const row of rows.slice(skip ? repeated : 0)) {
       const clean = row.map((v) => v.replace(/[\r\n\t]+/g, ' '));
-      if (index === 0 && skipHeaders) {
-        const key = JSON.stringify(clean.map((v) => v.trim().toLowerCase()));
-        if (key === heading) continue;
-        if (!heading) heading = key;
-      }
       if (trace) clean.unshift(String(page.number));
       cells += clean.length;
       chars += clean.join('\t').length + 1;

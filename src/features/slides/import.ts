@@ -13,6 +13,14 @@ export function fromOdp(entries: Record<string, Uint8Array>, name: string) {
 function fromSlides(parsed: ParsedSlide[], name: string): Deck {
   const d = deck(name.replace(/\.(pptx|odp)$/i, ''));
   if (!parsed.length) throw new Error('The presentation has no slides.');
+  const { width, height } = parsed[0];
+  if (
+    width >= 384 &&
+    width <= 3840 &&
+    Math.abs(width * 9 - height * 16) < 0.01 &&
+    parsed.every((p) => p.width === width && p.height === height)
+  )
+    d.widthInches = width / 96;
   const pages = parsed.map(() => slide());
   d.slides = parsed.map((p, index) => {
     if (p.unsupported.length)
@@ -53,6 +61,14 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
           text: o.text ?? '',
           runs: o.runs?.map((run) => ({
             ...run,
+            ...(run.spacing
+              ? {
+                  spacing: Math.max(
+                    -10,
+                    Math.min(100, Math.round(run.spacing * scale * 100) / 100),
+                  ),
+                }
+              : {}),
             size: run.size ? Math.max(8, Math.min(144, run.size * scale)) : undefined,
           })),
           src: o.src ?? '',

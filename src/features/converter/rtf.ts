@@ -122,7 +122,8 @@ export function scanRtf(
     }
     const bit = codes.indexOf(word),
       align = alignmentCodes.indexOf(word);
-    if (word === 'uc' && Number.isInteger(n)) state.uc = Math.max(0, Math.min(255, n));
+    if (word === 'trowd' && !state.hidden) emit('', state, word);
+    else if (word === 'uc' && Number.isInteger(n)) state.uc = Math.max(0, Math.min(255, n));
     else if (word === 'u') {
       if (!Number.isInteger(n) || n < -32768 || n > 65535) throw Error('Invalid RTF Unicode.');
       send(String.fromCharCode(n));

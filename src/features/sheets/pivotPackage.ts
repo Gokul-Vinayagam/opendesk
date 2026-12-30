@@ -2,7 +2,7 @@ import { append, relationship, part, ns, type Files } from './pivotParts';
 import { escapeXml } from '../converter/xml';
 import { address, rangeOf, type Book, type Sheet, type Results, type Value } from './model';
 import { summarize } from './pivot';
-import { subtotalCode, reportName, PivotAxis } from './pivotExchange';
+import { subtotalCode, reportName, shareAttributes, PivotAxis } from './pivotExchange';
 export function sameReport(source: Sheet, target: Sheet, results: Results) {
   if (!target.pivot) return false;
   const expected = summarize(source, target.pivot, results);
@@ -39,7 +39,6 @@ export function writePivots(files: Files, book: Book, results: Results) {
       p.where?.length ||
       p.top ||
       p.filtered ||
-      p.share !== 'value' ||
       (p.groupBy && p.groupBy !== 'value') ||
       !subtotalCode(p.metric)
     )
@@ -152,7 +151,9 @@ export function writePivots(files: Files, book: Book, results: Results) {
         measure +
         '" subtotal="' +
         subtotal +
-        '"/></dataFields><pivotTableStyleInfo name="PivotStyleLight16" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="0"/></pivotTableDefinition>',
+        '"' +
+        shareAttributes(p.share, p.share === 'column' && columnAxis ? columnAxis.field : group) +
+        '/></dataFields><pivotTableStyleInfo name="PivotStyleLight16" showRowHeaders="1" showColHeaders="1" showRowStripes="0" showColStripes="0"/></pivotTableDefinition>',
     );
     part(
       files,

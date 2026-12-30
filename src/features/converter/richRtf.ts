@@ -21,21 +21,59 @@ export function readRichRtf(source: string) {
     if (++count > 50000) throw Error('Too many formatted RTF elements. Split the document first.');
     list.push(node);
   }
+  let cells: WriterNode[] | undefined,
+    blocks: WriterNode[] = [];
+  function finishCell() {
+    if (!cells) return;
+    if (children.length || !blocks.length) paragraph();
+    add({ type: 'tableCell', content: blocks }, cells);
+    blocks = [];
+    if (cells.length > 100) throw Error('Use up to 100 cells per RTF row.');
+  }
+  function finishRow() {
+    if (!cells) return;
+    if (children.length || blocks.length || !cells.length) finishCell();
+    const prev = content.at(-1),
+      row = { type: 'tableRow', content: cells };
+    if (prev?.type === 'table' && prev.content?.[0].content?.length === cells.length)
+      add(row, prev.content);
+    else add({ type: 'table', content: [row] }, content);
+    cells = undefined;
+  }
   function paragraph() {
-    add({ type: 'paragraph', attrs: { textAlign: align }, content: children }, content);
+    add(
+      { type: 'paragraph', attrs: { textAlign: align }, content: children },
+      cells ? blocks : content,
+    );
     children = [];
     last = '';
   }
   scanRtf(
     source,
     (text, s, word) => {
+      if (word === 'trowd') {
+        if (!cells) {
+          if (children.length) paragraph();
+          cells = [];
+        }
+        return;
+      }
       align = s.align;
+      if (cells && word === 'cell') {
+        finishCell();
+        return;
+      }
+      if (cells && word === 'row') {
+        finishRow();
+        return;
+      }
       if (word === 'par' || word === 'row') {
         paragraph();
         return;
       }
       if (word === 'page') {
         if (children.length) paragraph();
+        finishRow();
         add({ type: 'pageBreak' }, content);
         return;
       }
@@ -60,6 +98,7 @@ export function readRichRtf(source: string) {
       if (/^(paper[wh]|marg[lrtb]|cols)$/.test(word) && Number.isInteger(n)) layout.set(word, n);
     },
   );
+  if (cells) throw Error('Incomplete RTF table row.');
   if (children.length || !content.length) paragraph();
   const setup: PageSetup = { ...defaultSetup, numbers: false, design: {} };
   const sizes: PageSetup['size'][] = ['Letter', 'Legal', 'A3', 'A4', 'A5', 'B5', 'Envelope DL'];
@@ -82,7 +121,7 @@ export function readRichRtf(source: string) {
     body: { type: 'doc', content },
     setup,
     warnings: [
-      'RTF keeps basic text styles, alignment, page breaks and supported paper settings. Check layout and lists. Tables become text. Pictures, running headers, footers and embedded objects are omitted.',
+      'RTF keeps basic text styles, alignment, page breaks and supported paper settings. Check layout and lists. Check table widths, headers and merged cells. Pictures, running headers, footers and embedded objects are omitted.',
     ],
   };
 }
@@ -99,7 +138,41 @@ export function richRtf(body: WriterNode, setup: PageSetup = defaultSetup) {
   for (const side of sides) result += '\\marg' + side[0] + twips(design[side]);
   result += '\\cols' + design.columns + '\n';
   function write(n: WriterNode) {
-    if (n.type === 'text') {
+    if (n.type === 'table') {
+      const width = twips((w - design.left - design.right) / design.columns);
+      for (const row of n.content ?? []) {
+        const cells = row.content ?? [];
+        if (
+          !cells.length ||
+          cells.length > 100 ||
+          cells.some(
+            (c) =>
+              Number(c.attrs?.colspan ?? 1) !== 1 ||
+              Number(c.attrs?.rowspan ?? 1) !== 1 ||
+              !c.content?.every((block) => ['paragraph', 'heading'].includes(block.type)),
+          )
+        )
+          throw Error(
+            'For RTF use simple tables with up to 100 columns. Save a native copy for merged or nested cells.',
+          );
+        result += '\\trowd\\trgaph60';
+        cells.forEach((_, i) => {
+          result += '\\cellx' + Math.round((width * (i + 1)) / cells.length);
+        });
+        for (const cell of cells) {
+          result += '\\pard\\plain\\intbl ';
+          cell.content?.forEach((block, i) => {
+            if (i) result += '\\par ';
+            const align = alignmentCodes[aligns.indexOf(String(block.attrs?.textAlign))] ?? 'ql';
+            result += '\\' + align + ' ';
+            block.content?.forEach(write);
+          });
+          result += '\\cell ';
+        }
+        result += '\\row\n';
+      }
+      result += '\\pard\\plain ';
+    } else if (n.type === 'text') {
       let prefix = '';
       for (const mark of n.marks ?? []) {
         const i = styles.indexOf(mark.type);
