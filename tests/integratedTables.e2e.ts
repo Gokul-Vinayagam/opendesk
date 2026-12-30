@@ -14,7 +14,9 @@ test('load CSV and reconcile translation pairs without silently saving', async (
   await expect(pairs).toHaveValue('Thanks\tMerci\nYes\tOui');
   await page.getByText('Check rows before export', { exact: true }).click();
   await page.getByText('Compare another table', { exact: true }).click();
-  await page.getByLabel('Incoming table', { exact: true }).fill('Thanks\tMerci beaucoup\nNo\tNon');
+  await page
+    .getByRole('textbox', { name: 'Incoming table', exact: true })
+    .fill('Thanks\tMerci beaucoup\nNo\tNon');
   await page
     .getByRole('combobox', { name: 'Keep for Thanks', exact: true })
     .selectOption('Incoming');
@@ -53,7 +55,7 @@ test('read calculated values from a workbook range in a shared review', async ({
     buffer: Buffer.from(JSON.stringify(book)),
   });
   await page.getByRole('button', { name: 'Use table values' }).click();
-  await expect(page.getByLabel('Incoming table', { exact: true })).toHaveValue(
+  await expect(page.getByRole('textbox', { name: 'Incoming table', exact: true })).toHaveValue(
     'ID\tAmount\nAda\t5\nLin\t2',
     { timeout: 15000 },
   );

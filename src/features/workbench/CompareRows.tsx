@@ -80,9 +80,8 @@ export default function CompareRows({
         {header === 1
           ? 'Include one heading row. Headings may be reordered.'
           : 'Paste only data rows in the current column order.'}{' '}
-        Choose one or two columns that together identify each record. For a changed row, choose a
-        version or pick each changed field. Unchanged and unmatched rows are kept unless omitted.
-        Your sources stay unchanged.
+        Choose one or two key columns. For changes, choose a version or choose each field. Other
+        rows stay unless omitted. Your sources stay unchanged.
       </p>
       <fieldset disabled={busy}>
         <label>
@@ -140,6 +139,7 @@ export default function CompareRows({
         <label>
           {t('Incoming table')}
           <textarea
+            aria-label={t('Incoming table')}
             rows={4}
             value={raw}
             onChange={(e) => {
