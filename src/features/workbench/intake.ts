@@ -11,6 +11,7 @@ export type Intake = {
   hash: string;
   status: 'Already here' | 'Duplicate' | 'New' | 'Different copy' | 'Blocked' | 'Saved';
   detail?: string;
+  localId?: string;
 };
 export function available(row: Intake) {
   return row.status === 'New' || row.status === 'Different copy';
@@ -62,7 +63,13 @@ export async function inspectFiles(
           }
         }
       seen.add(key);
-      results.push({ source, name, hash, status });
+      results.push({
+        source,
+        name,
+        hash,
+        status,
+        localId: same.length === 1 ? same[0].id : undefined,
+      });
     } catch (e) {
       signal.throwIfAborted();
       results.push({

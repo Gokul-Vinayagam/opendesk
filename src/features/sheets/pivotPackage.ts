@@ -2,7 +2,7 @@ import { append, relationship, part, ns, type Files } from './pivotParts';
 import { escapeXml } from '../converter/xml';
 import { address, rangeOf, type Book, type Sheet, type Results, type Value } from './model';
 import { summarize } from './pivot';
-import { subtotalCode, reportName, labelItems } from './pivotExchange';
+import { subtotalCode, reportName, PivotAxis } from './pivotExchange';
 export function sameReport(source: Sheet, target: Sheet, results: Results) {
   if (!target.pivot) return false;
   const expected = summarize(source, target.pivot, results);
@@ -31,7 +31,10 @@ export function writePivots(files: Files, book: Book, results: Results) {
       !source ||
       source.pivot ||
       p.detail !== undefined ||
-      p.column !== undefined ||
+      (p.column !== undefined &&
+        (p.column === p.row ||
+          p.column === p.value ||
+          (p.columnGroup && p.columnGroup !== 'value'))) ||
       p.row === p.value ||
       p.where?.length ||
       p.top ||
@@ -42,7 +45,7 @@ export function writePivots(files: Files, book: Book, results: Results) {
     )
       throw Error(
         problem +
-          'Use one row field and a separate numeric value field without filters or grouping.',
+          'Use distinct text axes and a separate numeric value field without filters or grouping.',
       );
     const { s, e } = rangeOf(p.range);
     const width = e.c - s.c + 1;
@@ -65,16 +68,15 @@ export function writePivots(files: Files, book: Book, results: Results) {
       throw Error(problem + 'Use unique text column headings.');
     const group = p.row - s.c,
       measure = p.value - s.c;
-    const labels = new Map<string, number>();
-    const seen = new Set<string>();
+    const rowAxis = new PivotAxis(group);
+    const columnAxis = p.column === undefined ? undefined : new PivotAxis(p.column - s.c, true);
+    const axis = (j: number) =>
+      j === group ? rowAxis : j === columnAxis?.field ? columnAxis : undefined;
     const records: string[] = [];
     let size = 0;
     for (let r = s.r + 1; r <= e.r; r++) {
       const row = headers.map((_, c) => data[address(r, c + s.c)] ?? '');
-      const key = row[group];
       if (
-        typeof key !== 'string' ||
-        !key.trim() ||
         typeof row[measure] !== 'number' ||
         row.some(
           (v) => typeof v === 'string' && /^#(REF!|N\/A|DIV\/0!|VALUE!|NAME\?|NUM!|SPILL!)/.test(v),
@@ -83,18 +85,7 @@ export function writePivots(files: Files, book: Book, results: Results) {
         throw Error(
           problem + 'Use nonempty text row labels and numeric values. Check formula errors.',
         );
-      if (!labels.has(key)) {
-        if (seen.has(key.toLowerCase()))
-          throw Error(problem + 'Combine labels differing only in capitalization.');
-        seen.add(key.toLowerCase());
-        labels.set(key, labels.size);
-      }
-      const record =
-        '<r>' +
-        row
-          .map((v, j) => (j === group ? '<x v="' + labels.get(key) + '"/>' : valueXml(v)))
-          .join('') +
-        '</r>';
+      const record = '<r>' + row.map((v, j) => axis(j)?.index(v) ?? valueXml(v)).join('') + '</r>';
       size += record.length;
       if (size > 5000000) throw Error(problem + 'Narrow the source range before exporting.');
       records.push(record);
@@ -104,42 +95,28 @@ export function writePivots(files: Files, book: Book, results: Results) {
     const table = 'pivotTable' + n + '.xml',
       cache = 'pivotCacheDefinition' + n + '.xml',
       rows = 'pivotCacheRecords' + n + '.xml';
-    const shared = Array.from(labels.keys());
     const fields = headers
       .map(
         (h, i) =>
           '<cacheField name="' +
           escapeXml(String(h)) +
           '">' +
-          (i === group
-            ? '<sharedItems count="' +
-              labels.size +
-              '">' +
-              shared.map(valueXml).join('') +
-              '</sharedItems>'
-            : '') +
+          (axis(i)?.cache(valueXml) ?? '') +
           '</cacheField>',
       )
       .join('');
     const subtotal = subtotalCode(p.metric);
-    const items = labelItems(labels, sheet, results);
     const pivots = headers
-      .map((_, j) =>
-        j === group
-          ? '<pivotField axis="axisRow" showAll="0"><items count="' +
-            (labels.size + 1) +
-            '">' +
-            items +
-            '<item t="default"/></items></pivotField>'
-          : j === measure
-            ? '<pivotField dataField="1" showAll="0"/>'
-            : '<pivotField showAll="0"/>',
+      .map(
+        (_, j) =>
+          axis(j)?.fieldXml(sheet, results) ??
+          (j === measure ? '<pivotField dataField="1" showAll="0"/>' : '<pivotField showAll="0"/>'),
       )
       .join('');
-    const count = labels.size + Number(p.totals);
-    const itemsXml =
-      shared.map((_, i) => '<i><x v="' + i + '"/></i>').join('') +
-      (p.totals ? '<i t="grand"><x/></i>' : '');
+    const last = address(
+      rowAxis.labels.size + Number(p.totals),
+      columnAxis ? columnAxis.labels.size + Number(p.totals) : 1,
+    );
     const caption = 'OpenDesk ' + p.metric + ' ' + n;
     if (headers.some((v) => String(v).toLowerCase() === caption.toLowerCase()))
       throw Error(problem + 'Rename the column named ' + caption + '.');
@@ -160,19 +137,16 @@ export function writePivots(files: Files, book: Book, results: Results) {
         '" colGrandTotals="' +
         Number(p.totals) +
         '" compact="0" compactData="0" createdVersion="6" updatedVersion="6" minRefreshableVersion="3" useAutoFormatting="1">' +
-        '<location ref="A1:B' +
-        (count + 1) +
+        '<location ref="A1:' +
+        last +
         '" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="' +
         width +
         '">' +
         pivots +
-        '</pivotFields><rowFields count="1"><field x="' +
-        group +
-        '"/></rowFields><rowItems count="' +
-        count +
-        '">' +
-        itemsXml +
-        '</rowItems><colItems count="1"><i t="data"><x/></i></colItems><dataFields count="1"><dataField name="' +
+        '</pivotFields>' +
+        rowAxis.axisXml(p.totals) +
+        (columnAxis?.axisXml(p.totals) ?? '<colItems count="1"><i t="data"><x/></i></colItems>') +
+        '<dataFields count="1"><dataField name="' +
         caption +
         '" fld="' +
         measure +

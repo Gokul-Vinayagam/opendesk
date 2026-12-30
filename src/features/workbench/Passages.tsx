@@ -5,7 +5,15 @@ import { fileRoute } from '../../lib/fileRoute';
 import { Link } from 'react-router-dom';
 import type { SourceResult } from './researchFiles';
 import RowAudit from './RowAudit';
-export default function Passages({ rows }: { rows: SourceResult[] }) {
+export default function Passages({
+  rows,
+  busy,
+  save,
+}: {
+  rows: SourceResult[];
+  busy: boolean;
+  save: (format: 'Writer' | 'Sheets' | 'Slides', rows: SourceResult[]) => Promise<void>;
+}) {
   const t = useWords(),
     [excluded, skip] = useState(new Set<string>()),
     [notes, annotate] = useState(new Map<string, string>()),
@@ -25,12 +33,21 @@ export default function Passages({ rows }: { rows: SourceResult[] }) {
       .filter((e) => !excluded.has(e.id))
       .map((e) => [e.id, e.file.name, e.sentence, e.passage, notes.get(e.id) ?? '']),
   ];
+  const selected = rows.flatMap(({ file }) => {
+    const lines = entries
+      .filter((e) => e.file === file && !excluded.has(e.id))
+      .map((e) => {
+        const note = notes.get(e.id);
+        return '[' + e.sentence + '] ' + e.passage + (note ? '\nNote · ' + note : '');
+      });
+    return lines.length ? [{ file, result: lines.join('\n') }] : [];
+  });
   return (
     <details>
       <summary>{t('Review source passages')}</summary>
       <p>
-        Select passages and add notes for this review. Search filters the list only. Download your
-        notes before closing the panel or running another search.
+        Select passages and add notes for this review. Search filters the list only. Save or
+        download your notes before closing the panel or running another search.
       </p>
       <label>
         Find passage
@@ -82,6 +99,18 @@ export default function Passages({ rows }: { rows: SourceResult[] }) {
       >
         Download {data.length - 1} passages with notes
       </button>
+      <div className="actions">
+        {(['Writer', 'Sheets', 'Slides'] as const).map((format) => (
+          <button
+            type="button"
+            key={format}
+            disabled={busy || !selected.length}
+            onClick={() => void save(format, selected)}
+          >
+            {t('Save selected passages')} · {format}
+          </button>
+        ))}
+      </div>
       <RowAudit rows={data} header={1} />
     </details>
   );

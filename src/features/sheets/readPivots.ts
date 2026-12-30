@@ -18,7 +18,7 @@ function read(files: Files, path: string) {
     errorHandler: { error: reject, fatalError: reject, warning: reject },
   }).parseFromString(xml, 'application/xml');
 }
-function only(doc: Document, tag: string) {
+function only(doc: Document | Element, tag: string) {
   const list = doc.getElementsByTagNameNS('*', tag);
   if (list.length !== 1) throw Error('Expected one ' + tag);
   return list[0];
@@ -71,10 +71,26 @@ export function readPivots(book: Book, files: Files) {
         operation = measure.getAttribute('subtotal');
       const metric = readMetric(operation);
       if (!metric) throw Error('Unsupported aggregation.');
+      const axis = (tag: string) => {
+        const field = only(only(table, tag), 'field').getAttribute('x');
+        if (!field || !/^\d+$/.test(field)) throw Error('Invalid pivot field.');
+        return s.c + Number(field);
+      };
+      const column = table.getElementsByTagNameNS('*', 'colFields').length
+        ? axis('colFields')
+        : undefined;
+      const row = axis('rowFields');
+      if (
+        table.getElementsByTagNameNS('*', 'field').length !== (column === undefined ? 1 : 2) ||
+        column === row ||
+        !measure.hasAttribute('fld')
+      )
+        throw Error('Unsupported pivot fields.');
       const spec: PivotSpec = {
         source: source.id,
         range,
-        row: s.c + Number(only(table, 'field').getAttribute('x')),
+        row,
+        ...(column === undefined ? {} : { column }),
         value: s.c + Number(measure.getAttribute('fld')),
         metric,
         totals: table.documentElement.getAttribute('rowGrandTotals') === '1',

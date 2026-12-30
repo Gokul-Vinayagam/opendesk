@@ -102,10 +102,11 @@ export default function FilePanel({
               {t('Export refreshable PivotTables')}
             </label>
             <p>
-              Includes cached source rows in the file. Use one text row field and a separate numeric
-              field with sum, count, numeric count, average, minimum, maximum, product, sample or
-              population variance or standard deviation. Sorting is saved as the displayed item
-              order. Remove filters and groupings first. Leave unchecked for static summaries.
+              Includes cached source rows in the file. Use one text row field, an optional text
+              column field and a separate numeric field with sum, count, numeric count, average,
+              minimum, maximum, product, sample or population variance or standard deviation.
+              Sorting is saved as the displayed item order. Remove filters and groupings first.
+              Leave unchecked for static summaries.
             </p>
           </>
         )}

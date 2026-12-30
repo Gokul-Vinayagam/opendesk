@@ -1,3 +1,4 @@
+import VersionText from './VersionText';
 import { useEffect, useState, useRef } from 'react';
 import { useWords } from '../../lib/locale';
 import type { StoredFile } from '../../lib/storage';
@@ -137,6 +138,16 @@ export default function BackupCompare({ files }: { files: StoredFile[] }) {
                   )}
                   {file.name} · {status} {localName && localName !== file.name && ' · ' + localName}
                 </label>
+                {status === 'Different content' && (
+                  <VersionText
+                    id={file.id}
+                    input={{
+                      name: file.name,
+                      size: file.size,
+                      arrayBuffer: () => file.blob.arrayBuffer(),
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>

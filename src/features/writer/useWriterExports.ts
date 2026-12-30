@@ -35,7 +35,7 @@ export function useWriterExports(
       else if (format === 'docx') blob = await exportDocx(doc, job.signal);
       else if (format === 'md' || format === 'odt' || format === 'rtf') {
         const { documentOutput } = await import('../converter/documents');
-        blob = await documentOutput(doc.body, format, doc.name, job.signal, setBusy);
+        blob = await documentOutput(doc.body, format, doc.name, job.signal, setBusy, doc.setup);
       } else blob = format === 'html' ? htmlExport(doc, html) : textExport(doc);
       job.signal.throwIfAborted();
       await deliver(doc, format, blob);

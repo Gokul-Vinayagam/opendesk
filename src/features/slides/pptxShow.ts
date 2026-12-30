@@ -8,6 +8,14 @@ import type { Transition } from './transitions';
 // Standard PresentationML transitions. Unmapped visual effects degrade to fade.
 const effects: Partial<Record<Transition, string>> = {
   none: '',
+  'split vertical inward': 'split orient="vert" dir="in"',
+  'split horizontal inward': 'split orient="horz" dir="in"',
+  'random bars horizontal': 'randomBar dir="horz"',
+  'random bars vertical': 'randomBar dir="vert"',
+  'strips up left': 'strips dir="lu"',
+  'strips up right': 'strips dir="ru"',
+  'strips down left': 'strips dir="ld"',
+  'strips down right': 'strips dir="rd"',
   fade: 'fade',
   diamond: 'diamond',
   wheel: 'wheel spokes="4"',
@@ -99,11 +107,15 @@ function readEffect(el: Element): Transition {
   if (tag === 'newsflash') return 'news';
   if (tag === 'circle') return 'iris';
   if (tag === 'zoom' && dir === 'out') return 'box open';
+  if (tag === 'randomBar')
+    return dir === 'vert' ? 'random bars vertical' : 'random bars horizontal';
+  if (tag === 'split' && dir !== 'out')
+    return attribute(el, 'orient') === 'vert' ? 'split vertical inward' : 'split horizontal inward';
   if (tag === 'split' && dir === 'out')
     return attribute(el, 'orient') === 'vert' ? 'split vertical' : 'split horizontal';
-  if (['wipe', 'push', 'cover'].includes(tag)) {
+  if (['wipe', 'push', 'cover', 'strips'].includes(tag)) {
     const entry = Object.entries(effects).find(
-      ([, value]) => value === `${tag} dir="${dir || 'l'}"`,
+      ([, value]) => value === `${tag} dir="${dir || (tag === 'strips' ? 'lu' : 'l')}"`,
     );
     if (entry) return entry[0] as Transition;
   }

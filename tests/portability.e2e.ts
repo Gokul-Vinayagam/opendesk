@@ -89,10 +89,13 @@ test('Writer warns about RTF extraction and creates an editable copy', async ({ 
   await page.getByLabel('Import Writer document').setInputFiles({
     name: 'work.rtf',
     mimeType: 'application/rtf',
-    buffer: Buffer.from('{\\rtf1\\ansi Daily report\\par Final notes}'),
+    buffer: Buffer.from('{\\rtf1\\ansi {\\b Daily report}\\par Final notes}'),
   });
-  await expect(page.getByText(/RTF is extracted as text only/)).toBeVisible();
+  await expect(page.getByText(/RTF keeps basic text styles/)).toBeVisible();
   await page.getByRole('button', { name: 'Create imported copy' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Document content' }).locator('strong'),
+  ).toHaveText('Daily report');
   await expect(page.getByRole('textbox', { name: 'Document content' })).toContainText(
     'Final notes',
   );

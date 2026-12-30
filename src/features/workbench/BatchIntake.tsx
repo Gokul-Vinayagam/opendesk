@@ -1,3 +1,4 @@
+import VersionText from './VersionText';
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
@@ -99,7 +100,7 @@ export default function BatchIntake({
           <>
             <div style={{ maxHeight: 300, overflow: 'auto', overflowWrap: 'anywhere' }}>
               {items.map((r, i) => (
-                <p key={i}>
+                <div key={i} style={{ paddingBlock: 6 }}>
                   <label>
                     {available(r) && (
                       <input
@@ -115,7 +116,18 @@ export default function BatchIntake({
                     )}
                     {r.source.name} · {r.status} {r.detail}
                   </label>
-                </p>
+                  {r.status === 'Different copy' && r.localId && (
+                    <VersionText
+                      id={r.localId}
+                      hash={r.hash}
+                      input={{
+                        name: r.name,
+                        size: r.source.size,
+                        arrayBuffer: () => r.source.arrayBuffer(),
+                      }}
+                    />
+                  )}
+                </div>
               ))}
             </div>
             <button

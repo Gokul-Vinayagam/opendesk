@@ -41,3 +41,68 @@ export function labelItems(labels: Map<string, number>, sheet: Sheet, results: R
   }
   return order.join('');
 }
+
+export class PivotAxis {
+  labels = new Map<string, number>();
+  private seen = new Set<string>();
+  constructor(
+    readonly field: number,
+    readonly column = false,
+  ) {}
+  index(v: unknown) {
+    if (typeof v !== 'string' || !v.trim())
+      throw Error('Use nonempty text labels on both pivot axes.');
+    if (!this.labels.has(v)) {
+      if (this.seen.has(v.toLowerCase()))
+        throw Error('Combine labels differing only in capitalization.');
+      this.seen.add(v.toLowerCase());
+      this.labels.set(v, this.labels.size);
+    }
+    return '<x v="' + this.labels.get(v) + '"/>';
+  }
+  cache(xml: (s: string) => string) {
+    return (
+      '<sharedItems count="' +
+      this.labels.size +
+      '">' +
+      [...this.labels.keys()].map(xml).join('') +
+      '</sharedItems>'
+    );
+  }
+  fieldXml(sheet: Sheet, results: Results) {
+    const items = this.column
+      ? [...this.labels.values()].map((i) => '<item x="' + i + '"/>').join('')
+      : labelItems(this.labels, sheet, results);
+    return (
+      '<pivotField axis="' +
+      (this.column ? 'axisCol' : 'axisRow') +
+      '" showAll="0"><items count="' +
+      (this.labels.size + 1) +
+      '">' +
+      items +
+      '<item t="default"/></items></pivotField>'
+    );
+  }
+  axisXml(totals: boolean) {
+    const tag = this.column ? 'col' : 'row';
+    const items = Array.from(this.labels.values(), (i) => '<i><x v="' + i + '"/></i>').join('');
+    return (
+      '<' +
+      tag +
+      'Fields count="1"><field x="' +
+      this.field +
+      '"/></' +
+      tag +
+      'Fields><' +
+      tag +
+      'Items count="' +
+      (this.labels.size + Number(totals)) +
+      '">' +
+      items +
+      (totals ? '<i t="grand"><x/></i>' : '') +
+      '</' +
+      tag +
+      'Items>'
+    );
+  }
+}

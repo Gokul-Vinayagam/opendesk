@@ -1,3 +1,4 @@
+import ResolveRow from './ResolveRow';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useWords } from '../../lib/locale';
@@ -13,6 +14,9 @@ export default function CompareRows({
   header: number;
   column: number;
 }) {
+  const [second, pair] = useState(-1),
+    [csv, format] = useState(false),
+    [unresolved, restrict] = useState(false);
   const [raw, paste] = useState(''),
     [filter, find] = useState(''),
     [shown, show] = useState(20);
@@ -20,11 +24,11 @@ export default function CompareRows({
   const result = useMemo(() => {
     if (!raw) return '';
     try {
-      return matchTables(rows, header, column, raw);
+      return matchTables(rows, header, column, raw, second, csv);
     } catch (e) {
       return e instanceof Error ? e.message : 'Check both tables.';
     }
-  }, [rows, header, column, raw]);
+  }, [rows, header, column, raw, second, csv]);
   const [review, update] = useState<{ source: Match[]; choices: Map<string, Decision> }>();
   const [busy, lock] = useState(false),
     [message, say] = useState(''),
@@ -32,7 +36,11 @@ export default function CompareRows({
   const list = typeof result === 'string' ? [] : result;
   const choices = review?.source === list ? review.choices : new Map<string, Decision>();
   const changes = list.filter((r) => r.state !== 'Unchanged');
-  const visible = changes.filter((r) => r.key.toLowerCase().includes(filter.toLowerCase()));
+  const visible = changes.filter(
+    (r) =>
+      (!unresolved || mergeRows([r], choices).pending > 0) &&
+      (r.label ?? r.key).toLowerCase().includes(filter.toLowerCase()),
+  );
   const { data, pending } = mergeRows(list, choices);
   const output = [...rows.slice(0, header), ...data];
   async function save() {
@@ -66,14 +74,53 @@ export default function CompareRows({
     <details>
       <summary>{t('Compare another table')}</summary>
       <p>
-        Paste tab-separated values.{' '}
+        Paste tab-separated values or CSV.{' '}
         {header === 1
           ? 'Include one heading row. Headings may be reordered.'
           : 'Paste only data rows in the current column order.'}{' '}
-        The chosen key must be unique and nonempty. Unchanged and unmatched rows are kept unless
-        omitted. Your sources stay unchanged.
+        Choose one or two columns that together identify each record. For a changed row, choose a
+        version or pick each changed field. Unchanged and unmatched rows are kept unless omitted.
+        Your sources stay unchanged.
       </p>
       <fieldset disabled={busy}>
+        <label>
+          {t('Second key column')}
+          <select
+            aria-label={t('Second key column')}
+            value={second}
+            onChange={(e) => {
+              pair(Number(e.target.value));
+              link('');
+              say('');
+              show(20);
+            }}
+          >
+            <option value={-1}>{t('None')}</option>
+            {rows[header]?.map((_, i) =>
+              i === column ? null : (
+                <option key={i} value={i}>
+                  {i + 1} · {header ? rows[header - 1][i] : 'Column ' + (i + 1)}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+        <label>
+          {t('Input format')}
+          <select
+            aria-label={t('Input format')}
+            value={csv ? 'CSV' : 'TSV'}
+            onChange={(e) => {
+              format(e.target.value === 'CSV');
+              link('');
+              say('');
+              show(20);
+            }}
+          >
+            <option>TSV</option>
+            <option>CSV</option>
+          </select>
+        </label>
         <label>
           {t('Incoming table')}
           <textarea
@@ -99,7 +146,7 @@ export default function CompareRows({
               unresolved
             </p>
             <label>
-              Find key
+              {t('Find key')}
               <input
                 type="search"
                 value={filter}
@@ -109,45 +156,33 @@ export default function CompareRows({
                 }}
               />
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={unresolved}
+                onChange={(e) => {
+                  restrict(e.target.checked);
+                  show(20);
+                }}
+              />
+              {t('Only unresolved rows')}
+            </label>
             <div style={{ overflow: 'auto', maxHeight: 300, overflowWrap: 'anywhere' }}>
               {visible.slice(0, shown).map((r) => (
-                <fieldset key={r.key}>
-                  <legend>
-                    {r.key} · {r.state}
-                  </legend>
-                  {Array.from(r.left ?? r.right ?? [], (_, i) =>
-                    r.left && r.right && r.left[i] === r.right[i] ? null : (
-                      <p key={i}>
-                        <strong>{header === 1 ? rows[0][i] : 'Column ' + (i + 1)}</strong>{' '}
-                        {r.left && <>Current “{r.left[i]}” </>}
-                        {r.right && <>Incoming “{r.right[i]}”</>}
-                      </p>
-                    ),
-                  )}
-                  <label>
-                    Keep for {r.key}
-                    <select
-                      aria-label={'Keep for ' + r.key}
-                      value={
-                        choices.get(r.key) ??
-                        (r.state === 'Changed' ? '' : r.left ? 'Current' : 'Incoming')
-                      }
-                      onChange={(e) => {
-                        const next = new Map(choices);
-                        if (e.target.value) next.set(r.key, e.target.value as Decision);
-                        else next.delete(r.key);
-                        update({ source: list, choices: next });
-                        link('');
-                        say('');
-                      }}
-                    >
-                      {r.state === 'Changed' && <option value="">Choose a version</option>}
-                      {r.left && <option>Current</option>}
-                      {r.right && <option>Incoming</option>}
-                      <option>Omit</option>
-                    </select>
-                  </label>
-                </fieldset>
+                <ResolveRow
+                  key={r.key}
+                  row={r}
+                  headings={header === 1 ? rows[0] : undefined}
+                  decision={choices.get(r.key)}
+                  choose={(decision) => {
+                    const next = new Map(choices);
+                    if (decision) next.set(r.key, decision);
+                    else next.delete(r.key);
+                    update({ source: list, choices: next });
+                    link('');
+                    say('');
+                  }}
+                />
               ))}
               {shown < visible.length && (
                 <button type="button" onClick={() => show(shown + 20)}>

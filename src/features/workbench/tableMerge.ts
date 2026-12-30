@@ -1,10 +1,13 @@
+import { incomingRows } from './incoming';
 export type Match = {
   key: string;
+  label?: string;
   left?: string[];
   right?: string[];
   state: 'Changed' | 'Current only' | 'Incoming only' | 'Unchanged';
 };
-export type Decision = 'Current' | 'Incoming' | 'Omit';
+export type Side = 'Current' | 'Incoming';
+export type Decision = Side | 'Omit' | Map<number, Side>;
 function headingMap(left: string[], right: string[]) {
   const clean = (a: string[]) => a.map((s) => s.trim().normalize());
   const a = clean(left),
@@ -18,20 +21,27 @@ function headingMap(left: string[], right: string[]) {
     throw Error('Include the same unique headings in both tables. Column order can differ.');
   return a.map((s) => b.indexOf(s));
 }
-export function matchTables(rows: string[][], header: number, key: number, raw: string) {
+export function matchTables(
+  rows: string[][],
+  header: number,
+  key: number,
+  raw: string,
+  second = -1,
+  csv = false,
+) {
   if (raw.length > 500000 || !raw.trim())
     throw Error('Paste a second table up to 500,000 characters.');
-  const source = raw
-    .replace(/^\ufeff/, '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/\n$/, '')
-    .split('\n');
-  if (source.length > 8000 || rows.length > 8000)
+  const incoming = incomingRows(raw, csv);
+  if (incoming.length > 8000 || rows.length > 8000)
     throw Error('Compare up to 8,000 rows in each table.');
   const width = rows[header]?.length;
   if (!width || width > 100 || key < 0 || key >= width)
     throw Error('Choose a key column in a table with up to 100 columns.');
-  const incoming = source.map((line) => line.split('\t'));
+  if (
+    second !== -1 &&
+    (!Number.isInteger(second) || second < 0 || second >= width || second === key)
+  )
+    throw Error('Choose a different second key column.');
   const order = header === 1 ? headingMap(rows[0], incoming[0]) : undefined;
   const map = new Map<string, Match>();
   let size = 0;
@@ -47,18 +57,21 @@ export function matchTables(rows: string[][], header: number, key: number, raw: 
       const label = side + ' row ' + (i + 1);
       if (row.length !== width) throw Error(label + ' must have ' + width + ' columns.');
       const data = order && side === 'Incoming' ? order.map((c) => row[c]) : row;
-      const id = data[key].trim().normalize();
-      if (!id) throw Error(label + ' has an empty key.');
+      const keys = (second === -1 ? [key] : [key, second]).map((i) => data[i].trim().normalize());
+      const id = second === -1 ? keys[0] : JSON.stringify(keys);
+      const display = keys.join(' · ');
+      if (keys.some((v) => !v)) throw Error(label + ' has an empty key.');
       const old = map.get(id);
       if (old && (side === 'Current' || old.right))
         throw Error(
           label + ' repeats a key. Pick a unique column or correct duplicate rows first.',
         );
-      if (side === 'Current') map.set(id, { key: id, left: data, state: 'Current only' });
+      if (side === 'Current')
+        map.set(id, { key: id, label: display, left: data, state: 'Current only' });
       else if (old) {
         old.right = data;
         old.state = data.every((v, c) => v === old.left?.[c]) ? 'Unchanged' : 'Changed';
-      } else map.set(id, { key: id, right: data, state: 'Incoming only' });
+      } else map.set(id, { key: id, label: display, right: data, state: 'Incoming only' });
     }
   }
   return [...map.values()];
@@ -71,6 +84,12 @@ export function mergeRows(matches: Match[], choices: Map<string, Decision>) {
     if (decision === 'Omit') continue;
     if (!decision && m.state === 'Changed') {
       pending++;
+      continue;
+    }
+    if (decision instanceof Map) {
+      const { left, right } = m;
+      if (!left || !right || left.some((v, i) => v !== right[i] && !decision.has(i))) pending++;
+      else data.push(left.map((v, i) => (decision.get(i) === 'Incoming' ? right[i] : v)));
       continue;
     }
     const values =
