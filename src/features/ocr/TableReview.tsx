@@ -1,4 +1,4 @@
-import RowAudit from '../workbench/RowAudit';
+import ReviewRows from './ReviewRows';
 import { downloadRows } from '../../lib/csvCopy';
 import SpanReview from './SpanReview';
 import { nestedSpans, headerSpans } from './headerSpans';
@@ -22,6 +22,7 @@ export default function TableReview({
   const t = useWords();
   const [depth, setDepth] = useState(0),
     [omitSpan, skipSpan] = useState<number[]>([]);
+  const [repeated, repeat] = useState(1);
   const [all, combine] = useState(false),
     [skip, omit] = useState(true),
     [trace, track] = useState(false);
@@ -49,7 +50,7 @@ export default function TableReview({
       if (points.some((n) => !(n > 0 && n < 100)))
         throw Error('Enter boundaries between 0 and 100 percent.');
       remember(trace);
-      set(continuous(all ? pages : [page], gap, points, all && skip, trace));
+      set(continuous(all ? pages : [page], gap, points, all && skip, trace, repeated));
     } catch (e) {
       warn(e instanceof Error ? e.message : 'Check the source page.');
     }
@@ -149,6 +150,18 @@ export default function TableReview({
             Skip matching first rows on later pages
           </label>
         )}
+        {all && skip && (
+          <label>
+            {t('Repeated header rows')}
+            <input
+              type="number"
+              min={1}
+              max={5}
+              value={repeated}
+              onChange={(e) => repeat(+e.target.value)}
+            />
+          </label>
+        )}
         <label>
           <input type="checkbox" checked={trace} onChange={(e) => track(e.target.checked)} />
           Include source page numbers
@@ -205,23 +218,17 @@ export default function TableReview({
                 choose={choose}
               />
             )}
-            <div style={{ overflow: 'auto', maxHeight: 220 }}>
-              <table>
-                <tbody>
-                  {!excessive &&
-                    rows.slice(0, 60).map((row, i) => (
-                      <tr key={i}>
-                        {row.map((v, k) => (
-                          <td key={k} style={{ padding: 6, border: '1px solid var(--rim)' }}>
-                            {v}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-            {!excessive && <RowAudit rows={rows} header={depth} />}
+            {!excessive && (
+              <ReviewRows
+                rows={rows}
+                depth={depth}
+                set={set}
+                reset={() => {
+                  resetSpans();
+                  setDepth(depth);
+                }}
+              />
+            )}
             <p>{rows.length} rows · Check the first 60 against the scan.</p>
             <button
               disabled={excessive || !value.trim()}

@@ -7,11 +7,13 @@ import type { Studio } from './useStudio';
 import type { FormValue } from './studioTypes';
 export default function BatchDownload({
   batch,
+  apply,
   row,
   s,
   say,
 }: {
   batch: FormValue[][];
+  apply: (rows: string[][]) => void;
   row: number;
   s: Studio;
   say: (v: string) => void;
@@ -26,7 +28,7 @@ export default function BatchDownload({
       const values = new Map(
         record.map(({ name, value }) => [
           name,
-          Array.isArray(value) ? JSON.stringify(value) : String(value),
+          Array.isArray(value) ? value.join('|') : String(value),
         ]),
       );
       return names.map((name) => values.get(name) ?? '');
@@ -50,7 +52,21 @@ export default function BatchDownload({
           </details>
         ))}
       </div>
-      <RowAudit rows={answers} header={1} offset={row - 2} />
+      <RowAudit
+        action={
+          batch.some((r) =>
+            r.some(
+              (f) =>
+                Array.isArray(f.value) && f.value.some((v) => v.includes('|') || v.trim() !== v),
+            ),
+          )
+            ? undefined
+            : { label: t('Use reviewed answers'), apply }
+        }
+        rows={answers}
+        header={1}
+        offset={row - 2}
+      />
       {(s.pending || s.pageDirty) && <p>Save or discard current edits first.</p>}
       <label>
         <input

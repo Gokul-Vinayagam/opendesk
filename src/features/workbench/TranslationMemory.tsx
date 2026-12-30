@@ -1,3 +1,6 @@
+import { asTabs } from './tableInput';
+import TableSource from './TableSource';
+import { incomingRows } from './incoming';
 import RowAudit from './RowAudit';
 import { useWords } from '../../lib/locale';
 import { getSetting, putSetting } from '../../lib/storage';
@@ -23,6 +26,12 @@ export default function TranslationMemory({
     [status, say] = useState(''),
     [reverse, flip] = useState(false),
     [ready, load] = useState(false);
+  function applyPairs(rows: string[][], flip = false) {
+    const value = asTabs(flip ? rows.map((r) => r.slice().reverse()) : rows, 100000);
+    memoryPairs(value);
+    edit(value);
+    say('Review these pairs before saving. Saved translations are unchanged.');
+  }
   useEffect(() => {
     let active = true;
     void getSetting('translation-pairs')
@@ -46,8 +55,10 @@ export default function TranslationMemory({
         stay in this browser. Clear and save to remove them.
       </p>
       <fieldset disabled={busy || !ready}>
+        <TableSource load={(v) => applyPairs(incomingRows(v.raw, v.csv))} />
         {raw.trim() && raw.split(/\r?\n/).length <= 1001 && (
           <RowAudit
+            action={{ label: t('Use translation pairs'), apply: (r) => applyPairs(r, reverse) }}
             header={0}
             key={String(reverse)}
             rows={raw

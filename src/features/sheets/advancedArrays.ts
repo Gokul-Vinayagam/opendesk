@@ -20,15 +20,21 @@ export function textSplit(args: string[], range: Range, charge: ArrayContext['ch
   const source = ref.startsWith('"') ? [[literal(ref)]] : range(ref);
   if (source.length !== 1 || source[0].length !== 1) return fail();
   const text = String(source[0][0]),
-    x = col ? String(literal(col)) : '',
-    y = row ? String(literal(row)) : '';
-  if ((!x && !y) || text.length > 50000) return fail();
+    x = col ? delimiters(col) : [],
+    y = row ? delimiters(row) : [];
+  function delimiters(s: string) {
+    const result = s.startsWith('{') ? range(s).flat().map(String) : [String(literal(s))];
+    if (result.length > 32 || result.some((d) => !d || d.length > 256)) return fail();
+    return result;
+  }
+  if ((!x.length && !y.length) || text.length > 50000) return fail();
   const ignore = flag(skip),
     fill = pad ? literal(pad) : '#N/A';
-  function delimiter(d: string) {
-    if (!d || mode !== '1') return d;
-    if (d.length > 256) return fail();
-    return new RegExp(d.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&'), 'iu');
+  function delimiter(items: string[]) {
+    if (!items.length) return '';
+    if (items.length === 1 && mode !== '1') return items[0];
+    const pattern = items.map((d) => d.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&')).join('|');
+    return new RegExp(pattern, mode === '1' ? 'iu' : 'u');
   }
   const split = (s: string, d: string | RegExp) =>
     (d ? s.split(d) : [s]).filter((v) => !ignore || v !== '');

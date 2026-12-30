@@ -4,7 +4,6 @@ import { drawTransform, draws } from './draws';
 import { moveSpacing, textOperator, type Adjustment } from './textOperator';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import type { Replacement } from './studioTypes';
-
 const name = PDFName.of;
 function refuse(): never {
   throw Error('Unsupported replacement');
@@ -52,7 +51,6 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
     if (image.dict.get(name('Subtype')) !== name('Image') || image.dict.has(name('ImageMask')))
       refuse();
     if (!/^\/[A-Za-z0-9_-]+$/.test(key.toString())) refuse();
-
     if (change.kind === 'transform') {
       if (!draw.isolated) refuse();
       refs[draw.index] = doc.context.register(
@@ -105,7 +103,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
           inside = false;
           continue;
         }
-        const font = op.match(/^\/([\w-]+) [\d.]+ Tf$/);
+        const font = op.match(/^\/([\w-]+)\s+[\d.]+\s+Tf$/);
         if (inside && font) {
           fontKey = font[1];
           continue;
@@ -143,12 +141,10 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
       }
       if (inside) refuse();
     });
-
     if (!candidates.length) return 0;
     if (!change.all && candidates.length > 1)
       throw new ReplacementError('More than one match. Narrow the search or select Replace all.');
     const edits = new Map<number, string[]>();
-
     for (const { index, line, font, before, after, offsets } of candidates) {
       const face = await replacementFont(doc, font, faces, before);
       const shifted = moveSpacing(offsets, before, find, text);
@@ -159,6 +155,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
             ' requires matching word boundaries or the same number of characters.',
         );
       const lines = edits.get(index) ?? source[index].split(/\r?\n/);
+      const advance = lines[line].trim().endsWith("'");
       if (!offsets.length) lines[line] = face.encode(after).toString() + ' Tj';
       else {
         const chunks: string[] = [];
@@ -183,7 +180,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces) {
         throw new ReplacementError(
           'The new text is too wide for page ' + (change.page + 1) + '. Choose shorter text.',
         );
-      lines[line] = fitted;
+      lines[line] = advance ? 'T*\n' + fitted : fitted;
       edits.set(index, lines);
     }
     for (const [index, lines] of edits)

@@ -45,8 +45,8 @@ export function splitArgs(input: string) {
       continue;
     }
     if (c === '"' || c === "'") quote = c;
-    if (c === '(') depth++;
-    if (c === ')' && --depth < 0) throw Error('#VALUE!');
+    if (c === '(' || c === '{') depth++;
+    if ((c === ')' || c === '}') && --depth < 0) throw Error('#VALUE!');
     if (c === ',' && !depth) {
       parts.push(input.slice(start, i).trim());
       start = i + 1;

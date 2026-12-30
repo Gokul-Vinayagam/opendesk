@@ -6,9 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listCards, getFile, importFiles, downloadFile, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
-type Folder = FileSystemDirectoryHandle & {
-  values: () => AsyncIterableIterator<FileSystemFileHandle | FileSystemDirectoryHandle>;
-};
+import FolderChanges from './FolderChanges';
+import { type Folder, folderFiles } from './folderFiles';
 const picker = (
   window as Window & { showDirectoryPicker?: (options: { mode: 'readwrite' }) => Promise<Folder> }
 ).showDirectoryPicker;
@@ -40,15 +39,13 @@ export default function Sync() {
       working(false);
     }
   }
-  async function refresh(folder: Folder) {
-    const items: File[] = [];
-    for await (const item of folder.values()) {
-      if (item.kind === 'file' && supported.test(item.name)) items.push(await item.getFile());
-      if (items.length >= 500)
-        throw Error('Choose a folder containing fewer than 500 supported files.');
-    }
-    show(items.sort((a, b) => b.lastModified - a.lastModified));
+  const updateFolder = useCallback((items: File[]) => {
+    show(items);
     pick('');
+  }, []);
+  async function refresh(folder: Folder) {
+    const items = await folderFiles(folder);
+    updateFolder(items);
     return items.length + ' files in ' + folder.name;
   }
   const save = useCallback((name: string, blob: Blob) => snapshot(dir!, name, blob), [dir]);
@@ -142,6 +139,15 @@ export default function Sync() {
           This browser supports manual imports and downloads. Save the download to your synced
           folder.
         </p>
+      )}
+      {dir && (
+        <FolderChanges
+          key={connection}
+          folder={dir}
+          files={remote}
+          load={updateFolder}
+          busy={busy}
+        />
       )}
       <BatchIntake key={connection} remote={remote} refresh={files} />
       <div className="pair">

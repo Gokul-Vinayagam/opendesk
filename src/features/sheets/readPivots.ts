@@ -1,6 +1,6 @@
 import { DOMParser } from '@xmldom/xmldom';
 import { strFromU8 } from 'fflate';
-import { readMetric, reportOrder } from './pivotExchange';
+import { readMetric, reportOrder, readShare } from './pivotExchange';
 import { sameReport } from './pivotPackage';
 import { calculate } from './formulas';
 import { rangeOf, type Book, type Results } from './model';
@@ -95,7 +95,7 @@ export function readPivots(book: Book, files: Files) {
         metric,
         totals: table.documentElement.getAttribute('rowGrandTotals') === '1',
         order,
-        share: 'value',
+        share: readShare(measure.getAttribute('showDataAs')),
         filtered: false,
       };
       values ??= calculate(book);

@@ -1,3 +1,6 @@
+import TableSource from '../workbench/TableSource';
+import { incomingRows } from '../workbench/incoming';
+import { formRows } from './formRows';
 import BatchDownload from './BatchDownload';
 import { prepareBatch } from './formBatch';
 import { useWords } from '../../lib/locale';
@@ -20,6 +23,14 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
     [busy, lock] = useState(false),
     [error, say] = useState(''),
     [answers, preview] = useState<FormValue[]>([]);
+  const [direct, markDirect] = useState(false);
+  function applyRows(rows: string[][]) {
+    const data = formRows(s.fields ?? [], rows, s.blob.size);
+    review(data);
+    markDirect(true);
+    preview([]);
+    say('Review the imported rows below. Copies are numbered from row 2.');
+  }
   async function load() {
     lock(true);
     say('');
@@ -50,6 +61,7 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
         const rows = prepareBatch(s.fields ?? [], values[page.id], header, row, end);
         if (s.blob.size * rows.length > 64000000)
           throw Error('Choose fewer rows. Batch limit is 64 MB.');
+        markDirect(false);
         review(rows);
         return;
       }
@@ -185,7 +197,18 @@ export default function SheetAnswers({ s, fields }: { s: Studio; fields: FormFie
               ? 'Preview answers'
               : 'Load worksheets and preview'}
         </button>
-        {!!batch.length && multi && <BatchDownload s={s} row={row} batch={batch} say={say} />}
+        {multi && (
+          <>
+            <p>
+              Or load a separate table with exact editable field names in the first row and up to 50
+              records. Use | between multiple selections.
+            </p>
+            <TableSource load={(v) => applyRows(incomingRows(v.raw, v.csv))} />
+          </>
+        )}
+        {!!batch.length && multi && (
+          <BatchDownload apply={applyRows} s={s} row={direct ? 2 : row} batch={batch} say={say} />
+        )}
         {!!answers.length && (
           <>
             <ul>

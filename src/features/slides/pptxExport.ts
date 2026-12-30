@@ -119,7 +119,7 @@ export async function pptxExport(input: Deck) {
           currentRuns(o)?.map((run) => ({
             text: run.text,
             options: {
-              charSpacing: run.spacing,
+              charSpacing: run.spacing === undefined ? undefined : run.spacing * ratio,
               highlight: run.highlight?.slice(1),
               baseline: run.baseline ? run.baseline * 20 : undefined,
               fontFace: run.face ?? o.face ?? 'Arial',

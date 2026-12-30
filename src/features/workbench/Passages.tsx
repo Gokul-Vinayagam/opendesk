@@ -1,3 +1,4 @@
+import { reviewedNotes } from './reviewNotes';
 import { useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
@@ -111,7 +112,17 @@ export default function Passages({
           </button>
         ))}
       </div>
-      <RowAudit rows={data} header={1} />
+      <RowAudit
+        action={{
+          label: t('Apply reviewed notes'),
+          apply: (r) => {
+            const next = reviewedNotes(data, r);
+            annotate(new Map([...notes, ...next]));
+          },
+        }}
+        rows={data}
+        header={1}
+      />
     </details>
   );
 }

@@ -137,3 +137,39 @@ it('preserves sparse cross-tab axes, sorted rows and optional totals in refresha
     );
   }
 });
+it('persists row, column and overall percentages in XLSX with their source definitions', async () => {
+  for (const [share, code] of [
+    ['row', 'percentOfRow'],
+    ['column', 'percentOfCol'],
+    ['total', 'percentOfTotal'],
+  ] as const) {
+    const b = sample(),
+      s = b.sheets[0];
+    ['Channel', 'Web', 'Shop', 'Shop'].forEach((input, i) => {
+      s.cells['D' + (i + 2)] = { input };
+    });
+    const spec = { ...b.sheets[1].pivot!, range: 'B2:D5', column: 3, share };
+    b.sheets[1] = buildPivot(b, spec, calculate(b));
+    const bytes = await exportBook(
+      b,
+      calculate(b),
+      'xlsx',
+      false,
+      false,
+      true,
+    )[0].blob.arrayBuffer();
+    const parts = unzipSync(new Uint8Array(bytes));
+    expect(strFromU8(parts['xl/pivotTables/pivotTable2.xml'])).toContain(
+      'baseField="' +
+        (share === 'column' ? 2 : 0) +
+        '" baseItem="0" showDataAs="' +
+        code +
+        '" numFmtId="10"',
+    );
+    const report = importBook(bytes, 'percents.xlsx').sheets[1];
+    expect(report.pivot?.share).toBe(share);
+    expect(Number(report.cells.C2.input)).toBeCloseTo(
+      4 / (share === 'row' ? 9 : share === 'column' ? 11 : 16),
+    );
+  }
+});

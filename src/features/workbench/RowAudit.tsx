@@ -1,3 +1,4 @@
+import type { TableAction, TableInput } from './tableInput';
 import { useState, useMemo, lazy, Suspense } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
@@ -7,10 +8,14 @@ export default function RowAudit({
   rows,
   header,
   offset = 0,
+  action,
+  initial,
 }: {
   rows: string[][];
   header: number;
   offset?: number;
+  action?: TableAction;
+  initial?: TableInput;
 }) {
   const t = useWords(),
     [open, setOpen] = useState(false),
@@ -78,7 +83,14 @@ export default function RowAudit({
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
           <Suspense fallback={<p>Loading comparison…</p>}>
-            <CompareRows key={index} rows={rows} header={header} column={index} />
+            <CompareRows
+              action={action}
+              initial={initial}
+              key={index}
+              rows={rows}
+              header={header}
+              column={index}
+            />
           </Suspense>
           <ul style={{ maxHeight: 220, overflow: 'auto', overflowWrap: 'anywhere' }}>
             {matches.slice(0, count).map((f) => (

@@ -1,3 +1,6 @@
+import { asTabs } from './tableInput';
+import TableSource from './TableSource';
+import { incomingRows } from './incoming';
 import RowAudit from './RowAudit';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { type FileInfo, downloadFile, getFile, createTextFile } from '../../lib/storage';
@@ -37,6 +40,12 @@ export default function MergeProjects({
   function reset() {
     say('');
     save(undefined);
+  }
+  function applyRows(rows: string[][]) {
+    const value = asTabs(rows, 200000);
+    records(value, allowBlank);
+    reset();
+    edit(value);
   }
   async function generate() {
     const ctrl = new AbortController();
@@ -78,6 +87,7 @@ export default function MergeProjects({
         instead of single-project values. Check any private content before sharing.
       </p>
       <fieldset disabled={busy}>
+        <TableSource load={(v) => applyRows(incomingRows(v.raw, v.csv))} />
         <RangeSource
           list={list}
           apply={(s) => {
@@ -129,6 +139,7 @@ export default function MergeProjects({
           ) : (
             <>
               <RowAudit
+                action={{ label: t('Use for batch'), apply: applyRows }}
                 rows={text
                   .replace(/\r\n?/g, '\n')
                   .replace(/\n+$/, '')

@@ -47,6 +47,8 @@ export const operations = [
   'sentence case',
   'audit TSV by first column (with header)',
   'CSV to TSV',
+  'fill down first TSV column',
+  'sort TSV records by first column',
   'trim TSV cells',
   'remove exact duplicate TSV records',
   'list conflicting TSV keys',

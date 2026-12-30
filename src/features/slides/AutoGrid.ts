@@ -29,6 +29,13 @@ export function arrangeSlide(s: Slide, columns: number, preserve = false): Slide
               height: Math.min(h, o.height * scale),
             };
       if (sized.width < 10 || sized.height < 10) return o;
+      const size = Math.max(
+        10,
+        Math.min(
+          o.fontSize,
+          Math.floor(Math.sqrt((sized.width * sized.height) / Math.max(1, o.text.length))),
+        ),
+      );
       return {
         ...o,
         ...sized,
@@ -39,13 +46,16 @@ export function arrangeSlide(s: Slide, columns: number, preserve = false): Slide
           ? {
               align: 'center' as const,
               vertical: 'middle' as const,
-              fontSize: Math.max(
-                10,
-                Math.min(
-                  o.fontSize,
-                  Math.floor(Math.sqrt((sized.width * sized.height) / Math.max(1, o.text.length))),
-                ),
-              ),
+              fontSize: size,
+              ...(o.runs && size < o.fontSize
+                ? {
+                    runs: o.runs.map((run) =>
+                      run.size
+                        ? { ...run, size: Math.max(8, (run.size * size) / o.fontSize) }
+                        : run,
+                    ),
+                  }
+                : {}),
             }
           : {}),
       };

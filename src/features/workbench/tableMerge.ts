@@ -99,3 +99,15 @@ export function mergeRows(matches: Match[], choices: Map<string, Decision>) {
   }
   return { data, pending };
 }
+
+export function unchangedRows(a: Match[], b: Match[]) {
+  const equal = (x?: string[], y?: string[]) =>
+    x === y || !!(x && y && x.length === y.length && x.every((v, i) => v === y[i]));
+  return (
+    a === b ||
+    (a.length === b.length &&
+      a.every(
+        (m, i) => m.key === b[i].key && equal(m.left, b[i].left) && equal(m.right, b[i].right),
+      ))
+  );
+}
