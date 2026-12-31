@@ -191,6 +191,7 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
       <label>
         Shared text
         <textarea
+          aria-label="Shared text"
           ref={input}
           rows={12}
           value={data.text}
