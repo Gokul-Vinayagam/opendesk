@@ -3,7 +3,7 @@ import { limit, digest, snapshot } from './snapshot';
 import SystemCopy from './SystemCopy';
 import Watch from './Watch';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { listCards, getFile, importFiles, downloadFile, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 import FolderChanges from './FolderChanges';
@@ -14,8 +14,9 @@ const picker = (
 import { supported } from './intake';
 import BatchIntake from './BatchIntake';
 export default function Sync() {
+  const { state } = useLocation() as { state: { copy?: string } | null };
   const [list, files] = useState<FileInfo[]>([]),
-    [selected, select] = useState(''),
+    [selected, select] = useState(state?.copy ?? ''),
     [dir, connect] = useState<Folder>(),
     [remote, show] = useState<File[]>([]);
   const [message, say] = useState(''),

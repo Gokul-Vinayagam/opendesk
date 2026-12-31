@@ -2,14 +2,15 @@ import DraftHistory from './DraftHistory';
 import SharedTable from './SharedTable';
 import DraftSource from './DraftSource';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getSetting, updateSetting, importFiles } from '../../lib/storage';
 import { combine, revise, type Edit } from './draft';
 import Presence from './Presence';
 import Peer from './Peer';
 import DraftFolder from './DraftFolder';
 export default function DraftRoom() {
-  const [room, name] = useState('Team'),
+  const [params] = useSearchParams();
+  const [room, name] = useState(() => params.get('room')?.slice(0, 48) || 'Team'),
     [author, user] = useState('Me'),
     [open, join] = useState(false);
   return (
@@ -190,6 +191,7 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
       <label>
         Shared text
         <textarea
+          aria-label="Shared text"
           ref={input}
           rows={12}
           value={data.text}

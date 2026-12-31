@@ -8,6 +8,7 @@ import type { Command } from './Groups';
 import type { Passage } from './Review';
 
 type Popup =
+  | { kind: 'revise'; files: FileInfo[] }
   | { kind: 'draft'; rows: Summary[] }
   | { kind: 'reader'; rows: Passage[] }
   | { kind: 'zip'; blob: Blob }
@@ -81,6 +82,10 @@ export function useLibrary() {
         (kind === 'All types' || category(f) === kind),
     );
   }, [files, group, stars, kind]);
+  const cache = useMemo(
+    () => ({ files: candidates, texts: new Map<FileInfo, string>(), size: 0 }),
+    [candidates],
+  );
   const term = query.trim().toLowerCase();
   const body = inside && term.length >= 2;
   useEffect(() => {
@@ -88,8 +93,12 @@ export function useLibrary() {
     const task = new AbortController();
     const timer = window.setTimeout(
       () =>
-        void scan(candidates, term, task.signal, (checked, missed, hits) =>
-          update({ term, files: candidates, checked, missed, hits }),
+        void scan(
+          cache.files,
+          term,
+          task.signal,
+          (checked, missed, hits) => update({ term, files: cache.files, checked, missed, hits }),
+          cache,
         ).catch(() => {
           if (!task.signal.aborted) report('Search stopped. Try a narrower filter.');
         }),
@@ -99,7 +108,7 @@ export function useLibrary() {
       clearTimeout(timer);
       task.abort();
     };
-  }, [candidates, term, body]);
+  }, [cache, term, body]);
   const result =
     body && scanResult?.files === candidates && scanResult.term === term ? scanResult : undefined;
   const matches = candidates.filter(

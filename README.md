@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Revise several files together** · In Collections, select files and choose **Replace across files**. Preview literal replacements, apply saved translation pairs or remove repeated words. Choose which copies to save, compare each with its original or send the selected copies to ZIP. [Formats and limits](docs/suite-advances.md#replace-across-files).
+
 **Review files and correct rows** · In Split view, compare the saved files in both panes. In Recovery and Folder sync, open **Compare saved text** and choose individual changes for a separate text copy. In a table review, open **Clean up rows** to preview corrections before using them in a shared draft, OCR table, translation list, template run, research notes or PDF batch.
 
 **Office and PDF exchange** · Writer can restore next-page sections in simple DOCX files with matching layouts. Sheets keeps numeric labels in supported refreshable XLSX pivots. Slides can export standard, square and portrait PPTX files. PDF Studio preserves spacing when editing supported double-quoted text commands. [Read the steps and limits for all 20 areas](docs/suite-advances.md#review-and-exchange-workflows).

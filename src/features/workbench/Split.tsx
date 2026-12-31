@@ -4,12 +4,14 @@ import Layouts, { type Layout } from './Layouts';
 import TemplateCopy from './TemplateCopy';
 import { useWords } from '../../lib/locale';
 import { useState, useEffect } from 'react';
-import { useBlocker, useBeforeUnload } from 'react-router-dom';
-import { getFile, getSetting, putSetting, listCards, type FileInfo } from '../../lib/storage';
+import { useLocation, useBlocker, useBeforeUnload } from 'react-router-dom';
+import { usePair } from './usePair';
+import { getFile, getSetting, putSetting, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 const message = 'Close the editors? Save changes in every tab first. Unsaved edits may be lost.';
 export default function Split() {
   const t = useWords();
+  const { state } = useLocation() as { state: { pair?: string[] } | null };
   const [pin, hold] = useState(''),
     [ratio, resize] = useState(50);
   const [list, set] = useState<FileInfo[]>([]),
@@ -40,11 +42,7 @@ export default function Split() {
       e.returnValue = true;
     }
   });
-  useEffect(() => {
-    void listCards()
-      .then(set)
-      .catch(() => say('Unable to read workspace.'));
-  }, []);
+  usePair(state?.pair, set, tabs, focus, say);
   function restore(layout: Layout) {
     const restored = [...new Set(layout.ids)]
       .map((id) => list.find((f) => f.id === id))

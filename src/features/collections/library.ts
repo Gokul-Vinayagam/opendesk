@@ -92,6 +92,7 @@ export async function scan(
   phrase: string,
   signal: AbortSignal,
   report: (i: number, missed: number, hits: Map<string, Hit>) => void,
+  cache?: { texts: Map<FileInfo, string>; size: number },
 ) {
   const hits = new Map<string, Hit>();
   let missed = 0;
@@ -100,7 +101,15 @@ export async function scan(
     if (!readable(file) || file.size > 30000000) missed++;
     else
       try {
-        const text = await extract(file.id, signal);
+        let text = cache?.texts.get(file);
+        if (text === undefined) {
+          text = await extract(file.id, signal);
+          signal.throwIfAborted();
+          if (cache && cache.size + text.length <= 1_000_000) {
+            cache.texts.set(file, text);
+            cache.size += text.length;
+          }
+        }
         const hit = excerpt(text, phrase);
         if (hit) hits.set(file.id, hit);
       } catch {

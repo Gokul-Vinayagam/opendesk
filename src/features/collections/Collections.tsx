@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { useWords } from '../../lib/locale';
 import { Link } from 'react-router-dom';
 import {
   FolderPlus,
@@ -17,7 +19,9 @@ import { GroupDialog } from './Groups';
 import { Draft, Reader, Package } from './Review';
 import './collections.css';
 
+const BulkEdit = lazy(() => import('./revisions/BulkEdit'));
 export default function Collections() {
+  const t = useWords();
   const s = useLibrary();
   const { group, popup, chosen, matches } = s;
   const close = () => s.show(undefined);
@@ -154,6 +158,9 @@ export default function Collections() {
                 Compare text
               </button>
             )}
+            <button onClick={() => s.show({ kind: 'revise', files: chosen })}>
+              {t('Replace across files')}
+            </button>
             <button onClick={() => void s.run('zip')}>
               <Archive size={17} />
               ZIP
@@ -175,6 +182,19 @@ export default function Collections() {
       {popup?.kind === 'reader' && <Reader initial={popup.rows} close={close} />}
       {popup?.kind === 'draft' && (
         <Draft initial={popup.rows} name={group?.name ?? 'Project review'} close={close} />
+      )}
+      {popup?.kind === 'revise' && (
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <BulkEdit
+            files={popup.files}
+            query={s.query}
+            close={close}
+            saved={(ids) => {
+              s.select(ids);
+              void s.refresh();
+            }}
+          />
+        </Suspense>
       )}
       {popup?.kind === 'zip' && <Package blob={popup.blob} close={close} />}
     </section>
