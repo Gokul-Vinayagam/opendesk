@@ -22,13 +22,11 @@ test('Writer opens a DOCX with two differently formatted runs as editable text',
     }),
   );
   await page.goto('/writer/');
-  await page
-    .getByLabel('Import Writer document')
-    .setInputFiles({
-      name: 'Two colors.docx',
-      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      buffer,
-    });
+  await page.getByLabel('Import Writer document').setInputFiles({
+    name: 'Two colors.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer,
+  });
   await page.getByRole('button', { name: 'Create imported copy' }).click();
   const body = page.getByRole('textbox', { name: 'Document content' });
   await expect(body).toContainText('BlueGold');

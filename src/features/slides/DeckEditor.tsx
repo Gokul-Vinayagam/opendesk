@@ -145,11 +145,16 @@ export default function DeckEditor({ id }: { id: string }) {
           {!state.fork && (
             <LiveTabs
               live={state.live}
-              busy={busy || present !== undefined}
-              replace={() => {
+              busy={busy || present !== undefined || !!w.session}
+              replace={(next) => {
                 setPast([]);
                 setFuture([]);
-                setSelected('');
+                if (
+                  !next.slides
+                    .find((slide) => slide.id === s.id)
+                    ?.items.some((o) => o.id === selected)
+                )
+                  setSelected('');
               }}
             />
           )}
