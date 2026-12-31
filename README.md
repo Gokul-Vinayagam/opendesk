@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Live tabs** · Follow the same native Writer document, workbook or presentation in two tabs of one browser profile. Turn on Live tabs in both editors to see saved page settings, recalculated formulas and slide objects. [How updates and conflicts work](docs/suite-advances.md#live-tabs).
+
 **Format a shared draft** · In Workbench, select text in a shared draft, apply a style and check the live preview. Bring in formatted Writer or DOCX text, review changes by author and save an editable copy. [Shared drafting guide](docs/suite-advances.md#format-a-shared-draft).
 
 **Recover formatted changes** · Select differences in supported saved versions from Recovery, Folder sync or Split view. Save a separate formatted copy, exchange review choices or start an optional two-way link to a device file. [Review, sync and translation guide](docs/suite-advances.md#recover-formatted-changes).

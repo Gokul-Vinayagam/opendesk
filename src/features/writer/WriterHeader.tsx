@@ -28,12 +28,14 @@ const formats = [
   ['txt', 'Plain text', FileText],
 ] as const;
 export default function WriterHeader({
+  live,
   doc,
   rename,
   status,
   recent,
   actions,
 }: {
+  live: React.ReactNode;
   doc: WriterDocument;
   rename: (name: string) => void;
   status: string;
@@ -106,6 +108,7 @@ export default function WriterHeader({
         {status === 'Saved' ? <CheckCheck size={17} /> : <LoaderCircle size={16} />}
         <span>{status}</span>
       </span>
+      {live}
       <Status />
       <AppearanceButton />
       <WriterMenu

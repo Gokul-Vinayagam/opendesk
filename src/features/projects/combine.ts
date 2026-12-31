@@ -3,7 +3,7 @@ import type { WriterDocument } from '../writer/model';
 import type { Book, Cell } from '../sheets/model';
 import type { Deck } from '../slides/model';
 
-type Native = WriterDocument | Book | Deck;
+export type Native = WriterDocument | Book | Deck;
 type Side = 'mine' | 'other';
 export type Decisions = Record<number, Side>;
 export type Difference = {

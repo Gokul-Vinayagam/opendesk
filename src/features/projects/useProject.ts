@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangedProject, getFile, type StoredFile } from '../../lib/storage';
-import { journal, type Kind, type Project } from './journal';
+import { announce, useLive } from './useLive';
+import { combineLive, incoming } from './liveMerge';
+import type { Native } from './combine';
+import { journal, type Kind } from './journal';
 export type Fork = { base: StoredFile; copy: StoredFile };
 type Save<T> = (doc: T, previous?: StoredFile) => Promise<StoredFile>;
-export function useProject<T extends Project>(
+export function useProject<T extends Native>(
   id: string,
   kind: Kind,
   label: string,
@@ -24,42 +27,91 @@ export function useProject<T extends Project>(
     saved = useRef(0),
     queue = useRef(Promise.resolve()),
     alive = useRef(true);
+  const live = useLive(
+    id,
+    read,
+    useCallback(() => original.current, []),
+    useCallback((doc: T, file: StoredFile) => {
+      original.current = file;
+      latest.current = doc;
+      setValue(doc);
+    }, []),
+    useCallback(() => saved.current === revision.current, []),
+  );
+  const { enabled, editor, apply, toggle: stop } = live;
   const flush = useCallback(() => {
     queue.current = queue.current
       .catch(() => {})
       .then(async () => {
-        const doc = latest.current,
-          version = revision.current,
-          previous = original.current;
-        if (!doc || !previous || saved.current >= version) return;
-        let file: StoredFile;
-        try {
-          file = await save({ ...doc, id: previous.id }, previous);
-        } catch (e) {
-          if (!(e instanceof ChangedProject)) throw e;
-          const nextId = crypto.randomUUID();
-          const name = (doc.name.trim() || label).slice(0, 90) + ' (conflict copy)';
-          file = await save({ ...doc, id: nextId, name });
-          base.current = previous;
-          // Pending keystrokes stay with this tab's branch, including after undo.
-          const current = latest.current!;
-          latest.current = {
-            ...current,
-            id: nextId,
-            name: current.name === doc.name ? name : current.name,
-          };
-          if (alive.current) setValue(latest.current);
-        }
-        original.current = file;
-        saved.current = version;
-        if (base.current && alive.current) setFork({ base: base.current, copy: file });
-        if (revision.current === version) {
-          log.clear();
-          if (alive.current) {
-            setStatus('Saved');
-            setError('');
+        for (let attempt = 0; ; attempt++) {
+          const doc = latest.current,
+            version = revision.current,
+            previous = original.current;
+          if (!doc || !previous || saved.current >= version) return;
+          let file: StoredFile;
+          try {
+            file = await save({ ...doc, id: previous.id }, previous);
+          } catch (e) {
+            if (!(e instanceof ChangedProject)) throw e;
+            if (
+              enabled.current &&
+              !base.current &&
+              previous.size <= 8 * 1024 * 1024 &&
+              attempt < 2
+            ) {
+              // Re-read the latest local keystrokes after all asynchronous reads.
+              // Retry against the exact revision we merged, never an unconditional put.
+              try {
+                const remote = await getFile(previous.id);
+                const [prior, other] = await Promise.all([
+                  previous.blob.text().then(read),
+                  incoming(previous, remote, read),
+                ]);
+                if (
+                  remote &&
+                  enabled.current &&
+                  editor.current &&
+                  !editor.current.busy &&
+                  latest.current
+                ) {
+                  const combined = combineLive(prior, latest.current, other, read);
+                  if (combined) {
+                    apply(combined, remote);
+                    log.write(combined, remote);
+                    continue;
+                  }
+                }
+              } catch {
+                /* Preserve the local branch if validation or reconciliation fails. */
+              }
+            }
+            if (enabled.current) stop(false);
+            const nextId = crypto.randomUUID();
+            const name = (doc.name.trim() || label).slice(0, 90) + ' (conflict copy)';
+            file = await save({ ...doc, id: nextId, name });
+            base.current = previous;
+            // Pending keystrokes stay with this tab's branch, including after undo.
+            const current = latest.current!;
+            latest.current = {
+              ...current,
+              id: nextId,
+              name: current.name === doc.name ? name : current.name,
+            };
+            if (alive.current) setValue(latest.current);
           }
-        } else if (latest.current) log.write(latest.current, file);
+          if (enabled.current && !base.current) announce(file.id, file.revision);
+          original.current = file;
+          saved.current = version;
+          if (base.current && alive.current) setFork({ base: base.current, copy: file });
+          if (revision.current === version) {
+            log.clear();
+            if (alive.current) {
+              setStatus('Saved');
+              setError('');
+            }
+          } else if (latest.current) log.write(latest.current, file);
+          break;
+        }
       });
     void queue.current.catch(() => {
       if (alive.current) {
@@ -70,7 +122,7 @@ export function useProject<T extends Project>(
       }
     });
     return queue.current;
-  }, [label, log, save]);
+  }, [label, log, save, enabled, editor, apply, stop, read]);
   useEffect(() => {
     let active = true;
     alive.current = true;
@@ -126,6 +178,7 @@ export function useProject<T extends Project>(
     setAuto(autoEnabled.current);
   };
   return {
+    live,
     value,
     latest,
     status,

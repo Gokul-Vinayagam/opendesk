@@ -2,6 +2,11 @@ import { correctionWords } from './correctionWords';
 import { usePreferences } from './store';
 const words = {
   ...correctionWords,
+  'Live tabs': ['நேரடித் தாவல்கள்', 'लाइव टैब'],
+  'Start syncing': ['ஒத்திசைவைத் தொடங்கு', 'सिंक शुरू करें'],
+  'Stop syncing': ['ஒத்திசைவை நிறுத்து', 'सिंक रोकें'],
+  'Waiting for edits': ['திருத்தங்களுக்காகக் காத்திருக்கிறது', 'बदलाव पूरे होने की प्रतीक्षा है'],
+  'Updates received': ['பெறப்பட்ட மாற்றங்கள்', 'प्राप्त बदलाव'],
   'Match number': ['பொருத்த எண்', 'मिलान संख्या'],
   'Draft history': ['வரைவு வரலாறு', 'मसौदे का इतिहास'],
   'Preview edit': ['திருத்தத்தைப் பார்வையிடு', 'बदलाव देखें'],
