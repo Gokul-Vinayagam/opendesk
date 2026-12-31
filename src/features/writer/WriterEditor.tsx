@@ -1,3 +1,4 @@
+import WriterLive from './WriterLive';
 import Conflict from '../projects/Conflict';
 import { useDesk, WriterContext } from './desk/context';
 import { SecondView } from './desk/Views';
@@ -137,6 +138,7 @@ export default function WriterEditor({ id }: { id: string }) {
       >
         <Conflict fork={state.fork} ready={state.status === 'Saved' && !exports.busy} />
         <WriterHeader
+          live={!state.fork && <WriterLive state={state} editor={editor} busy={!!exports.busy} />}
           doc={value}
           status={status}
           rename={(name) => change((d) => ({ ...d, name }))}

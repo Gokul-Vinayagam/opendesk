@@ -162,6 +162,12 @@ export function useSheetEditor(id: string) {
   };
   return {
     state,
+    hasDraft: draft !== undefined,
+    resetHistory: () => {
+      undo.current = [];
+      redo.current = [];
+      setCounts({ undo: 0, redo: 0 });
+    },
     book,
     sheet,
     active,

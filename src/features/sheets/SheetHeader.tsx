@@ -1,3 +1,4 @@
+import LiveTabs from '../projects/LiveTabs';
 import { useStudio } from './desk/studio';
 import {
   Search,
@@ -48,6 +49,9 @@ export default function SheetHeader({
           {e.draftDirty ? 'Editing cell…' : e.state.status}
         </span>
         <div className="sheet-quick">
+          {!e.state.fork && (
+            <LiveTabs live={e.state.live} busy={e.hasDraft || e.busy} replace={e.resetHistory} />
+          )}
           <label
             className="sh-auto"
             title="Pause background saves. Recovery and save on exit stay enabled."

@@ -1,3 +1,4 @@
+import LiveTabs from '../projects/LiveTabs';
 import Conflict from '../projects/Conflict';
 import { useToolCache } from '../../app/useToolCache';
 import { patchItem } from './editRuns';
@@ -141,6 +142,22 @@ export default function DeckEditor({ id }: { id: string }) {
           busy={busy}
           present={showOrder(d).length ? () => setPresent(0) : undefined}
         >
+          {!state.fork && (
+            <LiveTabs
+              live={state.live}
+              busy={busy || present !== undefined || !!w.session}
+              replace={(next) => {
+                setPast([]);
+                setFuture([]);
+                if (
+                  !next.slides
+                    .find((slide) => slide.id === s.id)
+                    ?.items.some((o) => o.id === selected)
+                )
+                  setSelected('');
+              }}
+            />
+          )}
           <Quick />
           <DeckFind
             deck={d}

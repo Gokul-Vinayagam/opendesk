@@ -1,0 +1,72 @@
+.app-shell button.native-live {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  border-radius: 10px;
+}
+.app-shell button.native-live[aria-pressed='true'] {
+  background: var(--ui-accent, var(--accent));
+  color: white;
+}
+.app-shell button.native-live[data-warning='true']::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  right: 3px;
+  top: 4px;
+  background: #ea930f;
+  border: 1px solid var(--surface);
+}
+.app-shell dialog.native-tabs {
+  position: fixed;
+  margin: auto;
+  max-width: min(26rem, 92vw);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--rim);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  white-space: normal;
+  text-align: start;
+  font:
+    15px/1.55 'DM Sans',
+    sans-serif;
+}
+.native-tabs::backdrop {
+  background: #10223866;
+}
+.native-tabs p {
+  margin: 12px 0;
+}
+.native-tabs footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.app-shell dialog.native-tabs footer button {
+  background: var(--surface);
+  color: inherit;
+  border-radius: 10px;
+  padding: 6px 14px;
+  height: auto;
+  min-height: 44px;
+  width: auto;
+  border: 1px solid var(--rim);
+  cursor: pointer;
+}
+.app-shell dialog.native-tabs footer button:last-child {
+  background: var(--ui-accent, var(--accent));
+  color: white;
+}
