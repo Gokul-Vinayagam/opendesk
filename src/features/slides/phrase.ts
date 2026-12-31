@@ -1,4 +1,4 @@
-type Run = { index: number; text: string; name: string };
+type Run = { index: number; text: string; name: string; numeric?: boolean };
 export function adjacent(a: Element, b: Element) {
   const left = a.parentElement,
     right = b.parentElement;

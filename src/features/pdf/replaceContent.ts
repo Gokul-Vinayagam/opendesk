@@ -175,7 +175,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces, sel
   }
   return 1;
 }
-async function apply(doc: PDFDocument, change: Replacement) {
+export async function applyReplacement(doc: PDFDocument, change: Replacement) {
   const pages =
     change.kind === 'text' && change.pages ? Array.from(new Set(change.pages)) : [change.page];
   if (
@@ -238,10 +238,10 @@ async function apply(doc: PDFDocument, change: Replacement) {
   );
 }
 export async function reviewReplacement(input: ArrayBuffer, change: TextChange) {
-  return apply(await PDFDocument.load(input), change);
+  return applyReplacement(await PDFDocument.load(input), change);
 }
 export async function replaceContent(input: ArrayBuffer, change: Replacement) {
   const doc = await PDFDocument.load(input);
-  await apply(doc, change);
+  await applyReplacement(doc, change);
   return (await doc.save({ updateFieldAppearances: false })).slice().buffer as ArrayBuffer;
 }

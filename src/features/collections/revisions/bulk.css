@@ -1,0 +1,59 @@
+.rev-panel,
+.rev-links {
+  overflow-wrap: anywhere;
+}
+.rev-panel fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.rev-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 0 10px;
+}
+.rev-panel label:has(input[type='checkbox']),
+.rev-links a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.rev-panel input[type='checkbox'] {
+  flex: none;
+}
+.rev-panel section {
+  border-top: 1px solid var(--border);
+  margin: 12px 0;
+  padding-top: 8px;
+}
+.rev-panel :is(ins, del) {
+  display: block;
+  white-space: pre-wrap;
+  border-inline-start: 3px solid #bd5e47;
+  padding: 3px 8px;
+  margin: 4px 0;
+}
+.rev-panel ins {
+  text-decoration: none;
+  border-color: #229875;
+  background: var(--canvas);
+}
+.rev-panel footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rev-links li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.rev-links a:first-child {
+  margin-right: auto;
+  font-weight: 700;
+}

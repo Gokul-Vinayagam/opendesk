@@ -2,6 +2,23 @@
 
 All tools in this release are free. No OpenDesk account, paid service or external AI API is required. Feature availability depends on the browser, device and file. The checks below describe supported workflows and remaining limits. They do not establish parity with any other product.
 
+## Replace across files
+
+1. In **Collections**, select up to 50 saved files totaling 30 MB. Review the selection count, including hidden items. Changing the search term reuses up to one million characters in memory until the file list or filters change. Refresh the list after editing files elsewhere.
+2. Choose **Replace across files**. Enter a literal, case-sensitive search or use **Translation pairs**. Paste up to 100 tab-separated or pipe-separated pairs, load your saved translation memory into an empty box or fill placeholders such as `{{Name}}|Mira`. Longer terms take priority. Replacement text is never searched again in the same pass. **Remove repeated words** finds consecutive identical words, including intentional repetition.
+3. Choose **Preview changes**. Each file shows a count and up to three examples. Uncheck any files you want to exclude. Selecting a file applies every match there. The output batch is limited to 30 MB. A file with more than 10,000 ordinary replacements or over one million extra characters is skipped. Changes to the rules clear the preview.
+4. Optionally create a local review draft with filenames and excerpts. The draft is capped at 12,000 report characters. Only enable this for content you want included. **Save selected copies** writes the new files and draft together. A changed or missing source cancels the save. The original files stay in place.
+5. Open a revised copy, compare it with its source in **Split view**, or open **Folder sync** with the copy selected. Folder writes and sharing require separate actions. Close the dialog to export the new selection as a ZIP.
+
+| Format                  | What can change                                                                                                                                                                                                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writer and DOCX         | Supported text, including running headers and footers. A replacement crossing styled text runs uses the first run’s style. Links and other boundaries can prevent matches.                                                                                                                    |
+| Sheets and XLSX         | Editable text cells. Formulas and numbers stay intact. Native linked pivots rebuild. Check external workbook recalculation in the destination app.                                                                                                                                            |
+| Slides and PPTX         | Native text, notes and table cells, or supported slide text in the original PPTX package. Check fit after longer replacements.                                                                                                                                                                |
+| OCR projects            | Recognized lines retain the original scan, coordinates and recognition data. Replacing text does not update the image.                                                                                                                                                                        |
+| PDF                     | Choose supported page text or editable plain form fields. Pages require one nonempty pair, without whole-word matching, across at most 200 pages. Protected, signed or complex files may be skipped. Previous content can remain in the file. For sensitive removals use permanent redaction. |
+| Plain text and Markdown | UTF-8 text, including Markdown markup. Check links after replacement.                                                                                                                                                                                                                         |
+
 ## Review and exchange workflows
 
 ### Compare saved versions

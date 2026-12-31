@@ -146,6 +146,7 @@ export function worksheet(source: Source, index: number, changes?: Map<number, s
     return [
       {
         index,
+        numeric: kind === 'n',
         name: name + (kind === 'n' ? ' · Number' : ' · Text'),
         text,
         bold: false,
