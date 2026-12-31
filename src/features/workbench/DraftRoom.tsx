@@ -1,3 +1,4 @@
+import DraftHistory from './DraftHistory';
 import SharedTable from './SharedTable';
 import DraftSource from './DraftSource';
 import { useEffect, useRef, useState } from 'react';
@@ -137,10 +138,14 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
       throw e;
     }
   }
-  async function save() {
+  async function save(version?: string) {
     try {
       const [f] = await importFiles([
-        new File([state.current.text], 'Shared draft.txt', { type: 'text/plain' }),
+        new File(
+          [version ?? state.current.text],
+          version === undefined ? 'Shared draft.txt' : 'Draft version.txt',
+          { type: 'text/plain' },
+        ),
       ]);
       link(f.id);
     } catch {
@@ -205,6 +210,17 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
         {status} · {data.edits.length.toLocaleString()} edits · {data.text.length.toLocaleString()}{' '}
         characters{data.edits.length ? ' · Last edit by ' + data.edits.at(-1)?.author : ''}
       </p>
+      {ready && data.edits.length > 0 && (
+        <DraftHistory
+          data={data}
+          author={author}
+          save={(v) => void save(v)}
+          apply={(base, undo) => {
+            if (state.current !== base) throw Error('The draft changed. Preview again.');
+            receive([undo]);
+          }}
+        />
+      )}
       {issue && <p role="alert">{issue}</p>}
       {ready && (
         <>

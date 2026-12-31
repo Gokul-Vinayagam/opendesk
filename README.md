@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Correct one change at a time** · In PDF Studio, enter a **Match number** to edit just one repeated phrase. Check the page and surrounding text before saving a separate copy. In **Shared draft → Draft history**, filter by author, save an earlier version or preview an undo that preserves unrelated changes. In Sheets, select a table without headings and use **Lookup → Build an XLOOKUP** to return several cells at once. [Examples and limits](docs/suite-advances.md#reviewing-individual-edits)
+
 **Use reviewed records directly** · Choose **Load a table** to read a CSV, TSV or workbook range from this device or your OpenDesk files. Match records under **Check rows before export**. Use the reviewed values in an OCR preview, translation memory, template batch or blank PDF form batch. Save shared records as separate slides. [See the steps and current limits by area](docs/suite-advances.md#using-reviewed-records).
 
 **Exchange Office files** · Writer and Converter keep simple RTF tables editable. Try `=TRANSPOSE({1,-2;3,4}*2)` in Sheets or use several delimiters with `=TEXTSPLIT("a,b|c",{",","|"})`. Refreshable XLSX reports support row, column and grand-total percentages for sums and counts. Use static reports when the receiving application recalculates them as raw totals. Slides preserves supported widescreen dimensions and scales character spacing with the page.

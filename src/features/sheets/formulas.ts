@@ -133,6 +133,7 @@ export function calculate(
               match,
               {
                 charge,
+                evaluate: (s) => parser.parse(s, { sheet: sheet.name, row: r, col: c }, true),
                 read: (row, col, tab) => get(tab ?? sheet.name, row, col),
                 lookup: (row, col, tab) => {
                   const src = find(tab ?? sheet.name);

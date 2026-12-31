@@ -1,3 +1,4 @@
+import { useWords } from '../../lib/locale';
 import ImagePlacement from './ImagePlacement';
 import { range } from './desk/types';
 import { studioTask } from './studioClient';
@@ -6,18 +7,21 @@ import { useState } from 'react';
 import { ImageInput } from './Signature';
 import type { Studio } from './useStudio';
 export default function Replace({ s, page }: { s: Studio; page: number }) {
+  const t = useWords();
+  const [number, pickNumber] = useState('');
   const [allUses, together] = useState(false),
     [ordinal, choose] = useState('');
   const [all, setAll] = useState(false),
     [partial, setPartial] = useState(false);
   const [fit, scale] = useState(false);
+  const occurrence = all || !number ? undefined : Number(number);
   const [find, match] = useState(''),
     [text, replace] = useState('');
   const [scope, setScope] = useState('current'),
     [input, setInput] = useState('');
   const [preview, show] = useState<{ key: string; report: string }>();
   const size = s.pdf?.numPages ?? 0;
-  const key = JSON.stringify([scope, input, find, text, partial, fit, all, page]);
+  const key = JSON.stringify([scope, input, find, text, partial, fit, all, page, occurrence]);
   function submit(review: boolean) {
     let pages: number[];
     try {
@@ -33,7 +37,17 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
       s.report(e instanceof Error ? e.message : 'Choose valid pages.');
       return;
     }
-    const change = { kind: 'text' as const, page, find, text, all, partial, fit, pages };
+    const change = {
+      kind: 'text' as const,
+      page,
+      find,
+      text,
+      all,
+      partial,
+      fit,
+      pages,
+      occurrence,
+    };
     if (!review) {
       s.copy('replace', undefined, change);
       return;
@@ -103,6 +117,26 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Replace
         all supported matches {scope === 'current' ? 'on this page' : 'on selected pages'}
       </label>
+      {!all && (
+        <label>
+          {t('Match number')}
+          <input
+            type="number"
+            min="1"
+            step="1"
+            value={number}
+            placeholder="Unique match"
+            onChange={(e) => pickNumber(e.target.value)}
+          />
+        </label>
+      )}
+      {!all && (
+        <p>
+          Leave blank for a unique match. For repeated text, count from 1 in PDF drawing order
+          across the selected pages. Use Check replacements to confirm the page and surrounding
+          text.
+        </p>
+      )}
       <label>
         <input type="checkbox" checked={fit} onChange={(e) => scale(e.target.checked)} />
         Fit longer runs by reducing horizontal scale to at least 75% (simple spacing only)

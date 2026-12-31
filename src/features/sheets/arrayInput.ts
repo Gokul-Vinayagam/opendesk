@@ -1,5 +1,6 @@
 import { rangeOf, type Value } from './model';
 export const arrayNames = [
+  'XLOOKUP',
   'TREND',
   'GROWTH',
   'FREQUENCY',
@@ -57,6 +58,7 @@ export function splitArgs(input: string) {
   return parts;
 }
 export interface ArrayContext {
+  evaluate?: (source: string) => unknown;
   charge: (n: number) => void;
   read: (r: number, c: number, sheet?: string) => Value;
   lookup: (r: number, c: number, sheet?: string) => Value[][];

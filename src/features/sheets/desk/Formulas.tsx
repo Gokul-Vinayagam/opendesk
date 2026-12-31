@@ -1,3 +1,4 @@
+import LookupBuilder from './LookupBuilder';
 import { useState } from 'react';
 import { useStudio } from './studio';
 import { rangeOf } from '../model';
@@ -9,7 +10,7 @@ const groups: Record<string, string> = {
   'Date & time':
     'DATE TODAY NOW YEAR MONTH DAY DAYS TIME HOUR MINUTE SECOND YEARFRAC WEEKDAY EDATE EOMONTH NETWORKDAYS WORKDAY',
   Lookup:
-    'LOOKUP VLOOKUP HLOOKUP INDEX MATCH CHOOSE ROW ROWS COLUMN COLUMNS ADDRESS INDIRECT OFFSET',
+    'XLOOKUP XMATCH LOOKUP VLOOKUP HLOOKUP INDEX MATCH CHOOSE ROW ROWS COLUMN COLUMNS ADDRESS INDIRECT OFFSET',
   'Math & trig':
     'SUM SUMIF SUMIFS PRODUCT ABS ROUND ROUNDUP ROUNDDOWN INT CEILING FLOOR MOD SQRT EXP LOG LOG10 COS SIN TAN PI POWER RAND RANDBETWEEN',
   'Quick formula': 'SUM COUNT COUNTA MIN MAX AVERAGE MEDIAN PRODUCT STDEV',
@@ -114,6 +115,15 @@ export function Library() {
         <p>Calculate {r} in the first empty position directly below the selection.</p>
       ) : (
         <>
+          {panel === 'Lookup' && (
+            <LookupBuilder
+              refText={r}
+              load={(v) => {
+                set(v);
+                allow(false);
+              }}
+            />
+          )}
           <label>
             Formula
             <input
