@@ -90,16 +90,22 @@ function wordBoundaries(find: string, text: string) {
   }
   return map;
 }
-export function moveSpacing(offsets: Adjustment[], before: string, find: string, text: string) {
+export function moveSpacing(
+  offsets: Adjustment[],
+  before: string,
+  find: string,
+  text: string,
+  selected?: number,
+) {
   if (!find || !offsets.length || find.length === text.length) return offsets;
   const words = wordBoundaries(find, text);
-  let next = before.indexOf(find),
+  let next = selected ?? before.indexOf(find),
     shift = 0;
   const out: Adjustment[] = [];
   for (const { at, value } of offsets) {
     while (next >= 0 && next + find.length <= at) {
       shift += text.length - find.length;
-      next = before.indexOf(find, next + find.length);
+      next = selected === undefined ? before.indexOf(find, next + find.length) : -1;
     }
     if (next >= 0 && next < at) {
       const position = words.get(at - next);
@@ -113,4 +119,17 @@ export function moveSpacing(offsets: Adjustment[], before: string, find: string,
   // Reject crossing boundaries before slicing the replacement into PDF runs.
   if (out.some((point, i) => i > 0 && point.at < out[i - 1].at)) return;
   return out;
+}
+
+export function encodeRun(after: string, shifted: Adjustment[], encode: (s: string) => string) {
+  if (!shifted.length) return encode(after) + ' Tj';
+  const chunks: string[] = [];
+  let cursor = 0;
+  for (const { at, value } of shifted) {
+    if (cursor < at) chunks.push(encode(after.slice(cursor, at)));
+    chunks.push(value);
+    cursor = at;
+  }
+  if (cursor < after.length) chunks.push(encode(after.slice(cursor)));
+  return '[' + chunks.join(' ') + '] TJ';
 }

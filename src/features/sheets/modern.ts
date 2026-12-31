@@ -13,7 +13,7 @@ function vector(arg: unknown): unknown[] {
     fail();
   return arg.flat();
 }
-function locate(key: unknown, list: unknown[], mode: unknown = 0, search: unknown = 1) {
+export function locate(key: unknown, list: unknown[], mode: unknown = 0, search: unknown = 1) {
   if (![0, 1, -1, 2].includes(Number(mode)) || ![1, -1].includes(Number(search))) fail();
   const target = normalize(key);
   let best = -1;

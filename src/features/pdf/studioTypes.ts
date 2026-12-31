@@ -65,6 +65,7 @@ export type Replacement =
       text: string;
       all?: boolean;
       partial?: boolean;
+      occurrence?: number;
       fit?: boolean;
     }
   | {

@@ -1,0 +1,73 @@
+import { pdfLiteral } from './pdfLiteral';
+import { textOperator } from './textOperator';
+function unsupported(): never {
+  throw Error('Unsupported PDF command');
+}
+// PDF whitespace separates tokens, not instructions. Keep string operands intact
+// so parentheses, comments and operator names inside text cannot become commands.
+export function contentLines(source: string) {
+  const commands: string[] = [],
+    args: string[] = [];
+  const word = /\/?[^\s()[\]<>%/{}]+/y;
+  const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+  let i = 0,
+    array = false,
+    tokens = 0;
+  while (i < source.length) {
+    const c = source[i];
+    if (/\s/.test(c)) {
+      i++;
+      continue;
+    }
+    if (c === '%') {
+      while (i < source.length && !/[\r\n]/.test(source[i])) i++;
+      continue;
+    }
+    if (++tokens > 250000 || args.length > 12000) unsupported();
+    if (c === '(') {
+      const literal = pdfLiteral(source, i);
+      if (!literal || /[\r\n]/.test(source.slice(i, literal.end))) unsupported();
+      args.push(source.slice(i, literal.end));
+      i = literal.end;
+      continue;
+    }
+    if (c === '<') {
+      const end = source.indexOf('>', i + 1);
+      if (end < 0 || /[^A-Fa-f\d\s]/.test(source.slice(i + 1, end))) unsupported();
+      args.push(source.slice(i, end + 1).replace(/\s/g, ''));
+      i = end + 1;
+      continue;
+    }
+    if (c === '[' || c === ']') {
+      if (array === (c === '[')) unsupported();
+      array = c === '[';
+      args.push(c);
+      i++;
+      continue;
+    }
+    word.lastIndex = i;
+    const item = word.exec(source)?.[0];
+    if (!item) unsupported();
+    i = word.lastIndex;
+    if (item.startsWith('/') || number.test(item)) {
+      args.push(item);
+      continue;
+    }
+    if (
+      array ||
+      !/^[A-Za-z][A-Za-z0-9]*\*?$|^'$/.test(item) ||
+      /^(BI|EI|ID|BMC|BDC|EMC|BX|EX)$/.test(item)
+    )
+      unsupported();
+    const command = [...args, item].join(' ');
+    if (['TJ', 'Tj', "'"].includes(item)) {
+      if (textOperator(command, []) === undefined) unsupported();
+    } else if (/[()<>]/.test(command) || (command.includes('[') && item !== 'd')) unsupported();
+    if ((item === 'BT' || item === 'ET') && args.length) unsupported();
+    if (item === 'Tf' && !/^\/[\w-]+\s+[\d.]+\s+Tf$/.test(command)) unsupported();
+    commands.push(command);
+    args.length = 0;
+  }
+  if (args.length || array) unsupported();
+  return commands.join('\n');
+}
