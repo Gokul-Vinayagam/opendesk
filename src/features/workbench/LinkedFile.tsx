@@ -1,3 +1,5 @@
+import FormatReview from './review/FormatReview';
+import { syncCheck } from './syncCheck';
 import CompareLink from './CompareLink';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -22,20 +24,49 @@ export default function LinkedFile({
     [busy, lock] = useState(false),
     [msg, say] = useState('');
   const { handle } = binding;
+  const [auto, start] = useState(false);
+  const [eligible, allow] = useState(false);
+  const [writing, mark] = useState(false);
   useEffect(() => {
+    const task = new AbortController();
+    let pending = '';
     let stopped = false,
       timer = 0;
     async function refresh() {
       try {
-        const check = await compare(binding);
-        if (!stopped) {
-          set(check.state);
-          record(supportsPull(check.local.name) ? check.device : '');
-          if (check.state === 'Same content' && check.hash !== binding.base)
-            bind({ ...binding, base: check.hash });
+        if (auto) {
+          if (pending) mark(true);
+          const result = await syncCheck(binding, pending, task.signal);
+          if (stopped) return;
+          pending = result.pending;
+          set(result.message);
+          if (result.base !== binding.base) bind({ ...binding, base: result.base });
+        } else {
+          const check = await compare(binding);
+          if (!stopped) {
+            set(check.state);
+            allow(
+              check.state === 'Same content' &&
+                supportsPull(handle.name) &&
+                supportsPull(check.local.name) &&
+                handle.name.split('.').pop()?.toLowerCase() ===
+                  check.local.name.split('.').pop()?.toLowerCase(),
+            );
+            record(supportsPull(check.local.name) ? check.device : '');
+            if (check.state === 'Same content' && check.hash !== binding.base)
+              bind({ ...binding, base: check.hash });
+          }
         }
-      } catch {
-        if (!stopped) set('Cannot read this link. Check file permissions.');
+      } catch (e) {
+        if (!stopped) {
+          allow(false);
+          if (auto) {
+            start(false);
+            say('Sync paused. ' + (e instanceof Error ? e.message : 'Check permissions.'));
+          } else set('Cannot read this link. Check file permissions.');
+        }
+      } finally {
+        if (!stopped) mark(false);
       }
       if (!stopped) timer = window.setTimeout(() => void refresh(), 15000);
     }
@@ -44,9 +75,10 @@ export default function LinkedFile({
     }
     return () => {
       stopped = true;
+      task.abort();
       clearTimeout(timer);
     };
-  }, [binding, bind, busy, stamp]);
+  }, [binding, bind, busy, stamp, auto, handle.name]);
   async function run(write: boolean | 'pull') {
     if (
       write === true &&
@@ -103,38 +135,87 @@ export default function LinkedFile({
     <fieldset disabled={busy}>
       <legend>Linked file · {handle.name}</legend>
       <p>
-        Checks every 15 seconds while open. Device edits can be imported as separate copies. Only
-        confirmed updates write to the device.
+        Checks every 15 seconds while open. Device edits can be imported as separate copies. Start
+        two-way sync to allow automatic updates for this session.
       </p>
       <p role="status">
         {state} {msg}
       </p>
-      <button
-        onClick={() => {
-          set('Checking…');
-          recheck((v) => v + 1);
-        }}
-      >
-        {t('Check now')}
-      </button>
-      {reviewed && supportsPull(handle.name) && state.endsWith('changed') && (
-        <CompareLink binding={binding} key={reviewed + stamp + state} />
+      {(eligible || auto) && (
+        <>
+          <p>
+            Two-way sync writes saved changes to either copy after two matching checks. Keep this
+            view open and close other editors before device updates. A conflict pauses sync.
+          </p>
+          <button
+            type="button"
+            disabled={writing}
+            onClick={() => {
+              if (auto) {
+                start(false);
+                say('Sync stopped.');
+                return;
+              }
+              if (
+                confirm(
+                  'Enable automatic writes to both ' +
+                    handle.name +
+                    ' and the workspace version while this view is open?',
+                )
+              ) {
+                say('');
+                start(true);
+              }
+            }}
+          >
+            {t(auto ? 'Stop two-way sync' : 'Start two-way sync')}
+          </button>
+        </>
       )}
-      {state === 'Device changed' && reviewed && (
-        <button onClick={() => void run('pull')}>{t('Update workspace file')}</button>
+      {!auto && (
+        <>
+          <button
+            onClick={() => {
+              set('Checking…');
+              recheck((v) => v + 1);
+            }}
+          >
+            {t('Check now')}
+          </button>
+          {reviewed && supportsPull(handle.name) && state.endsWith('changed') && (
+            <CompareLink binding={binding} key={reviewed + stamp + state} />
+          )}
+          {state === 'Device changed' && reviewed && (
+            <button onClick={() => void run('pull')}>{t('Update workspace file')}</button>
+          )}
+          {state === 'Workspace changed' && (
+            <button onClick={() => void run(true)}>Update device file</button>
+          )}
+          {(state === 'Device changed' || state === 'Both copies changed') && (
+            <button onClick={() => void run(false)}>Keep device version as a new copy</button>
+          )}
+          {state.endsWith('changed') && !reviewed && (
+            <FormatReview
+              id={binding.id}
+              input={{
+                name: handle.name,
+                size: 0,
+                arrayBuffer: async () => {
+                  const f = await handle.getFile();
+                  if (f.size > 30000000) throw Error('Compare files up to 30 MB.');
+                  return f.arrayBuffer();
+                },
+              }}
+            />
+          )}
+          {route && (
+            <Link to={route} target="_blank" rel="noopener">
+              Open imported copy
+            </Link>
+          )}
+          <button onClick={() => bind()}>Disconnect device file</button>
+        </>
       )}
-      {state === 'Workspace changed' && (
-        <button onClick={() => void run(true)}>Update device file</button>
-      )}
-      {(state === 'Device changed' || state === 'Both copies changed') && (
-        <button onClick={() => void run(false)}>Keep device version as a new copy</button>
-      )}
-      {route && (
-        <Link to={route} target="_blank" rel="noopener">
-          Open imported copy
-        </Link>
-      )}
-      <button onClick={() => bind()}>Disconnect device file</button>
     </fieldset>
   );
 }

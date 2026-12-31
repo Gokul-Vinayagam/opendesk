@@ -90,7 +90,7 @@ export default function RememberDevice({
       <legend>Device link</legend>
       <p>
         Only this browser remembers the file handle and last verified fingerprint. Reconnecting
-        checks for changes. Writes still require confirmation.
+        checks for changes. Automatic writes stay off until you start two-way sync.
       </p>
       {binding && (
         <button onClick={() => void change(binding)}>

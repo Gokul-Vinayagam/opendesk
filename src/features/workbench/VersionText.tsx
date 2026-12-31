@@ -1,3 +1,4 @@
+import FormatReview from './review/FormatReview';
 import LineReview from './LineReview';
 import RowAudit from './RowAudit';
 import { tableInput, type TableInput } from './tableInput';
@@ -25,7 +26,8 @@ export default function VersionText({
     [busy, lock] = useState(false),
     [error, say] = useState('');
   const [tables, compareTables] = useState<{ rows: string[][]; initial: TableInput }>();
-  if (!canCompare(input)) return null;
+  const formatted = <FormatReview id={id} input={input} hash={hash} />;
+  if (!canCompare(input)) return formatted;
   async function compare() {
     const request = new AbortController();
     controller.current = request;
@@ -72,6 +74,7 @@ export default function VersionText({
   }
   return (
     <div>
+      {formatted}
       <button
         type="button"
         disabled={busy}

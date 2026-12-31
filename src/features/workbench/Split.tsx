@@ -177,28 +177,32 @@ export default function Split() {
           </label>
         </div>
       )}
-      {dual && open.length > 1 && first && other && [first, other].every((f) => canCompare(f)) && (
-        <details key={first.id + ':' + other.id}>
-          <summary>{t('Compare saved panes')}</summary>
-          <p>
-            Save both editors first. Compare {first.name} with {other.name}. Close and reopen the
-            comparison to refresh.
-          </p>
-          <VersionText
-            id={first.id}
-            input={{
-              name: other.name,
-              size: other.size,
-              arrayBuffer: async () => {
-                const file = await getFile(other.id);
-                if (!file || file.name !== other.name || file.size > 30000000)
-                  throw Error('Check the second file again.');
-                return file.blob.arrayBuffer();
-              },
-            }}
-          />
-        </details>
-      )}
+      {dual &&
+        open.length > 1 &&
+        first &&
+        other &&
+        [first, other].every((f) => canCompare(f) || /\.ocr$/i.test(f.name)) && (
+          <details key={first.id + ':' + other.id}>
+            <summary>{t('Compare saved panes')}</summary>
+            <p>
+              Save both editors first. Compare {first.name} with {other.name}. Close and reopen the
+              comparison to refresh.
+            </p>
+            <VersionText
+              id={first.id}
+              input={{
+                name: other.name,
+                size: other.size,
+                arrayBuffer: async () => {
+                  const file = await getFile(other.id);
+                  if (!file || file.name !== other.name || file.size > 30000000)
+                    throw Error('Check the second file again.');
+                  return file.blob.arrayBuffer();
+                },
+              }}
+            />
+          </details>
+        )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         {open.map((f) => (

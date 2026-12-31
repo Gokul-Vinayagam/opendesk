@@ -1,3 +1,4 @@
+import FormatReview from './review/FormatReview';
 import LineReview from './LineReview';
 import MergeText, { type MergeSource } from './MergeText';
 import { textRegions } from './reconcile';
@@ -49,6 +50,18 @@ export default function CompareLink({ binding }: { binding: Binding }) {
   }
   return (
     <div>
+      <FormatReview
+        id={binding.id}
+        input={{
+          name: binding.handle.name,
+          size: 0,
+          arrayBuffer: async () => {
+            const f = await binding.handle.getFile();
+            if (f.size > 30000000) throw Error('Compare versions up to 30 MB.');
+            return f.arrayBuffer();
+          },
+        }}
+      />
       <button disabled={busy} onClick={() => void read()}>
         {t('Compare versions')}
       </button>

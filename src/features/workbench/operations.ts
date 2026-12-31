@@ -5,6 +5,8 @@ export const operations = [
   'Hindi to English terms',
   'Tamil to Hindi terms',
   'Hindi to Tamil terms',
+  'fill fields in saved translations',
+  'flag inconsistent numbers',
   'audit saved translations',
   'check values in saved translations',
   'match sentences with saved translations',
