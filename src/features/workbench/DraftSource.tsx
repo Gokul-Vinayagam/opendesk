@@ -1,11 +1,25 @@
+import { readSource, type Passage } from './rich/content';
+import Preview from './rich/Preview';
+import { useWords } from '../../lib/locale';
 import { useState, useEffect } from 'react';
 import { listCards, type FileInfo } from '../../lib/storage';
 import { readable, extract } from './source';
-export default function DraftSource({ append }: { append: (value: string) => void }) {
+export default function DraftSource({
+  append,
+  formatted,
+}: {
+  append: (value: string) => void;
+  formatted: (value: Passage) => void;
+}) {
+  const t = useWords();
+  const [rich, enable] = useState(false),
+    [document, show] = useState<Passage>();
+
   const [files, set] = useState<FileInfo[]>([]),
     [id, select] = useState(''),
     [text, preview] = useState(''),
     [error, say] = useState('');
+  const supported = /\.(docx|opendoc|rtf|odt)$/i.test(files.find((f) => f.id === id)?.name ?? '');
   useEffect(() => {
     void listCards()
       .then((rows) => set(rows.filter(readable)))
@@ -13,7 +27,16 @@ export default function DraftSource({ append }: { append: (value: string) => voi
   }, []);
   useEffect(() => {
     const c = new AbortController();
-    if (id)
+    if (id && rich) {
+      void readSource(id, c.signal)
+        .then((v) => {
+          if (!c.signal.aborted) show(v);
+        })
+        .catch((e) => {
+          if (!c.signal.aborted)
+            say(e instanceof Error ? e.message : 'Could not read this source.');
+        });
+    } else if (id)
       void extract(id, c.signal)
         .then((s) => {
           if (!c.signal.aborted) preview(s);
@@ -22,7 +45,7 @@ export default function DraftSource({ append }: { append: (value: string) => voi
           if (!c.signal.aborted) say(e.message);
         });
     return () => c.abort();
-  }, [id]);
+  }, [id, rich]);
   return (
     <details>
       <summary>Bring a document into this draft</summary>
@@ -36,6 +59,8 @@ export default function DraftSource({ append }: { append: (value: string) => voi
         onChange={(e) => {
           preview('');
           say('');
+          enable(false);
+          show(undefined);
           select(e.target.value);
         }}
       >
@@ -46,7 +71,48 @@ export default function DraftSource({ append }: { append: (value: string) => voi
           </option>
         ))}
       </select>
-      {id && (
+      {supported && (
+        <label>
+          <input
+            type="checkbox"
+            checked={rich}
+            onChange={(e) => {
+              enable(e.target.checked);
+              show(undefined);
+              preview('');
+              say('');
+            }}
+          />
+          {t('Preview with formatting')}
+        </label>
+      )}
+      {rich && document && (
+        <>
+          <p>
+            Only the previewed text and supported styles will be shared. Tables become tab-separated
+            lines. Page layout, images and comments are omitted.
+          </p>
+          <Preview source={document} label={t('Preview with formatting')} />
+          <button
+            type="button"
+            disabled={!document.text.trim()}
+            onClick={() => {
+              try {
+                formatted(document);
+                show(undefined);
+                enable(false);
+                select('');
+                say('');
+              } catch (e) {
+                say(e instanceof Error ? e.message : 'Cannot append this document.');
+              }
+            }}
+          >
+            {t('Append formatted text')}
+          </button>
+        </>
+      )}
+      {id && !rich && (
         <>
           <textarea
             aria-label="Preview before sharing"

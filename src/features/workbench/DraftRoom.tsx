@@ -1,3 +1,6 @@
+import Editor from './rich/Editor';
+import { appendRich } from './rich/content';
+import { remap } from './rich/selection';
 import DraftHistory from './DraftHistory';
 import SharedTable from './SharedTable';
 import DraftSource from './DraftSource';
@@ -16,8 +19,9 @@ export default function DraftRoom() {
   return (
     <>
       <p>
-        Write together in plain text. Use the same draft name in another tab or connect a trusted
-        peer. Changes merge by character. Deleted text remains in the shared history.
+        Select text to format it together. Heading applies to whole lines. Use the same draft name
+        in another tab or connect a trusted peer. Changes merge by character. Deleted text remains
+        in the shared history.
       </p>
       <div className="pair">
         <label>
@@ -73,20 +77,17 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
     set(next);
     link('');
     const area = input.current;
-    if (area && document.activeElement === area && area.value === before.text) {
-      const pos = area.selectionStart;
-      const left = before.keys[Array.from(before.text.slice(0, pos)).length - 1];
-      const i = next.keys.indexOf(left);
-      const caret =
-        left === undefined
-          ? 0
-          : i === -1
-            ? Math.min(pos, next.text.length)
-            : Array.from(next.text)
-                .slice(0, i + 1)
-                .join('').length;
+    if (
+      area &&
+      area.value === before.text &&
+      (document.activeElement === area || area.selectionStart !== area.selectionEnd) &&
+      before.text !== next.text
+    ) {
+      const [a, b] = remap(before, next, area.selectionStart, area.selectionEnd);
+      const direction = area.selectionDirection;
       requestAnimationFrame(() => {
-        if (area.value === next.text) area.setSelectionRange(caret, caret);
+        if (state.current === next && area.value === next.text)
+          area.setSelectionRange(a, b, direction);
       });
     }
     return true;
@@ -171,6 +172,7 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
       </div>
       {ready && (
         <DraftSource
+          formatted={(value) => receive([appendRich(state.current, value, author)])}
           append={(value) => {
             const before = state.current;
             receive([revise(before, [before.text, value].filter(Boolean).join('\n\n'), author)]);
@@ -188,26 +190,18 @@ function Pad({ room, author, leave }: { room: string; author: string; leave: () 
         />
       )}
       <Presence author={author} room={'pad:' + room} typing={dirty} />
-      <label>
-        Shared text
-        <textarea
-          aria-label="Shared text"
-          ref={input}
-          rows={12}
-          value={data.text}
-          disabled={!ready}
-          maxLength={50000}
-          onChange={(e) => {
-            try {
-              const change = revise(state.current, e.target.value, author);
-              warn('');
-              receive([change]);
-            } catch (err) {
-              warn(err instanceof Error ? err.message : 'Unable to edit.');
-            }
-          }}
-        />
-      </label>
+      <Editor
+        data={data}
+        input={input}
+        ready={ready}
+        author={author}
+        send={(base, edit) => {
+          if (state.current !== base)
+            throw Error('The draft changed. Select the current text and try again.');
+          warn('');
+          receive([edit]);
+        }}
+      />
       <p role="status">
         {status} · {data.edits.length.toLocaleString()} edits · {data.text.length.toLocaleString()}{' '}
         characters{data.edits.length ? ' · Last edit by ' + data.edits.at(-1)?.author : ''}

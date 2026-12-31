@@ -1,4 +1,5 @@
-import { combine, revise, type Draft, type Edit } from './draft';
+import { styleInsert, undoStyles } from './rich/marks';
+import { combine, emptyEdit, type Draft, type Edit } from './draft';
 
 const conflict = (): never => {
   throw Error('This edit overlaps another change. Save the earlier version as a copy instead.');
@@ -14,12 +15,18 @@ export function inverseEdit(current: Draft, index: number, author: string) {
   const edit = current.edits[index];
   if (!edit) return conflict();
   const old = combine(current.edits.slice(0, index));
+  if (edit.styles && !edit.text && !edit.remove.length) {
+    const undo = undoStyles(current, old, index, emptyEdit(current, author));
+    return { undo, result: combine(current.edits, [undo]).text };
+  }
   const removed = deletedKeys(edit);
   const start = edit.after ? old.keys.indexOf(edit.after) + 1 : 0;
   if (
     removed.length &&
     ((edit.after && !start) || removed.some((k, i) => old.keys[start + i] !== k))
   )
+    return conflict();
+  if (current.edits.slice(index + 1).some((e) => e.styles?.some(([id]) => id === edit.id)))
     return conflict();
   const inserted = Array.from(edit.text);
   const pos = inserted.length
@@ -42,12 +49,15 @@ export function inverseEdit(current: Draft, index: number, author: string) {
   const text = Array.from(old.text)
     .slice(start, start + removed.length)
     .join('');
-  const undo: Edit = {
-    ...revise(current, current.text, author),
-    after: current.keys[pos - 1] ?? '',
-    text,
-    remove: inserted.length ? [[edit.id, 0, inserted.length]] : [],
-  };
+  const undo: Edit = styleInsert(
+    {
+      ...emptyEdit(current, author),
+      after: current.keys[pos - 1] ?? '',
+      text,
+      remove: inserted.length ? [[edit.id, 0, inserted.length]] : [],
+    },
+    removed.map((key) => old.styles.get(key) ?? 0),
+  );
   const result = combine(current.edits, [undo]).text;
   const expected = Array.from(current.text);
   expected.splice(pos, inserted.length, text);

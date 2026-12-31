@@ -96,7 +96,21 @@ Open **Workbench → Shared draft**. Enter a name and choose **Open shared draft
 - Pair a trusted peer on a reachable network. Exchange the invitation and response privately. Connection codes can contain network addresses. This connection has no relay.
 - Connect a dedicated folder for the draft on each device. A cloud app may mirror the folder. Each session writes its own revision log. OpenDesk merges matching logs every ten seconds while the panel is open. Use a fresh folder for each unrelated draft. Files in the same folder are combined regardless of the local room name.
 
-Both options share the entire edit history, including deleted text. Disconnecting leaves existing copies in place. Save a text copy and open it in Writer to format the result. The shared draft has a limit of 5,000 edits or 50,000 inserted characters including deletions. Start a fresh room before reaching that limit.
+Both options share the entire edit history, including deleted text. Disconnecting leaves existing copies in place. Choose **Export formatted draft** for an independent editable copy. The shared draft has a limit of 5,000 edits or 50,000 inserted characters including deletions. Start a fresh room before reaching that limit.
+
+## Format a shared draft
+
+Use the same current version of OpenDesk on every device before sharing formatted edits. Earlier clients only understand plain text and can drop formatting. Save a separate snapshot before switching devices.
+
+1. Open **Workbench → Shared draft** and select text in the editor. Use bold, italic, underline, strikethrough or highlight. Ctrl or Command with B, I or U works on selected text. **Heading** applies to the lines touched by the selection or the line containing the cursor. Use **Select all text** on a phone.
+2. Check the **Formatted preview** below the plain-text input. Long previews have sections. Each style follows the original characters when another person types before them. Concurrent changes to distinct styles combine. Conflicting choices on one style follow the edit history’s merge order.
+3. To import a passage, open **Bring a document into this draft**, choose a Writer, DOCX, RTF or ODT file and turn on **Preview with formatting**. Only append the passage after review. Tables become tab-separated text. Images, comments, links and page layouts are omitted. Headings share one level and highlighting uses one color.
+4. **Draft selection tools** runs an operation or installed recipe on your selection in a local worker. Try proofreading, joining words split by OCR, applying saved translations or extracting tasks. Preview results and check flagged values. Replacing or appending publishes the result to everyone. If the draft changes, preview again. Replacement retains styles common to the selection on the first line. Shared table updates can change the formatting of rewritten cells.
+5. Use **Draft history** to preview a past edit, export it or undo it. Undo refuses overlapping changes. Shared edit logs contain earlier text even after it is deleted. To send only the current document, export a snapshot.
+
+**Export formatted draft** saves a separate file in All files. Use **Download snapshot** to copy it to your device. Writer and DOCX keep supported styles. PDF uses the browser layout. Slides uses headings as titles and splits long outlines. Sheets uses tabs as columns with literal values and whole-cell styling. HTML, Markdown, ODT and RTF retain different subsets of formatting. Check fit and pagination before sharing.
+
+Formatting is limited to 5,000 ranges per edit, 20,000 combined deletion and style ranges, and 500,000 character formatting operations across a draft history. The 50,000 inserted-character and 5,000 edit limits still apply. This feature does not synchronize complete Writer page layouts, sheet calculations or slide canvases.
 
 ## Reviewing individual edits
 

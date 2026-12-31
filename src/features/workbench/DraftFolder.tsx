@@ -43,7 +43,7 @@ export default function DraftFolder({
           if (++n > 64) throw Error('Use a dedicated folder with at most 64 draft histories.');
           const file = await h.getFile();
           total += file.size;
-          if (file.size > 3000000 || total > 16000000)
+          if (file.size > 5000000 || total > 16000000)
             throw Error('Folder history is too large. Start a fresh draft.');
           const key = file.lastModified + '-' + file.size;
           if (seen.get(h.name) === key || !file.size) continue;
