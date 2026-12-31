@@ -1,3 +1,4 @@
+import { pptxFrame } from './pptxFrame';
 import { currentRuns } from '../converter/richText';
 import { writeShow } from './pptxShow';
 import { isMedia, mediaExtension } from './media';
@@ -9,13 +10,9 @@ export async function pptxExport(input: Deck) {
   checkExpandedDeck(input);
   const d = readDeck(JSON.stringify(input)),
     p = new PptxGenJS();
-  p.defineLayout({
-    name: 'OPENDESK',
-    width: d.widthInches ?? 13.333333,
-    height: d.widthInches ? (d.widthInches * 9) / 16 : 7.5,
-  });
+  const { width, height, ratio, position } = pptxFrame(d);
+  p.defineLayout({ name: 'OPENDESK', width, height });
   p.layout = 'OPENDESK';
-  const ratio = ((d.widthInches ?? 1280 / 96) * 96) / 1280;
   p.author = 'OpenDesk';
   p.title = d.name;
   for (const s of d.slides) {
@@ -45,10 +42,7 @@ export async function pptxExport(input: Deck) {
           : to >= 0
             ? { hyperlink: { slide: to + 1 } }
             : {}),
-        x: (o.x * ratio) / 96,
-        y: (o.y * ratio) / 96,
-        w: (o.width * ratio) / 96,
-        h: (o.height * ratio) / 96,
+        ...position(o),
         rotate: o.rotation,
       };
       if (isMedia(o)) {

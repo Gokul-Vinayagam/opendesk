@@ -8,11 +8,11 @@ export function readRunning(
   parts: Record<string, string>,
 ) {
   const sections = descendants(xmlDocument(source), 'sectPr');
-  if (sections.length !== 1) return;
+  if (!sections.length || sections.length > 200) return;
   const section = sections[0];
   const links = relations ? descendants(xmlDocument(relations), 'Relationship') : [];
-  function text(kind: string, type: string) {
-    const ref = children(section, kind + 'Reference').find((n) => attribute(n, 'type') === type);
+  function text(kind: string, type: string, part = section) {
+    const ref = children(part, kind + 'Reference').find((n) => attribute(n, 'type') === type);
     if (!ref) return;
     const id = attribute(ref, 'id');
     const rel = links.find((n) => attribute(n, 'Id') === id);
@@ -29,6 +29,17 @@ export function readRunning(
       numbers: info.numbers,
       totalPages: 'totalPages' in info && info.totalPages === true,
     };
+  }
+  for (const kind of ['header', 'footer']) {
+    for (const type of ['default', 'even']) {
+      const describe = (xml?: string) =>
+        JSON.stringify(kind === 'header' ? runningText(xml) : footerInfo(xml));
+      const expected = describe(text(kind, type));
+      for (const part of sections.slice(1)) {
+        const xml = text(kind, type, part);
+        if (xml && describe(xml) !== expected) return false;
+      }
+    }
   }
   Object.assign(setup, read('default'));
   const settings = parts['word/settings.xml'];

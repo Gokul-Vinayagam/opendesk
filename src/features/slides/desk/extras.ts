@@ -10,6 +10,8 @@ export type DeckExtras = {
   attachments?: { id: string; name: string }[];
   printStyle?: { title: string; footer: string; count: number; notes: boolean };
   widthInches?: number;
+  heightInches?: number;
+  restoreFrame?: boolean;
 };
 export type Appearance = {
   link?: string;
@@ -44,6 +46,9 @@ export function validateExtras(d: DeckExtras) {
   const { shows, attachments, printStyle: p } = d;
   if (
     !metric(d.widthInches, 4, 40) ||
+    !metric(d.heightInches, 2, 40) ||
+    !bool(d.restoreFrame) ||
+    (d.restoreFrame && (!d.widthInches || !d.heightInches)) ||
     (shows !== undefined &&
       (!Array.isArray(shows) ||
         shows.length > 32 ||

@@ -12,6 +12,7 @@ export function contentLines(source: string) {
   const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
   let i = 0,
     array = false,
+    marked = 0,
     tokens = 0;
   while (i < source.length) {
     const c = source[i];
@@ -53,11 +54,23 @@ export function contentLines(source: string) {
       args.push(item);
       continue;
     }
-    if (
-      array ||
-      !/^[A-Za-z][A-Za-z0-9]*\*?$|^'$/.test(item) ||
-      /^(BI|EI|ID|BMC|BDC|EMC|BX|EX)$/.test(item)
-    )
+    if (item === '"') {
+      if (
+        array ||
+        args.length !== 3 ||
+        !number.test(args[0]) ||
+        !number.test(args[1]) ||
+        textOperator(args[2] + ' Tj', []) === undefined
+      )
+        unsupported();
+      commands.push(args[0] + ' Tw', args[1] + ' Tc', 'T*', args[2] + ' Tj');
+      args.length = 0;
+      continue;
+    }
+    if (item === 'BMC' && (args.length !== 1 || !/^\/[\w-]+$/.test(args[0]) || ++marked > 64))
+      unsupported();
+    if (item === 'EMC' && (args.length || --marked < 0)) unsupported();
+    if (array || !/^[A-Za-z][A-Za-z0-9]*\*?$|^'$/.test(item) || /^(BI|EI|ID|BDC|BX|EX)$/.test(item))
       unsupported();
     const command = [...args, item].join(' ');
     if (['TJ', 'Tj', "'"].includes(item)) {
@@ -68,6 +81,6 @@ export function contentLines(source: string) {
     commands.push(command);
     args.length = 0;
   }
-  if (args.length || array) unsupported();
+  if (args.length || array || marked) unsupported();
   return commands.join('\n');
 }

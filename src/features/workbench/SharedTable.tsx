@@ -124,7 +124,14 @@ export default function SharedTable({
               </table>
             </div>
             {/(^|[\t\n])=/.test(text) && <FormulaReview key={text} text={text} />}
-            <FilteredCopy key={cols} rows={rows} cols={cols} busy={busy} save={save} />
+            <FilteredCopy
+              key={cols}
+              rows={rows}
+              cols={cols}
+              busy={busy}
+              save={save}
+              update={change}
+            />
             <div className="actions">
               <button
                 disabled={!last || last.after !== text}

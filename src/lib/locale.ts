@@ -1,5 +1,7 @@
+import { correctionWords } from './correctionWords';
 import { usePreferences } from './store';
 const words = {
+  ...correctionWords,
   'Match number': ['பொருத்த எண்', 'मिलान संख्या'],
   'Draft history': ['வரைவு வரலாறு', 'मसौदे का इतिहास'],
   'Preview edit': ['திருத்தத்தைப் பார்வையிடு', 'बदलाव देखें'],

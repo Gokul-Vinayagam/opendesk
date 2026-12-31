@@ -1,3 +1,4 @@
+import LineReview from './LineReview';
 import MergeText, { type MergeSource } from './MergeText';
 import { textRegions } from './reconcile';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { compare, type Binding } from './deviceUpdate';
 import { useWords } from '../../lib/locale';
 import { differences, projectLines } from './projectText';
 export default function CompareLink({ binding }: { binding: Binding }) {
+  const [blocks, review] = useState<{ local: string[]; device: string[] }>();
   const [source, merge] = useState<MergeSource>();
   const t = useWords(),
     [preview, show] = useState<ReturnType<typeof differences>>(),
@@ -14,6 +16,7 @@ export default function CompareLink({ binding }: { binding: Binding }) {
     lock(true);
     say('Reading saved versions…');
     show(undefined);
+    review(undefined);
     merge(undefined);
     try {
       const { local, file, hash, device } = await compare(binding);
@@ -23,6 +26,11 @@ export default function CompareLink({ binding }: { binding: Binding }) {
       ]);
       const result = differences(a, b);
       show(result);
+      if (
+        (result.left || result.right) &&
+        [a, b].every((v) => v.length <= 20000 && v.reduce((n, s) => n + s.length, 0) <= 500000)
+      )
+        review({ local: a, device: b });
       if (
         (result.left || result.right) &&
         [local, file].every((f) => /\.(txt|md)$/i.test(f.name) && f.size <= 1000000)
@@ -56,6 +64,7 @@ export default function CompareLink({ binding }: { binding: Binding }) {
             Device · {preview.right} lines
             <textarea readOnly rows={5} value={preview.device} />
           </label>
+          {blocks && <LineReview {...blocks} />}
           {source && <MergeText source={source} binding={binding} />}
           <button
             onClick={() => {

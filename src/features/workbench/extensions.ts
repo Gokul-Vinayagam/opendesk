@@ -1,3 +1,4 @@
+import { cleanRows, defaults } from './cleanRows';
 import { csvToTabs } from './incoming';
 import { transformTable } from './transformTable';
 import { auditLines } from './audit';
@@ -49,6 +50,18 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       case 'CSV to TSV':
         lines = csvToTabs(lines.join('\n'));
         break;
+      case 'remove repeated TSV headings':
+      case 'pad short TSV rows':
+      case 'collapse repeated TSV spaces': {
+        const data = lines.map((line) => line.split('\t'));
+        lines = cleanRows(data, 1, {
+          ...defaults,
+          repeated: step === 'remove repeated TSV headings',
+          pad: step === 'pad short TSV rows',
+          spaces: step === 'collapse repeated TSV spaces',
+        }).output.map((row) => row.join('\t'));
+        break;
+      }
       case 'fill down first TSV column':
       case 'sort TSV records by first column':
       case 'trim TSV cells':

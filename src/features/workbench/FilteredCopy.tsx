@@ -8,10 +8,12 @@ export default function FilteredCopy({
   cols,
   busy,
   save,
+  update,
 }: {
   rows: string[][];
   cols: number;
   busy: boolean;
+  update: (rows: string[][]) => void;
   save: (slides: boolean, data: string[][]) => Promise<void>;
 }) {
   const t = useWords(),
@@ -90,6 +92,22 @@ export default function FilteredCopy({
       </p>
       <RowAudit
         rows={subset}
+        correction={
+          !order && !query && mode === 'contains' && subset.length === rows.length
+            ? {
+                label: t('Apply to shared draft'),
+                apply: (data) => {
+                  if (
+                    data.some((r) => r.some((v) => v.length > 2000)) ||
+                    data.map((r) => r.join('\t')).join('\n').length > 50000
+                  )
+                    throw Error('Keep cells under 2,000 characters and the draft within 50,000.');
+                  if (confirm('Apply these corrections for everyone in the shared draft?'))
+                    update(data);
+                },
+              }
+            : undefined
+        }
         header={Number(header)}
         action={{
           label: t('Save reviewed slides'),
