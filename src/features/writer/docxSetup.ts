@@ -4,9 +4,36 @@ import { attribute, children, descendants, xmlDocument } from '../converter/xml'
 export function docxSetup(source: string): PageSetup | undefined {
   if (!source || source.length > 2_000_000) return;
   const sections = descendants(xmlDocument(source), 'sectPr');
-  if (sections.length !== 1) return;
-  const section = sections[0],
-    size = children(section, 'pgSz')[0],
+  if (!sections.length || sections.length > 200) return;
+  const setup = sectionSetup(sections[0]);
+  if (sections.length > 1) {
+    const geometry = (section: Element) => {
+      const v = sectionSetup(section);
+      const size = children(section, 'pgSz')[0];
+      return JSON.stringify([
+        size && attribute(size, 'w'),
+        size && attribute(size, 'h'),
+        v.size,
+        v.landscape,
+        { ...v.design, start: undefined },
+      ]);
+    };
+    const signature = geometry(sections[0]);
+    if (
+      sections
+        .slice(1)
+        .some(
+          (s) =>
+            geometry(s) !== signature ||
+            children(s, 'pgNumType').some((n) => attribute(n, 'start')),
+        )
+    )
+      return;
+  }
+  return setup;
+}
+function sectionSetup(section: Element) {
+  const size = children(section, 'pgSz')[0],
     margin = children(section, 'pgMar')[0];
   const setup: PageSetup = { ...defaultSetup, design: {} };
   if (size) {

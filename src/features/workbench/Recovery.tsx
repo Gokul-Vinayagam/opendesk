@@ -1,3 +1,4 @@
+import VersionText from './VersionText';
 import { Link } from 'react-router-dom';
 import { fileRoute } from '../../lib/fileRoute';
 import { projectType } from '../ocr/types';
@@ -59,6 +60,16 @@ export default function Recovery() {
               <div className="item" key={x.key}>
                 <strong>{x.name}</strong> · {new Date(x.at).toLocaleString()} ·{' '}
                 {x.size.toLocaleString()} bytes
+                {!bin && (
+                  <VersionText
+                    id={x.id}
+                    input={{
+                      name: x.name,
+                      size: x.size,
+                      arrayBuffer: async () => (await retrieve(x.key)).blob.arrayBuffer(),
+                    }}
+                  />
+                )}
                 <div className="actions">
                   {x.type !== projectType && (
                     <button

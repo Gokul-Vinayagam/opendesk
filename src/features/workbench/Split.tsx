@@ -1,9 +1,11 @@
+import { canCompare } from './projectText';
+import VersionText from './VersionText';
 import Layouts, { type Layout } from './Layouts';
 import TemplateCopy from './TemplateCopy';
 import { useWords } from '../../lib/locale';
 import { useState, useEffect } from 'react';
 import { useBlocker, useBeforeUnload } from 'react-router-dom';
-import { getSetting, putSetting, listCards, type FileInfo } from '../../lib/storage';
+import { getFile, getSetting, putSetting, listCards, type FileInfo } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 const message = 'Close the editors? Save changes in every tab first. Unsaved edits may be lost.';
 export default function Split() {
@@ -55,6 +57,10 @@ export default function Split() {
     say(restored.length === layout.ids.length ? '' : 'Some files are no longer available.');
   }
   if (window.self !== window.top) return <p>Open Split view in the main window.</p>;
+  const first = open.find((f) => f.id === active);
+  const other =
+    open.find((f) => f.id === pin && f.id !== active) ??
+    open[(open.findIndex((f) => f.id === active) + 1) % open.length];
   return (
     <>
       <p>
@@ -172,6 +178,28 @@ export default function Split() {
             />
           </label>
         </div>
+      )}
+      {dual && open.length > 1 && first && other && [first, other].every((f) => canCompare(f)) && (
+        <details key={first.id + ':' + other.id}>
+          <summary>{t('Compare saved panes')}</summary>
+          <p>
+            Save both editors first. Compare {first.name} with {other.name}. Close and reopen the
+            comparison to refresh.
+          </p>
+          <VersionText
+            id={first.id}
+            input={{
+              name: other.name,
+              size: other.size,
+              arrayBuffer: async () => {
+                const file = await getFile(other.id);
+                if (!file || file.name !== other.name || file.size > 30000000)
+                  throw Error('Check the second file again.');
+                return file.blob.arrayBuffer();
+              },
+            }}
+          />
+        </details>
       )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">

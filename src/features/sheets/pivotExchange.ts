@@ -44,14 +44,23 @@ export function labelItems(labels: Map<string, number>, sheet: Sheet, results: R
 
 export class PivotAxis {
   labels = new Map<string, number>();
+  private numbers?: boolean;
   private seen = new Set<string>();
   constructor(
     readonly field: number,
     readonly column = false,
   ) {}
   index(v: unknown) {
-    if (typeof v !== 'string' || !v.trim())
-      throw Error('Use nonempty text labels on both pivot axes.');
+    const numeric = typeof v === 'number' && Number.isFinite(v);
+    if (
+      (!numeric && (typeof v !== 'string' || !v.trim())) ||
+      (this.numbers !== undefined && numeric !== this.numbers)
+    )
+      throw Error('Use either nonempty text or numbers consistently within each pivot axis.');
+    this.numbers = numeric;
+    return this.register(String(v));
+  }
+  private register(v: string) {
     if (!this.labels.has(v)) {
       if (this.seen.has(v.toLowerCase()))
         throw Error('Combine labels differing only in capitalization.');
@@ -60,7 +69,23 @@ export class PivotAxis {
     }
     return '<x v="' + this.labels.get(v) + '"/>';
   }
-  cache(xml: (s: string) => string) {
+  cache(xml: (s: string | number) => string) {
+    if (this.numbers) {
+      const values = Array.from(this.labels.keys(), Number);
+      return (
+        '<sharedItems containsSemiMixedTypes="0" containsString="0" containsNumber="1" containsInteger="' +
+        Number(values.every(Number.isInteger)) +
+        '" minValue="' +
+        Math.min(...values) +
+        '" maxValue="' +
+        Math.max(...values) +
+        '" count="' +
+        values.length +
+        '">' +
+        values.map(xml).join('') +
+        '</sharedItems>'
+      );
+    }
     return (
       '<sharedItems count="' +
       this.labels.size +

@@ -1,5 +1,9 @@
 # OpenDesk
 
+**Review files and correct rows** · In Split view, compare the saved files in both panes. In Recovery and Folder sync, open **Compare saved text** and choose individual changes for a separate text copy. In a table review, open **Clean up rows** to preview corrections before using them in a shared draft, OCR table, translation list, template run, research notes or PDF batch.
+
+**Office and PDF exchange** · Writer can restore next-page sections in simple DOCX files with matching layouts. Sheets keeps numeric labels in supported refreshable XLSX pivots. Slides can export standard, square and portrait PPTX files. PDF Studio preserves spacing when editing supported double-quoted text commands. [Read the steps and limits for all 20 areas](docs/suite-advances.md#review-and-exchange-workflows).
+
 **Correct one change at a time** · In PDF Studio, enter a **Match number** to edit just one repeated phrase. Check the page and surrounding text before saving a separate copy. In **Shared draft → Draft history**, filter by author, save an earlier version or preview an undo that preserves unrelated changes. In Sheets, select a table without headings and use **Lookup → Build an XLOOKUP** to return several cells at once. [Examples and limits](docs/suite-advances.md#reviewing-individual-edits)
 
 **Use reviewed records directly** · Choose **Load a table** to read a CSV, TSV or workbook range from this device or your OpenDesk files. Match records under **Check rows before export**. Use the reviewed values in an OCR preview, translation memory, template batch or blank PDF form batch. Save shared records as separate slides. [See the steps and current limits by area](docs/suite-advances.md#using-reviewed-records).

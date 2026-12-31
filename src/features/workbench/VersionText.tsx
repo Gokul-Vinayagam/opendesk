@@ -1,10 +1,11 @@
+import LineReview from './LineReview';
 import RowAudit from './RowAudit';
 import { tableInput, type TableInput } from './tableInput';
 import { incomingRows } from './incoming';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getFile } from '../../lib/storage';
 import { useWords } from '../../lib/locale';
-import { differences, projectLines } from './projectText';
+import { differences, projectLines, canCompare } from './projectText';
 import { digest } from './snapshot';
 type Input = { name: string; arrayBuffer: () => Promise<ArrayBuffer>; size: number };
 export default function VersionText({
@@ -16,39 +17,55 @@ export default function VersionText({
   input: Input;
   hash?: string;
 }) {
+  const controller = useRef<AbortController>();
+  useEffect(() => () => controller.current?.abort(), []);
+  const [blocks, setBlocks] = useState<{ local: string[]; device: string[] }>();
   const t = useWords(),
     [preview, show] = useState<ReturnType<typeof differences>>(),
     [busy, lock] = useState(false),
     [error, say] = useState('');
   const [tables, compareTables] = useState<{ rows: string[][]; initial: TableInput }>();
-  if (
-    !/\.(opendoc|opensheet|openslides|odt|rtf|txt|md|csv|tsv)$/i.test(input.name) ||
-    input.size > 30000000
-  )
-    return null;
+  if (!canCompare(input)) return null;
   async function compare() {
+    const request = new AbortController();
+    controller.current = request;
+    const signal = request.signal;
     compareTables(undefined);
+    setBlocks(undefined);
     lock(true);
     say('');
     try {
       const local = await getFile(id);
-      if (!local || !/\.(opendoc|opensheet|openslides|odt|rtf|txt|md|csv|tsv)$/i.test(local.name))
-        throw Error('Check the saved file again.');
+      if (!local || !canCompare(local)) throw Error('Check the saved file again.');
+      signal.throwIfAborted();
       const blob = new Blob([await input.arrayBuffer()]);
+      signal.throwIfAborted();
       if (hash && (await digest(blob)) !== hash)
         throw Error('File changed. Check the selection again.');
-      const left = await projectLines(local),
-        right = await projectLines({ name: input.name, blob });
+      const left = await projectLines(local, false, signal),
+        right = await projectLines({ name: input.name, blob }, false, signal);
+      signal.throwIfAborted();
+      if (
+        [left, right].every(
+          (v) => v.length <= 20000 && v.reduce((n, s) => n + s.length, 0) <= 500000,
+        )
+      )
+        setBlocks({ local: left, device: right });
       show(differences(left, right));
       if ([input.name, local.name].every((name) => /\.(csv|tsv)$/i.test(name))) {
-        const signal = new AbortController().signal;
         const a = await tableInput(local.blob, local.name, 1, '', signal);
         const b = await tableInput(blob, input.name, 1, '', signal);
         const rows = incomingRows(a.raw, a.csv);
         if (rows.length > 1) compareTables({ rows, initial: b });
       }
     } catch (e) {
-      say(e instanceof Error ? e.message : 'Could not compare text.');
+      say(
+        signal.aborted
+          ? 'Comparison stopped.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not compare text.',
+      );
     } finally {
       lock(false);
     }
@@ -64,11 +81,21 @@ export default function VersionText({
       >
         {busy ? '…' : t('Compare saved text')}
       </button>
+      {busy && (
+        <button type="button" onClick={() => controller.current?.abort()}>
+          Stop comparison
+        </button>
+      )}
       {error && <p role="alert">{error}</p>}
       {preview && (
         <div>
+          <p>
+            Saved text snapshot only. Formatting, artwork and unsupported content can differ.
+            Recheck after edits.
+          </p>
           {preview.left || preview.right ? (
             <>
+              {blocks && <LineReview {...blocks} />}
               <p>
                 Changed region after trimming matching lines at the beginning and end. Up to 30
                 lines per version and 300 characters per line.

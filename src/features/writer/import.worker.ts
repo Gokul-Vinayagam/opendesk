@@ -32,7 +32,7 @@ self.onmessage = async ({ data }: MessageEvent<ArrayBuffer>) => {
       );
     if (Object.keys(entries).some((key) => /header|footer/.test(key)))
       warnings.push(
-        'Review headers and footers in Layout. Only simple single-section text can be imported.',
+        'Review headers and footers in Layout. Only simple shared running text can be imported.',
       );
     if (/<w:(drawing|pict|sdt|fldChar|commentRangeStart)\b/.test(xml))
       warnings.push(

@@ -3,18 +3,21 @@ import { useState, useMemo, lazy, Suspense } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
 import { auditRows } from './audit';
+const CleanTable = lazy(() => import('./CleanTable'));
 const CompareRows = lazy(() => import('./CompareRows'));
 export default function RowAudit({
   rows,
   header,
   offset = 0,
   action,
+  correction = action,
   initial,
 }: {
   rows: string[][];
   header: number;
   offset?: number;
   action?: TableAction;
+  correction?: TableAction;
   initial?: TableInput;
 }) {
   const t = useWords(),
@@ -22,7 +25,13 @@ export default function RowAudit({
     [key, choose] = useState(0),
     [search, find] = useState(''),
     [count, show] = useState(20);
-  const width = rows.reduce((n, r) => Math.max(n, r.length), 0);
+  const width = useMemo(
+    () =>
+      open
+        ? rows.reduce((n, r) => Math.max(n, r.length), 0)
+        : rows[header]?.length || rows[0]?.length || rows.find((r) => r.length)?.length || 0,
+    [open, rows, header],
+  );
 
   const index = key < width ? key : 0;
   const names = Array.from(
@@ -83,6 +92,13 @@ export default function RowAudit({
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
           <Suspense fallback={<p>Loading comparison…</p>}>
+            <CleanTable
+              rows={rows}
+              names={names}
+              header={header}
+              offset={offset}
+              action={correction}
+            />
             <CompareRows
               action={action}
               initial={initial}

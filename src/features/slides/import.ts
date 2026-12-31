@@ -17,10 +17,17 @@ function fromSlides(parsed: ParsedSlide[], name: string): Deck {
   if (
     width >= 384 &&
     width <= 3840 &&
-    Math.abs(width * 9 - height * 16) < 0.01 &&
+    height >= 192 &&
+    height <= 3840 &&
     parsed.every((p) => p.width === width && p.height === height)
-  )
+  ) {
     d.widthInches = width / 96;
+    if (Math.abs(width * 9 - height * 16) >= 0.01) {
+      d.heightInches = height / 96;
+      d.restoreFrame = true;
+    }
+  }
+
   const pages = parsed.map(() => slide());
   d.slides = parsed.map((p, index) => {
     if (p.unsupported.length)

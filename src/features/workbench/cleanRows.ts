@@ -1,0 +1,87 @@
+export type CleanOptions = {
+  column: number;
+  find: string;
+  value: string;
+  whole: boolean;
+  trim: boolean;
+  spaces: boolean;
+  pad: boolean;
+  empty: boolean;
+  repeated: boolean;
+  duplicates: boolean;
+  fill: boolean;
+};
+export const defaults: CleanOptions = {
+  column: 0,
+  find: '',
+  value: '',
+  whole: true,
+  trim: false,
+  spaces: false,
+  pad: false,
+  empty: false,
+  repeated: false,
+  duplicates: false,
+  fill: false,
+};
+const heading = (row: string[]) =>
+  JSON.stringify(row.map((v) => v.trim().replace(/\s+/g, ' ').normalize().toLowerCase()));
+export function cleanRows(rows: string[][], header: number, options: CleanOptions) {
+  const o = options;
+  const output = rows.slice(0, header);
+  const changes: { index: number; before: string[]; after?: string[] }[] = [];
+  const seen = new Set<string>();
+  const width = rows.reduce((n, r) => Math.max(n, r.length), 0);
+  if (width > 100 || rows.length > 8000 || rows.length * width > 50000)
+    throw Error('Limit the preview to 8,000 rows, 100 columns and 50,000 cells.');
+  const headings = output.map(heading);
+  let last = '',
+    size = 0;
+  for (let i = header; i < rows.length; i++) {
+    const source = rows[i];
+    if (
+      o.repeated &&
+      header &&
+      headings.every((h, j) => rows[i + j] && heading(rows[i + j]) === h)
+    ) {
+      for (let j = 0; j < header; j++) changes.push({ index: i + j, before: rows[i + j] });
+      i += header - 1;
+      last = '';
+      continue;
+    }
+    const row = source.map((v) => {
+      const text = o.spaces ? v.replace(/[ \u00a0]+/g, ' ') : v;
+      return o.trim ? text.trim() : text;
+    });
+    if (o.pad) while (row.length < width) row.push('');
+    const cell = row[o.column];
+    if (o.find && cell !== undefined) {
+      if (o.whole) {
+        if (cell === o.find) row[o.column] = o.value;
+      } else {
+        const pieces = cell.split(o.find);
+        if (cell.length + (pieces.length - 1) * (o.value.length - o.find.length) > 500000)
+          throw Error('Shorten the replacement text.');
+        row[o.column] = pieces.join(o.value);
+      }
+    }
+    const blank = row.every((v) => !v.trim());
+    if (blank) last = '';
+    else if (o.fill && o.column < row.length) {
+      if (row[o.column].trim()) last = row[o.column];
+      else if (last) row[o.column] = last;
+    }
+    size += row.reduce((n, v) => n + v.length + 1, 0);
+    if (size > 550000) throw Error('Reduce the resulting table to 500,000 characters.');
+    const id = o.duplicates ? JSON.stringify(row) : '';
+    if ((o.empty && blank) || (o.duplicates && seen.has(id))) {
+      changes.push({ index: i, before: source });
+      continue;
+    }
+    if (o.duplicates) seen.add(id);
+    output.push(row);
+    if (row.length !== source.length || row.some((v, j) => v !== source[j]))
+      changes.push({ index: i, before: source, after: row });
+  }
+  return { output, changes, removed: rows.length - output.length };
+}

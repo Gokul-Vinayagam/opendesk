@@ -9,13 +9,43 @@ export function Build() {
   const { d, s, panel, add, edit, change, close, insert, go } = useDesk();
   const [title, set] = useState(s.section ?? '');
   const [n, size] = useState(d.widthInches ?? 13.333333);
+  const [ratio, aspect] = useState(
+    d.heightInches && d.widthInches ? d.heightInches / d.widthInches : 9 / 16,
+  );
+  const [restore, keep] = useState(!!d.restoreFrame);
   if (panel === 'Slide size')
     return (
       <>
         <p>
-          Choose the physical size of the exported widescreen PPTX. The canvas keeps the same 16:9
-          proportions.
+          Set the PPTX page size. Other exports and the editor use the 16:9 canvas. Objects keep
+          their proportions.
         </p>
+        <label>
+          PPTX proportions
+          <select
+            value={ratio}
+            onChange={(e) => {
+              aspect(Number(e.target.value));
+              keep(false);
+            }}
+          >
+            <option value={9 / 16}>Widescreen 16:9</option>
+            <option value={3 / 4}>Standard 4:3</option>
+            <option value={1}>Square</option>
+            <option value={16 / 9}>Portrait 9:16</option>
+            {d.heightInches &&
+              d.widthInches &&
+              ![9 / 16, 3 / 4, 1, 16 / 9].includes(d.heightInches / d.widthInches) && (
+                <option value={d.heightInches / d.widthInches}>Original proportions</option>
+              )}
+          </select>
+        </label>
+        {ratio !== 9 / 16 && (
+          <label>
+            <input type="checkbox" checked={restore} onChange={(e) => keep(e.target.checked)} />
+            Restore original frame, excluding the outer margins. Turn off to fit the entire canvas.
+          </label>
+        )}
         <label>
           Width in inches
           <input
@@ -27,11 +57,16 @@ export function Build() {
             onChange={(e) => size(+e.target.value)}
           />
         </label>
-        <span>Height {((n * 9) / 16).toFixed(2)} inches</span>
+        <span>Height {(n * ratio).toFixed(2)} inches</span>
         <button
-          disabled={n < 4 || n > 40}
+          disabled={n < 4 || n > 40 || n * ratio < 2 || n * ratio > 40}
           onClick={() => {
-            change((d) => ({ ...d, widthInches: n }));
+            change((d) => ({
+              ...d,
+              widthInches: n,
+              heightInches: ratio === 9 / 16 ? undefined : n * ratio,
+              restoreFrame: ratio !== 9 / 16 && restore,
+            }));
             close();
           }}
         >

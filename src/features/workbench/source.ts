@@ -12,7 +12,15 @@ export async function extract(id: string, signal: AbortSignal, locations?: strin
   signal.throwIfAborted();
   if (!file || !readable(file) || file.size > 30000000)
     throw Error('Choose an available text source up to 30 MB.');
+  return extractContent(file, signal, locations);
+}
+export async function extractContent(
+  file: { name: string; blob: Blob; type?: string },
+  signal: AbortSignal,
+  locations?: string[],
+) {
   const { name, blob } = file;
+  signal.throwIfAborted();
   let text = '';
   const append = (part: string, location = '') => {
     signal.throwIfAborted();

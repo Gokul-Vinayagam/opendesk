@@ -1,3 +1,4 @@
+import { sectionImport } from './sectionImport';
 import { readRunning } from './runningParts';
 import { generateJSON } from '@tiptap/core';
 import { writerExtensions } from './extensions';
@@ -12,6 +13,7 @@ export async function importWriter(
     throw new Error('Writer imports are limited to 20 MB. Try a smaller copy.');
   let setup: PageSetup | undefined;
   let html: string;
+  let sectionSource: string | undefined;
   let warnings: string[];
   if (/\.docx$/i.test(file.name)) {
     const data = await file.arrayBuffer();
@@ -56,12 +58,17 @@ export async function importWriter(
     if (result.source)
       try {
         setup = docxSetup(result.source);
-        if (setup && result.parts)
-          readRunning(setup, result.source, result.relations ?? '', result.parts);
-        if (setup)
-          warnings.push(
-            'Review paper size, margins and page numbering. Supported single-section settings were applied.',
-          );
+        if (
+          setup &&
+          result.parts &&
+          readRunning(setup, result.source, result.relations ?? '', result.parts) === false
+        )
+          warnings.push('Section headers or footers differ. Check running text before sharing.');
+        if (setup) {
+          sectionSource = result.source;
+          warnings.push('Shared paper settings applied. Review margins and page numbering.');
+        } else
+          warnings.push('Mixed or missing section settings. Check page layout before sharing.');
       } catch {
         warnings.push('Page settings could not be read. Default paper settings applied.');
       }
@@ -79,5 +86,13 @@ export async function importWriter(
     throw new Error(
       'Choose DOCX, ODT, RTF, HTML, Markdown or TXT. Convert legacy .doc files to DOCX first.',
     );
-  return { setup, body: generateJSON(safeHtml(html), writerExtensions) as WriterNode, warnings };
+  const body = generateJSON(safeHtml(html), writerExtensions) as WriterNode;
+  if (sectionSource) {
+    const restored = sectionImport(sectionSource, body);
+    if (restored) return { setup, body: restored, warnings };
+    warnings.push(
+      'Some section breaks could not be matched to imported paragraphs. Check page breaks.',
+    );
+  }
+  return { setup, body, warnings };
 }

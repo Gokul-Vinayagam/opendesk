@@ -1,13 +1,37 @@
 import type { StoredFile } from '../../lib/storage';
-export async function projectLines(file: Pick<StoredFile, 'blob' | 'name'>, template = false) {
+export async function projectLines(
+  file: Pick<StoredFile, 'blob' | 'name'>,
+  template = false,
+  signal = new AbortController().signal,
+) {
   if (file.blob.size > 30_000_000) throw Error('Review files up to 30 MB.');
-  if (!template && /\.(odt|rtf)$/i.test(file.name)) {
+  if (!template && /\.(pdf|pptx)$/i.test(file.name)) {
+    const { extractContent } = await import('./source');
+    const text = await extractContent(file, signal);
+    return text.split(/\r?\n|(?<=[.!?。！？।])\s+/u);
+  }
+  if (!template && /\.(xlsx|ods|xls)$/i.test(file.name)) {
+    const { sheetTask } = await import('../sheets/client');
+    const book = await sheetTask<import('../sheets/model').Book>(
+      { mode: 'import', name: file.name, data: await file.blob.arrayBuffer() },
+      signal,
+    );
+    const lines: string[] = [];
+    let length = 0;
+    for (const sheet of book.sheets)
+      for (const [key, c] of Object.entries(sheet.cells)) {
+        const text = sheet.name + '!' + key + ' ' + c.input;
+        length += text.length;
+        if (length > 500000 || lines.length >= 20000)
+          throw Error('Compare smaller sheets up to 20,000 cells and 500,000 characters.');
+        lines.push(text);
+      }
+    return lines;
+  }
+  if (!template && /\.(docx|odt|rtf)$/i.test(file.name)) {
     const { importWriter } = await import('../writer/import');
     const { plainText } = await import('../writer/model');
-    const { body } = await importWriter(
-      new File([file.blob], file.name),
-      new AbortController().signal,
-    );
+    const { body } = await importWriter(new File([file.blob], file.name), signal);
     return plainText(body).split(/\r?\n/);
   }
   const raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.blob.arrayBuffer());
@@ -88,4 +112,13 @@ export function differences(local: string[], device: string[]) {
       .map((v, i) => String(first + i + 1) + ' · ' + v.slice(0, 300) + (v.length > 300 ? '…' : ''))
       .join('\n');
   return { local: sample(local, a), device: sample(device, b), left: a - first, right: b - first };
+}
+
+export function canCompare(f: { name: string; size: number }) {
+  return (
+    f.size <= 30000000 &&
+    /\.(opendoc|opensheet|openslides|odt|rtf|txt|md|csv|tsv|docx|pptx|xlsx|xls|ods|pdf)$/i.test(
+      f.name,
+    )
+  );
 }
