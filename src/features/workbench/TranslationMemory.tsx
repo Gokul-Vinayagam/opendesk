@@ -1,3 +1,4 @@
+import { translatePatterns } from './patternTranslation';
 import { asTabs } from './tableInput';
 import TableSource from './TableSource';
 import { incomingRows } from './incoming';
@@ -102,6 +103,28 @@ export default function TranslationMemory({
         >
           {t('Save translations')}
         </button>
+        <details>
+          <summary>{t('Translate variable text')}</summary>
+          <p>
+            Use matching field names on both sides. Example:{' '}
+            <code>{'Invoice {{id}} for {{name}} | {{name}} का बिल {{id}}'}</code>. Each field keeps
+            its value. Check the output before using it.
+          </p>
+          <button
+            disabled={!text.trim() || !raw.trim()}
+            onClick={() => {
+              try {
+                const v = translatePatterns(text, raw, reverse);
+                output(v.result);
+                say(v.matched + ' matched.');
+              } catch (e) {
+                say(e instanceof Error ? e.message : 'Check template pairs.');
+              }
+            }}
+          >
+            {t('Apply translation templates')}
+          </button>
+        </details>
         <button
           disabled={!text.trim() || !raw.trim()}
           onClick={() => {

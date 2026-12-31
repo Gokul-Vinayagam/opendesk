@@ -1,3 +1,4 @@
+import { translatePatterns, conflictingFigures } from './patternTranslation';
 import { cleanRows, defaults } from './cleanRows';
 import { csvToTabs } from './incoming';
 import { transformTable } from './transformTable';
@@ -47,6 +48,12 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       ).text.split('\n');
     }
     switch (step) {
+      case 'fill fields in saved translations':
+        lines = translatePatterns(lines.join('\n'), pairs).result.split('\n');
+        break;
+      case 'flag inconsistent numbers':
+        lines = conflictingFigures(lines);
+        break;
       case 'CSV to TSV':
         lines = csvToTabs(lines.join('\n'));
         break;

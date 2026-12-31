@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Recover formatted changes** · Select differences in supported saved versions from Recovery, Folder sync or Split view. Save a separate formatted copy, exchange review choices or start an optional two-way link to a device file. [Review, sync and translation guide](docs/suite-advances.md#recover-formatted-changes).
+
 **Revise several files together** · In Collections, select files and choose **Replace across files**. Preview literal replacements, apply saved translation pairs or remove repeated words. Choose which copies to save, compare each with its original or send the selected copies to ZIP. [Formats and limits](docs/suite-advances.md#replace-across-files).
 
 **Review files and correct rows** · In Split view, compare the saved files in both panes. In Recovery and Folder sync, open **Compare saved text** and choose individual changes for a separate text copy. In a table review, open **Clean up rows** to preview corrections before using them in a shared draft, OCR table, translation list, template run, research notes or PDF batch.

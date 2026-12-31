@@ -114,8 +114,6 @@ export function translationChecks(text: string, raw: string, reverse = false) {
   if (!pairs.size) throw Error('Add translation pairs first.');
   const issues: string[] = [];
   let reviewed = 0;
-  const tokens = (s: string, pattern: RegExp) => (s.match(pattern) ?? []).sort().join('\u0000');
-  const check = (s: string, t: string, re: RegExp) => tokens(s, re) !== tokens(t, re);
   const seen = new Set<string>();
   text.split(/\r\n?|\n/).forEach((line, i) =>
     line.split('\t').forEach((v, j) => {
@@ -124,14 +122,7 @@ export function translationChecks(text: string, raw: string, reverse = false) {
       if (!value || seen.has(key)) return;
       seen.add(key);
       reviewed++;
-      const differences = [];
-      if (check(key, value, /[+-]?\p{Nd}+(?:[,.]\p{Nd}+)*%?/gu)) differences.push('numbers');
-      if (check(key, value, /\{\{[^{}]+\}\}/g)) differences.push('placeholders');
-      if (check(key, value, /https?:\/\/[^\s]+/gi)) differences.push('links');
-      if (check(key, value, /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu))
-        differences.push('email addresses');
-      if (check(key, value, /\p{Sc}/gu)) differences.push('currency symbols');
-      if (check(key, value, /%(?:\d+\$)?[sdif]|\{\d+\}/g)) differences.push('format codes');
+      const differences = changedValues(key, value);
       if (differences.length)
         issues.push(
           'Row ' +
@@ -151,4 +142,18 @@ export function translationChecks(text: string, raw: string, reverse = false) {
   const result = [summary, ...issues].join('\n\n');
   if (result.length > 200000) throw Error('Review fewer lines.');
   return { summary, result };
+}
+
+export function changedValues(key: string, value: string) {
+  const tokens = (s: string, pattern: RegExp) => (s.match(pattern) ?? []).sort().join('\u0000');
+  const check = (s: string, t: string, re: RegExp) => tokens(s, re) !== tokens(t, re);
+  const differences = [];
+  if (check(key, value, /[+-]?\p{Nd}+(?:[,.]\p{Nd}+)*%?/gu)) differences.push('numbers');
+  if (check(key, value, /\{\{[^{}]+\}\}/g)) differences.push('placeholders');
+  if (check(key, value, /https?:\/\/[^\s]+/gi)) differences.push('links');
+  if (check(key, value, /[\p{L}\p{N}._%+-]{1,128}@[\p{L}\p{N}.-]{1,255}\.[\p{L}]{2,}/gu))
+    differences.push('email addresses');
+  if (check(key, value, /\p{Sc}/gu)) differences.push('currency symbols');
+  if (check(key, value, /%(?:\d+\$)?[sdif]|\{\d+\}/g)) differences.push('format codes');
+  return differences;
 }

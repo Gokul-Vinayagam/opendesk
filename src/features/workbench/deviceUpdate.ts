@@ -14,15 +14,27 @@ export async function compare({ handle, id, base }: Binding) {
     hash = await digest(local.blob);
   return { state: changesSince(base, device, hash), file, device, local, hash };
 }
-export async function pushUpdate(binding: Binding) {
+export async function pushUpdate(binding: Binding, reviewed?: string, signal?: AbortSignal) {
   const { state, local, hash } = await compare(binding);
-  if (state !== 'Workspace changed')
+  signal?.throwIfAborted();
+  if (state !== 'Workspace changed' || (reviewed && reviewed !== hash))
     throw Error('Device content changed or already matches. Check both versions first.');
   const writer = await binding.handle.createWritable();
   try {
     if ((await digest(await binding.handle.getFile())) !== binding.base)
       throw Error('The device file changed. Update stopped.');
+    signal?.throwIfAborted();
     await writer.write(local.blob);
+    if (reviewed) {
+      const latest = await getFile(binding.id);
+      if (
+        !latest ||
+        (await digest(latest.blob)) !== hash ||
+        (await digest(await binding.handle.getFile())) !== binding.base
+      )
+        throw Error('Files changed during sync. Review both copies.');
+    }
+    signal?.throwIfAborted();
     await writer.close();
   } catch (e) {
     await writer.abort().catch(() => {});
@@ -36,7 +48,7 @@ export async function pushUpdate(binding: Binding) {
 export function supportsPull(name: string) {
   return /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name);
 }
-export async function pullUpdate(binding: Binding, reviewed: string) {
+export async function pullUpdate(binding: Binding, reviewed: string, signal?: AbortSignal) {
   const { state, local, device, file } = await compare(binding);
   if (state !== 'Device changed' || device !== reviewed)
     throw Error('Content changed since the check. Review both versions again.');
@@ -66,6 +78,7 @@ export async function pullUpdate(binding: Binding, reviewed: string) {
     throw Error('This is a different project. Import it as a separate copy.');
   if ((await digest(await binding.handle.getFile())) !== device)
     throw Error('Device changed again. Check the file.');
+  signal?.throwIfAborted();
   // Protect the previous version even if automatic history is throttled or full.
 
   await putFile(

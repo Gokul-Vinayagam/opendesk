@@ -105,6 +105,9 @@ export async function prepareProject(
       const { patchItem } = await import('../slides/editRuns');
       for (const slide of deck.slides) {
         slide.notes = mergeLine(slide.notes, data);
+        for (const o of slide.items)
+          if (o.kind === 'table' && o.rows)
+            o.rows = o.rows.map((row) => row.map((text) => mergeLine(text, data)));
         slide.items = slide.items.map((o) =>
           o.kind === 'text' && o.text.includes('{{')
             ? patchItem(o, { text: mergeLine(o.text, data) })

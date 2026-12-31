@@ -64,7 +64,9 @@ export async function projectLines(
         o.kind === 'text'
           ? [o.text]
           : template
-            ? []
+            ? o.kind === 'table'
+              ? (o.rows?.flat() ?? [])
+              : []
             : [o.text, ...(o.rows ?? []).map((row) => row.join('\t'))],
       ),
     ]);
