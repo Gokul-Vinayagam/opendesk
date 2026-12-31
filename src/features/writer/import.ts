@@ -1,3 +1,4 @@
+import { directFormatting } from './directFormatting';
 import { sectionImport } from './sectionImport';
 import { readRunning } from './runningParts';
 import { generateJSON } from '@tiptap/core';
@@ -13,6 +14,7 @@ export async function importWriter(
     throw new Error('Writer imports are limited to 20 MB. Try a smaller copy.');
   let setup: PageSetup | undefined;
   let html: string;
+  let formatSource: string | undefined;
   let sectionSource: string | undefined;
   let warnings: string[];
   if (/\.docx$/i.test(file.name)) {
@@ -54,6 +56,7 @@ export async function importWriter(
       worker.postMessage(data, [data]);
     });
     html = result.html;
+    formatSource = result.source;
     warnings = result.warnings;
     if (result.source)
       try {
@@ -86,7 +89,17 @@ export async function importWriter(
     throw new Error(
       'Choose DOCX, ODT, RTF, HTML, Markdown or TXT. Convert legacy .doc files to DOCX first.',
     );
-  const body = generateJSON(safeHtml(html), writerExtensions) as WriterNode;
+  let body = generateJSON(safeHtml(html), writerExtensions) as WriterNode;
+  if (formatSource) {
+    try {
+      const formatted = directFormatting(formatSource, body);
+      if (formatted === body)
+        warnings.push('Direct text styles could not be matched. Check the imported formatting.');
+      body = formatted;
+    } catch {
+      warnings.push('Direct text styles could not be matched. Check the imported formatting.');
+    }
+  }
   if (sectionSource) {
     const restored = sectionImport(sectionSource, body);
     if (restored) return { setup, body: restored, warnings };

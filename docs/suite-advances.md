@@ -118,6 +118,12 @@ Formatting is limited to 5,000 ranges per edit, 20,000 combined deletion and sty
 - **PDF Studio** · In **Edit**, enter the old and new text. Select **Match within longer text runs** for part of a run. Enter a **Match number** starting at 1, then choose **Check replacements**. For example, match 2 of “West West” changes only the second word. Counts use non-overlapping matches in the selected pages’ drawing order, which can differ from visual reading order. Check the page, context and count before saving. OpenDesk accepts multiple commands on a line and ignores comments outside strings. Inline images, marked content with properties, complex fonts and unsupported spacing can block direct editing. Old data can remain in the file. Use Redact for sensitive material.
 - **Sheets** · Select a source table without headings, open **Lookup** and expand **Build an XLOOKUP**. Choose the first or last match and load the formula. Check the result cell and leave space for the returned values. For example, `=XLOOKUP("Pune",A2:A20,B2:D20,"No match")` returns three cells across. `=XLOOKUP("Pune",A1:F1,A2:F4)` returns three cells down. Use one search value, a single row or column of keys and a matching return dimension. A blocked result shows `#SPILL!`. Save dynamic formulas in XLSX or OpenSheet. Use calculated values for static ODS or XLS copies.
 
+## Recover DOCX formatting
+
+Import a DOCX in Writer and choose **Create imported copy**. Compare fonts, half-point sizes, solid text colors and highlights, underlines, alignment, line spacing, left indents and paragraph shading. A table with the same cells in the same order can retain direct cell backgrounds. These properties remain editable in the native copy. Available fonts depend on the device.
+
+Matching uses the exact text of every nonempty paragraph. If the paragraphs diverge, Writer keeps the standard converted formatting. Deleted revisions, text boxes, inline objects, line breaks and complex fields can prevent matching. The extra formatting pass covers up to 10,000 nonempty paragraphs and two million characters of document XML. It does not resolve theme fonts or inherited Word styles.
+
 ## Live tabs
 
 1. Open a saved Writer, Sheets or Slides project in two tabs using the same browser profile and site. In each editor, select the two-panel **Live tabs** button near the save controls, then **Start syncing**. Use files up to 8 MiB. This setting lasts until you stop it, close the editor or reload.
