@@ -1,6 +1,8 @@
+import { applyStyles, inherit, styleRange, type Span } from './rich/marks';
 // Character IDs remain stable when surrounding text changes. Concurrent inserts
 // after the same character use descending logical time and an actor tie-break.
 export interface Edit {
+  styles?: Span[];
   id: string;
   after: string;
   text: string;
@@ -8,6 +10,7 @@ export interface Edit {
   author: string;
 }
 export interface Draft {
+  styles: Map<string, number>;
   edits: Edit[];
   text: string;
   keys: string[];
@@ -35,7 +38,9 @@ export function combine(...sources: Edit[][]): Draft {
         typeof e.author !== 'string' ||
         e.author.length > 40 ||
         !Array.isArray(e.remove) ||
-        e.remove.length > 5000
+        e.remove.length > 5000 ||
+        (e.styles !== undefined &&
+          (!Array.isArray(e.styles) || !e.styles.length || e.styles.length > 5000))
       )
         fail();
       const old = known.get(e.id);
@@ -43,6 +48,7 @@ export function combine(...sources: Edit[][]): Draft {
         id: e.id,
         text: e.text,
         author: e.author,
+        ...(e.styles ? { styles: e.styles } : {}),
         after: e.after,
         remove: e.remove,
       };
@@ -51,7 +57,7 @@ export function combine(...sources: Edit[][]): Draft {
         continue;
       }
       chars += item.text.length;
-      spans += item.remove.length;
+      spans += item.remove.length + (item.styles?.length ?? 0);
       if (chars > 50000 || spans > 20000 || known.size >= 5000) full();
       known.set(item.id, item);
     }
@@ -60,6 +66,8 @@ export function combine(...sources: Edit[][]): Draft {
   const hidden = new Set<string>(),
     next = new Map<string, string[]>(),
     letters = new Map<string, string>();
+  const styles = new Map<string, number>(),
+    budget = { remaining: 500000 };
   let count = 0;
   for (const edit of edits) {
     let parent = edit.after;
@@ -93,6 +101,7 @@ export function combine(...sources: Edit[][]): Draft {
       letters.set(key, character);
       parent = key;
     }
+    applyStyles(edit, letters, styles, budget);
   }
   const keys: string[] = [],
     stack = [...(next.get('') ?? [])];
@@ -101,33 +110,75 @@ export function combine(...sources: Edit[][]): Draft {
     if (!hidden.has(key)) keys.push(key);
     for (const child of next.get(key) ?? []) stack.push(child);
   }
-  return { keys, edits, text: keys.map((k) => letters.get(k)).join('') };
+  return { styles, keys, edits, text: keys.map((k) => letters.get(k)).join('') };
 }
-export function revise(base: Draft, value: string, author: string): Edit {
+export function emptyEdit(base: Draft, author: string): Edit {
+  const clock = Number(base.edits.at(-1)?.id.slice(0, 9) ?? 0) + 1;
+  if (clock > 999999999) full();
+  return {
+    id: String(clock).padStart(9, '0') + '-' + crypto.randomUUID(),
+    after: '',
+    text: '',
+    remove: [],
+    author,
+  };
+}
+export function format(base: Draft, start: number, end: number, mask: number, author: string) {
+  return styleRange(base, emptyEdit(base, author), start, end, mask);
+}
+export function revise(
+  base: Draft,
+  value: string,
+  author: string,
+  typing = false,
+  caret?: number,
+): Edit {
   const before = Array.from(base.text),
     after = Array.from(value);
   let start = 0,
     end = 0;
-  while (start < before.length && before[start] === after[start]) start++;
+  while (
+    start < before.length &&
+    (caret === undefined || start < caret) &&
+    before[start] === after[start]
+  )
+    start++;
   while (
     end < Math.min(before.length, after.length) - start &&
     before[before.length - 1 - end] === after[after.length - 1 - end]
   )
     end++;
+  return replaceRange(
+    base,
+    start,
+    before.length - end,
+    after.slice(start, after.length - end).join(''),
+    author,
+    typing,
+  );
+}
+export function replaceRange(
+  base: Draft,
+  start: number,
+  stop: number,
+  text: string,
+  author: string,
+  typing = true,
+) {
+  if (start < 0 || stop < start || stop > base.keys.length)
+    throw Error('Select the current text again.');
   const remove: Edit['remove'] = [];
-  for (const key of base.keys.slice(start, before.length - end)) {
+  for (const key of base.keys.slice(start, stop)) {
     const [origin, offset] = key.split(':');
     const span = remove.at(-1);
     if (span && span[0] === origin && span[1] + span[2] === Number(offset)) span[2]++;
     else remove.push([origin, Number(offset), 1]);
   }
-  const clock = Number(base.edits.at(-1)?.id.slice(0, 9) ?? 0) + 1;
-  if (clock > 999999999) full();
-  return {
-    id: String(clock).padStart(9, '0') + '-' + crypto.randomUUID(),
+  const edit = {
+    ...emptyEdit(base, author),
     after: base.keys[start - 1] ?? '',
-    text: after.slice(start, after.length - end).join(''),
+    text,
     remove,
-    author,
   };
+  return typing ? inherit(base, edit, start, stop - start) : edit;
 }

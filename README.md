@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Format a shared draft** · In Workbench, select text in a shared draft, apply a style and check the live preview. Bring in formatted Writer or DOCX text, review changes by author and save an editable copy. [Shared drafting guide](docs/suite-advances.md#format-a-shared-draft).
+
 **Recover formatted changes** · Select differences in supported saved versions from Recovery, Folder sync or Split view. Save a separate formatted copy, exchange review choices or start an optional two-way link to a device file. [Review, sync and translation guide](docs/suite-advances.md#recover-formatted-changes).
 
 **Revise several files together** · In Collections, select files and choose **Replace across files**. Preview literal replacements, apply saved translation pairs or remove repeated words. Choose which copies to save, compare each with its original or send the selected copies to ZIP. [Formats and limits](docs/suite-advances.md#replace-across-files).

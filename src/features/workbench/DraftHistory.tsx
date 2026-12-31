@@ -1,3 +1,6 @@
+import PreviewPane from './rich/Preview';
+import { passage } from './rich/content';
+import Snapshot from './rich/Snapshot';
 import { useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { combine, type Draft, type Edit } from './draft';
@@ -5,7 +8,7 @@ import { inverseEdit } from './undoDraft';
 type Preview = {
   base: Draft;
   index: number;
-  version: string;
+  version: Draft;
   action?: ReturnType<typeof inverseEdit>;
   reason?: string;
 };
@@ -36,7 +39,7 @@ export default function DraftHistory({
   function inspect() {
     if (!chosen) return;
     const index = chosen.i,
-      version = combine(data.edits.slice(0, index + 1)).text;
+      version = combine(data.edits.slice(0, index + 1));
     say('');
     try {
       show({ base: data, index, version, action: inverseEdit(data, index, author) });
@@ -90,6 +93,7 @@ export default function DraftHistory({
                     <option key={e.id} value={e.id}>
                       {i + 1} · {e.author} · +{Array.from(e.text).length} −
                       {e.remove.reduce((n, r) => n + r[2], 0)}
+                      {e.styles ? ' · Formatting' : ''}
                     </option>
                   ))}
                 </select>
@@ -106,21 +110,31 @@ export default function DraftHistory({
             <>
               <label>
                 Text after edit {preview.index + 1}
-                <textarea readOnly rows={5} value={preview.version} />
+                <textarea readOnly rows={5} value={preview.version.text} />
               </label>
               <button
                 type="button"
-                disabled={!preview.version}
-                onClick={() => save(preview.version)}
+                disabled={!preview.version.text}
+                onClick={() => save(preview.version.text)}
               >
                 Save version as a copy
               </button>
+              {!!preview.version.styles.size && (
+                <PreviewPane label="Version formatting" source={passage(preview.version)} />
+              )}
+              <Snapshot history data={preview.version} />
               {preview.action && (
                 <>
                   <label>
                     Draft after undo
                     <textarea readOnly rows={5} value={preview.action.result} />
                   </label>
+                  {(preview.action.undo.styles || data.styles.size > 0) && (
+                    <PreviewPane
+                      label="Formatting after undo"
+                      source={passage(combine(data.edits, [preview.action.undo]))}
+                    />
+                  )}
                   <p>
                     Undo adds an edit for everyone in this room. The original edit stays in history.
                   </p>
