@@ -188,6 +188,20 @@ export default function Ribbon() {
         ) : (
           <>
             {e.tab === 'Premium' && <strong>All tools free</strong>}
+            {e.tab === 'View' && (
+              <div className="sh-stack sh-view-options">
+                {(['formula', 'headings', 'grid'] as const).map((k, i) => (
+                  <label key={k}>
+                    <input
+                      type="checkbox"
+                      checked={view[k]}
+                      onChange={() => patch({ [k]: !view[k] })}
+                    />
+                    {['Formula bar', 'Headings', 'Gridlines'][i]}
+                  </label>
+                ))}
+              </div>
+            )}
             {tools[e.tab].map(([name, icon, action]) => (
               <Tool
                 key={name}
@@ -197,23 +211,7 @@ export default function Ribbon() {
                 pressed={pressed[name] ?? panel === name}
               />
             ))}
-            {e.tab === 'View' && (
-              <>
-                <div className="sh-stack">
-                  {(['formula', 'headings', 'grid'] as const).map((k, i) => (
-                    <label key={k}>
-                      <input
-                        type="checkbox"
-                        checked={view[k]}
-                        onChange={() => patch({ [k]: !view[k] })}
-                      />
-                      {['Formula bar', 'Headings', 'Gridlines'][i]}
-                    </label>
-                  ))}
-                </div>
-                <SheetViewControls e={e} />
-              </>
-            )}
+            {e.tab === 'View' && <SheetViewControls e={e} />}
           </>
         )}
       </fieldset>

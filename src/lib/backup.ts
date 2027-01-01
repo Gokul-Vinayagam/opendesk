@@ -1,3 +1,4 @@
+import { digest, digests } from './backupDigests';
 import { collections, restoreGroups, groupKey } from './collectionBackup';
 import { getSetting } from './storage';
 import type { Profile } from './profileBackup';
@@ -16,28 +17,6 @@ import {
 } from './database';
 const limit = 128 * 1024 * 1024;
 const invalid = () => Error('Invalid or damaged OpenDesk backup. Keep your original files.');
-const digest = async (blob: Blob) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), (v) =>
-    v.toString(16).padStart(2, '0'),
-  ).join('');
-// Group small entries to avoid a sequential round trip per file. Read large files alone.
-async function digests(files: StoredFile[]) {
-  const hashes: string[] = [];
-  for (let i = 0; i < files.length;) {
-    let bytes = 0,
-      end = i;
-    while (
-      end < files.length &&
-      end - i < 6 &&
-      (end === i || bytes + files[end].blob.size <= 4 * 1024 * 1024)
-    ) {
-      bytes += files[end++].blob.size;
-    }
-    hashes.push(...(await Promise.all(files.slice(i, end).map((f) => digest(f.blob)))));
-    i = end;
-  }
-  return hashes;
-}
 export async function exportLibrary(
   includeProfile: boolean | Profile = false,
   selection?: readonly string[],
@@ -92,16 +71,40 @@ export async function exportLibrary(
           });
         }
   }
+  return packFiles(files, { includeProfile, selection, includeTranslations, includeGroups: true });
+}
+export async function packFiles(
+  files: StoredFile[],
+  {
+    includeProfile = false,
+    selection,
+    includeTranslations = false,
+    includeGroups = false,
+  }: {
+    includeProfile?: boolean | Profile;
+    selection?: readonly string[];
+    includeTranslations?: boolean;
+    includeGroups?: boolean;
+  } = {},
+) {
+  if (
+    !files.length ||
+    files.length > 1000 ||
+    files.reduce((total, f) => total + f.blob.size, 0) > limit
+  )
+    throw Error('Invalid backup size.');
   const hashes = await digests(files);
   const index = files.map((file, i) => ({
     ...info(file),
     size: file.blob.size,
     digest: hashes[i],
   }));
-  const groups = collections(
-    await getSetting(groupKey),
-    new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
-  ).filter((group) => !selection || group.ids.length);
+  const groups = !includeGroups
+    ? []
+    : collections(
+        await getSetting(groupKey),
+        new Set(files.filter((f) => !f.id.startsWith(assetPrefix)).map((f) => f.id)),
+      ).filter((group) => !selection || group.ids.length);
   if (groups.length)
     Object.assign(index[0], {
       groups,

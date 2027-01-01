@@ -72,7 +72,7 @@ it('requires an identical start before sending document content', async () => {
   expect(() => a.receive(new ArrayBuffer(50))).toThrow();
   vi.stubGlobal('crypto', webcrypto);
   await a.hello();
-  expect(() => a.receive('opendesk1:' + '0'.repeat(64))).toThrow(/differ/);
+  expect(() => a.receive('opendesk2:' + '0'.repeat(64))).toThrow(/differ/);
 });
 it('reconciles concurrent cells, keeps local IDs and waits for drafts', async () => {
   const x = office(blankBook(), readNative);
@@ -143,4 +143,27 @@ it('refuses linked assets, oversized frames and incompatible payloads', async ()
   const x = office(d, readDeck);
   await x.start();
   expect(() => x.peers[1].receive(new ArrayBuffer(16385))).toThrow(/size/);
+});
+it('preserves different local links through two-way edits and sends no attachment IDs', async () => {
+  const b = blankBook();
+  b.sheets[0].attachments = [{ id: 'local-only', name: 'private.txt' }];
+  const x = office(b, readNative);
+  x.files[1].sheets[0].attachments = [{ id: 'remote-only', name: 'local.txt' }];
+  await x.start();
+  x.files[0] = edit(x.files[0], 'C1', 'changed');
+  x.peers[0].step(() => 0);
+  const payload = x.frames[1]
+    .filter((f): f is ArrayBuffer => f instanceof ArrayBuffer)
+    .map((f) => new TextDecoder().decode(f))
+    .join('');
+  expect(payload).toContain('changed');
+  expect(payload).not.toContain('local-only');
+  x.tick(4);
+  x.files[1] = edit(x.files[1], 'D1', 'updated');
+  x.tick(4);
+  expect(x.files[0].sheets[0].cells.D1.input).toBe('updated');
+  expect(x.files.map((f) => f.sheets[0].attachments?.[0].id)).toEqual([
+    'local-only',
+    'remote-only',
+  ]);
 });

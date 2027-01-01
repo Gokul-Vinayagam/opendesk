@@ -171,11 +171,6 @@ export default function Panel(props: Request) {
                       />
                     </label>
                   </div>
-                  {session.preview.pages && (
-                    <Suspense fallback={<p>Rendering…</p>}>
-                      <PagePair key={index} pair={session.pair} page={index + 1} />
-                    </Suspense>
-                  )}
                   <label>
                     <input
                       type="checkbox"
@@ -189,6 +184,11 @@ export default function Panel(props: Request) {
                     />{' '}
                     {t('Take incoming version')}
                   </label>
+                  {session.preview.pages && (
+                    <Suspense fallback={<p>Rendering…</p>}>
+                      <PagePair key={index} pair={session.pair} page={index + 1} />
+                    </Suspense>
+                  )}
                   <div className="actions">
                     <button type="button" disabled={!cursor} onClick={() => go(cursor - 1)}>
                       {t('Previous item')}

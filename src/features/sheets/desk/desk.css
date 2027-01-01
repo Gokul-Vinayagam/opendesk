@@ -207,3 +207,21 @@
   color: #0059b8;
   text-decoration: underline;
 }
+.app-shell .sheets-studio .sh-view-options label {
+  justify-content: flex-start;
+  touch-action: manipulation;
+}
+.sh-view-options input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0 4px;
+}
+@media (pointer: coarse) {
+  .app-shell .sheets-studio .sh-view-options label {
+    min-height: 44px;
+  }
+  .sh-ribbon .sh-view-options {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+}

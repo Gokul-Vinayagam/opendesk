@@ -1,7 +1,7 @@
+import { projectLimit } from './projectDelta';
 import { reconcile, type Native } from './combine';
 import type { StoredFile } from '../../lib/storage';
 
-const limit = 8 * 1024 * 1024;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 // The automatic path is narrower than the interactive three-way comparison.
@@ -37,7 +37,7 @@ export function combineLive<T extends Native>(
   const { doc, conflicts } = reconcile(base, mine, remote);
   if (conflicts) return;
   const text = JSON.stringify({ ...doc, id: base.id, name: base.name });
-  if (new Blob([text]).size > limit) return;
+  if (new Blob([text]).size > projectLimit) return;
   return read(text);
 }
 
@@ -48,7 +48,8 @@ export async function incoming<T extends Native>(
 ) {
   if (!file || old.id !== file.id || file.type !== old.type || !file.revision)
     throw Error('File removed or replaced. Reopen the project to check it.');
-  if (file.size > limit || old.size > limit) throw Error('Live tabs supports files up to 8 MiB.');
+  if (file.size > projectLimit || old.size > projectLimit)
+    throw Error('Live tabs supports files up to 24 MiB.');
   const value = read(await file.blob.text());
   if (value.id !== old.id) throw Error('Project ID changed. Reopen the project to check it.');
   return value;

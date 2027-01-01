@@ -71,8 +71,8 @@ it('keeps independent slide object geometry and notes, refusing same-object coll
 it('rejects deleted, oversized, invalid and substituted native projects', async () => {
   const f = await saveBook(blankBook());
   await expect(incoming(f, undefined, readNative)).rejects.toThrow(/removed/);
-  await expect(incoming(f, { ...f, size: 8 * 1024 * 1024 + 1 }, readNative)).rejects.toThrow(
-    /8 MiB/,
+  await expect(incoming(f, { ...f, size: 24 * 1024 * 1024 + 1 }, readNative)).rejects.toThrow(
+    /24 MiB/,
   );
   await expect(incoming(f, { ...f, blob: new Blob(['{}']) }, readNative)).rejects.toThrow();
   await expect(
