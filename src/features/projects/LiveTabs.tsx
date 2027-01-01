@@ -17,6 +17,7 @@ export default function LiveTabs<T extends Native>({
 }) {
   const [pair, setPair] = useState(false);
   const [notice, report] = useState('');
+  const [reset, clear] = useState(0);
   const modal = useRef<HTMLDialogElement>(null);
   const t = useWords();
   useLayoutEffect(() => {
@@ -47,7 +48,14 @@ export default function LiveTabs<T extends Native>({
           (live.on &&
             (live.waiting ? t('Waiting for edits') : t('Updates received') + ' ' + live.updates))}
       </span>
-      <dialog ref={modal} className="native-tabs" aria-label={label}>
+      <dialog
+        onClose={() => {
+          if (!pair) clear((n) => n + 1);
+        }}
+        ref={modal}
+        className="native-tabs"
+        aria-label={label}
+      >
         <h2>{label}</h2>
         {!pair && (
           <>
@@ -57,7 +65,7 @@ export default function LiveTabs<T extends Native>({
             </p>
             <p>
               Incoming versions reset undo and redo. Finish editing a cell to receive updates.
-              Overlapping edits can create a conflict copy. Limit of 8 MiB per project.
+              Overlapping edits can create a conflict copy. Limit of 24 MiB per project.
             </p>
           </>
         )}
@@ -69,6 +77,7 @@ export default function LiveTabs<T extends Native>({
         )}
         {!live.on && (
           <DevicePair
+            key={reset}
             device={live.device}
             pair={pair}
             setPair={setPair}

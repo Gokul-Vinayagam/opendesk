@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { downloadFile } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
@@ -9,6 +9,8 @@ import { serializeProject, deviceLimit } from './deviceExchange';
 import type { Native } from './combine';
 import type { useProject } from './useProject';
 
+import { localLinks } from './projectLinks';
+const PackageTransfer = lazy(() => import('./PackageTransfer'));
 export default function DevicePair<T extends Native>({
   device,
   pair,
@@ -22,20 +24,27 @@ export default function DevicePair<T extends Native>({
   notice: string;
   report: (msg: string) => void;
 }) {
+  const [expanded, expand] = useState(false);
   const [route, link] = useState('');
   const t = useWords();
   function ready() {
     const doc = device.current();
     if (!doc) throw Error('Finish editing and save before pairing.');
-    serializeProject(doc);
+    const clean = localLinks(doc);
+    serializeProject(clean);
+    return clean;
   }
   function start(download: boolean) {
     try {
-      ready();
+      const clean = ready();
       report('');
       if (download) {
         const file = device.file();
-        if (file) downloadFile(file);
+        if (file) {
+          const blob = new Blob([JSON.stringify(clean)], { type: file.type });
+          if (blob.size > deviceLimit) throw Error('The export exceeds 24 MiB.');
+          downloadFile({ ...file, blob, size: blob.size });
+        }
       } else setPair(true);
     } catch (e) {
       report(e instanceof Error ? e.message : 'Save the project first.');
@@ -44,7 +53,7 @@ export default function DevicePair<T extends Native>({
   async function open(file: File) {
     try {
       link('');
-      if (file.size > deviceLimit) throw Error('Select a project of up to 8 MiB.');
+      if (file.size > deviceLimit) throw Error('Select a project of up to 24 MiB.');
       const doc = device.read(await file.text());
       serializeProject(doc);
       const copy = await device.open(doc);
@@ -86,8 +95,9 @@ export default function DevicePair<T extends Native>({
         <details>
           <summary>{t('Edit across devices')}</summary>
           <p>
-            Start from identical native files. Transfer the unencrypted starting copy privately. On
-            the other device, open any project of the same type here and load that copy.
+            Start from identical native files. The unencrypted starting copy excludes linked files.
+            Transfer it privately. On the other device, open any project of the same type here and
+            load that copy.
           </p>
           <button type="button" onClick={() => start(true)}>
             {t('Download starting copy')}
@@ -107,11 +117,19 @@ export default function DevicePair<T extends Native>({
               }}
             />
           </label>
+          <details onToggle={(e) => expand(e.currentTarget.open)}>
+            <summary>{t('Protected package')}</summary>
+            {expanded && (
+              <Suspense fallback={<p>Loading…</p>}>
+                <PackageTransfer device={device} />
+              </Suspense>
+            )}
+          </details>
           {route && <Link to={route}>{t('Open saved copy')}</Link>}
           <p>
             Pair only with someone you trust. Both devices automatically save the full project
-            including hidden content, comments and notes. Updates clear undo history. Linked
-            attachments are unsupported. Maximum 8 MiB.
+            including hidden content, comments and notes. Updates clear undo history. Attachment
+            links stay local. Use a protected package to transfer their files. Maximum 24 MiB.
           </p>
           {typeof RTCPeerConnection !== 'undefined' ? (
             <button type="button" onClick={() => start(false)}>

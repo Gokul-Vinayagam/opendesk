@@ -1,7 +1,9 @@
 import type { Native } from './combine';
 import { combineLive } from './liveMerge';
 
-export const deviceLimit = 8 * 1024 * 1024;
+import { localLinks } from './projectLinks';
+import { changedBytes, applyBytes, projectLimit, frameLimit } from './projectDelta';
+export const deviceLimit = projectLimit;
 export interface DeviceEditor<T extends Native> {
   current: () => T | undefined;
   read: (raw: string) => T;
@@ -14,7 +16,7 @@ export function serializeProject(doc: Native) {
     throw Error('Remove linked attachments from a copy before pairing.');
   // The storage ID is local to each library. Nested IDs still identify objects.
   const bytes = encoder.encode(JSON.stringify({ ...doc, id: '' }));
-  if (bytes.length > deviceLimit) throw Error('Device pairing supports files up to 8 MiB.');
+  if (bytes.length > deviceLimit) throw Error('Device pairing supports files up to 24 MiB.');
   return bytes;
 }
 
@@ -46,6 +48,7 @@ export function receiveProject<T extends Native>(
 // last transmitted document as their common ancestor, even during a local edit.
 export class Exchange<T extends Native> {
   private base: T;
+  private bytes: Uint8Array<ArrayBuffer>;
   private acknowledged: T;
   private outgoing?: Uint8Array;
   private offset = 0;
@@ -67,11 +70,13 @@ export class Exchange<T extends Native> {
   ) {
     const doc = editor.current();
     if (!doc) throw Error('Finish editing and save before pairing.');
-    this.base = this.acknowledged = doc;
+    this.base = localLinks(doc);
+    this.acknowledged = doc;
+    this.bytes = serializeProject(this.base);
   }
   async hello() {
-    this.localDigest = await fingerprint(serializeProject(this.base));
-    this.send('opendesk1:' + this.localDigest);
+    this.localDigest = await fingerprint(this.bytes);
+    this.send('opendesk2:' + this.localDigest);
     this.check();
   }
   private check() {
@@ -86,7 +91,7 @@ export class Exchange<T extends Native> {
     this.report('Paired · ' + this.sent + ' sent · ' + this.received + ' received');
   }
   receive(frame: unknown) {
-    if (!this.peerDigest && typeof frame === 'string' && /^opendesk1:[a-f0-9]{64}$/.test(frame)) {
+    if (!this.peerDigest && typeof frame === 'string' && /^opendesk2:[a-f0-9]{64}$/.test(frame)) {
       this.peerDigest = frame.slice(10);
       this.check();
       return;
@@ -96,8 +101,8 @@ export class Exchange<T extends Native> {
       if (
         !frame.byteLength ||
         frame.byteLength > 16384 ||
-        this.chunks.length >= 512 ||
-        this.length + frame.byteLength > deviceLimit
+        this.chunks.length >= Math.ceil(frameLimit / 16384) ||
+        this.length + frame.byteLength > frameLimit
       )
         throw Error('Invalid transfer size.');
       this.chunks.push(new Uint8Array(frame));
@@ -131,20 +136,33 @@ export class Exchange<T extends Native> {
         this.status();
       }
       if (this.pending) {
-        const { next, remote } = receiveProject(this.base, current, this.pending, this.editor.read);
+        const bytes = applyBytes(this.bytes, this.pending);
+        const { next, remote } = receiveProject(
+          this.base,
+          current === this.acknowledged ? this.base : localLinks(current),
+          bytes,
+          this.editor.read,
+        );
+        const restored = localLinks(next, current);
+        this.bytes = bytes;
         this.base = remote;
         this.pending = undefined;
         this.received++;
         this.status();
-        if (JSON.stringify(next) === JSON.stringify(this.base)) this.acknowledged = next;
+        if (next === remote || JSON.stringify(next) === JSON.stringify(remote))
+          this.acknowledged = restored;
         else this.acknowledged = this.base;
-        this.editor.accept(next);
+        this.editor.accept(restored);
         // Wait for the accepted edit to finish saving before passing the turn.
         return;
       }
       if (current !== this.acknowledged) {
-        this.outgoing = serializeProject(current);
-        this.base = this.acknowledged = current;
+        const updated = localLinks(current);
+        const bytes = serializeProject(updated);
+        this.outgoing = changedBytes(this.bytes, bytes);
+        this.bytes = bytes;
+        this.base = updated;
+        this.acknowledged = current;
       }
     }
     if (this.outgoing) {

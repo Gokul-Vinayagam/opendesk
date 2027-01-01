@@ -1,3 +1,4 @@
+import { projectLimit } from './projectDelta';
 import type { StoredFile } from '../../lib/storage';
 import type { Kind } from './journal';
 import type { Fork } from './useProject';
@@ -25,8 +26,8 @@ export async function saveRecovered(kind: Kind, doc: { name: string }, suffix = 
 }
 export async function prepare(fork: Fork, other: StoredFile) {
   const files = [fork.base, fork.copy, other];
-  if (files.some((file) => file.size > 8 * 1024 * 1024))
-    throw Error('Compare files over 8 MB in split view.');
+  if (files.some((file) => file.size > projectLimit))
+    throw Error('Compare files over 24 MiB in split view.');
   const kind = fork.base.name.endsWith('.opensheet')
     ? 'sheets'
     : fork.base.name.endsWith('.openslides')

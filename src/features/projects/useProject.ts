@@ -1,3 +1,4 @@
+import { projectLimit } from './projectDelta';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChangedProject, getFile, type StoredFile } from '../../lib/storage';
 import { announce, useLive } from './useLive';
@@ -53,12 +54,7 @@ export function useProject<T extends Native>(
             file = await save({ ...doc, id: previous.id }, previous);
           } catch (e) {
             if (!(e instanceof ChangedProject)) throw e;
-            if (
-              enabled.current &&
-              !base.current &&
-              previous.size <= 8 * 1024 * 1024 &&
-              attempt < 2
-            ) {
+            if (enabled.current && !base.current && previous.size <= projectLimit && attempt < 2) {
               // Re-read the latest local keystrokes after all asynchronous reads.
               // Retry against the exact revision we merged, never an unconditional put.
               try {

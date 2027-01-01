@@ -1,3 +1,4 @@
+import { projectLimit } from './projectDelta';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getFile, type StoredFile } from '../../lib/storage';
 import { incoming } from './liveMerge';
@@ -70,7 +71,7 @@ export function useLive<T extends Native>(
       running = true;
       try {
         const file = await getFile(id);
-        if (old.size > 8 * 1024 * 1024) throw Error('Live tabs supports files up to 8 MiB.');
+        if (old.size > projectLimit) throw Error('Live tabs supports files up to 24 MiB.');
         const next =
           file?.revision && file.revision === old.revision
             ? undefined

@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Protected project transfer** · In Writer, Sheets and Slides, review linked files and transfer copies in a passphrase-protected package. Live editing supports projects up to 24 MiB and sends the changed portion of the file. [Transfer guide](docs/suite-advances.md#protected-project-packages).
+
 **Edit across devices** · Pair two saved copies of a Writer document, workbook or presentation over a direct browser connection. Start from the same file and follow saved edits in both editors. [Pairing, privacy and limits](docs/suite-advances.md#edit-across-devices).
 
 **DOCX formatting** · Writer can recover direct font, color, highlight and paragraph styles when the text in the converted copy matches the source. Matching tables can keep solid cell fills. Check the copy before sharing.
