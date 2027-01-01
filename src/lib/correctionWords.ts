@@ -1,4 +1,6 @@
+import { deviceWords } from './deviceWords';
 export const correctionWords = {
+  ...deviceWords,
   'Draft selection tools': ['வரைவுத் தேர்வுக் கருவிகள்', 'मसौदा चयन टूल'],
   'Preview selection': ['தேர்வின் முன்னோட்டம்', 'चयन का पूर्वावलोकन'],
   'Replace selected text': ['தேர்ந்த உரையை மாற்று', 'चयनित पाठ बदलें'],

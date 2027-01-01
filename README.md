@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Edit across devices** · Pair two saved copies of a Writer document, workbook or presentation over a direct browser connection. Start from the same file and follow saved edits in both editors. [Pairing, privacy and limits](docs/suite-advances.md#edit-across-devices).
+
 **DOCX formatting** · Writer can recover direct font, color, highlight and paragraph styles when the text in the converted copy matches the source. Matching tables can keep solid cell fills. Check the copy before sharing.
 
 **Live tabs** · Follow the same native Writer document, workbook or presentation in two tabs of one browser profile. Turn on Live tabs in both editors to see saved page settings, recalculated formulas and slide objects. [How updates and conflicts work](docs/suite-advances.md#live-tabs).

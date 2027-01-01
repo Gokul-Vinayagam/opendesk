@@ -70,3 +70,57 @@
   background: var(--ui-accent, var(--accent));
   color: white;
 }
+dialog.native-tabs .native-device {
+  border-block: 1px solid var(--rim);
+  padding-block: 8px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.app-shell dialog.native-tabs .native-device :is(button, a, summary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: normal;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 8px;
+  margin: 4px 0;
+  border: 1px solid var(--rim);
+  background: var(--surface);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.app-shell dialog.native-tabs .native-device summary {
+  display: list-item;
+  text-align: center;
+  list-style-position: inside;
+  color: var(--ui-accent, var(--accent));
+}
+.app-shell dialog.native-tabs .native-device label {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.app-shell dialog.native-tabs .native-device :is(input, textarea) {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rim);
+  border-radius: 8px;
+  font-size: 16px;
+}
+.app-shell dialog.native-tabs .native-device [role='status'] {
+  font-weight: 600;
+  white-space: normal;
+}

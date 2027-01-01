@@ -1,13 +1,16 @@
 import { useRef, useEffect, useState } from 'react';
 export default function Peer<Revision extends { id: string }>({
   kind = 'notes',
+  direct,
   data,
   receive,
 }: {
-  kind?: 'draft' | 'notes';
+  kind?: 'draft' | 'notes' | 'native-v1';
+  direct?: (dc: RTCDataChannel, host: boolean) => () => void;
   data: Revision[];
   receive: (r: Revision) => void;
 }) {
+  const stop = useRef<() => void>();
   const pc = useRef<RTCPeerConnection>(),
     channel = useRef<RTCDataChannel>(),
     sent = useRef(new Set<string>());
@@ -21,11 +24,13 @@ export default function Peer<Revision extends { id: string }>({
     timeout.current = window.setTimeout(() => {
       if (pc.current === peer && channel.current?.readyState !== 'open') {
         reset();
-        say('Connection timed out. Try a fresh code or transfer a room file.');
+        say('Connection timed out. Try a fresh code.');
       }
     }, ms);
   }
   const dispose = () => {
+    stop.current?.();
+    stop.current = undefined;
     window.clearTimeout(timeout.current);
     const peer = pc.current;
     pc.current = undefined;
@@ -43,7 +48,7 @@ export default function Peer<Revision extends { id: string }>({
     say('Disconnected');
   }
   useEffect(() => {
-    if (!open) return;
+    if (!open || direct) return;
     const dc = channel.current;
     if (dc?.readyState !== 'open') return;
     const flush = () => {
@@ -69,14 +74,14 @@ export default function Peer<Revision extends { id: string }>({
     return () => {
       dc.onbufferedamountlow = null;
     };
-  }, [data, open, kind]);
+  }, [data, open, kind, direct]);
   async function pair(offer: boolean) {
     say('Preparing connection…');
     try {
       const remote = offer ? undefined : (JSON.parse(input) as RTCSessionDescriptionInit);
       if (remote && !remote.sdp?.includes('a=candidate:')) {
         reset();
-        say('The other browser provided no direct network route. Transfer a room file instead.');
+        say('The other browser provided no direct network route. Try a local network.');
         return;
       }
       if (remote?.type === 'answer') {
@@ -99,11 +104,15 @@ export default function Peer<Revision extends { id: string }>({
           return;
         }
         channel.current = dc;
+        let started = false;
         const connected = () => {
+          if (started) return;
+          started = true;
           if (pc.current === peer) {
             window.clearTimeout(timeout.current);
             connect(true);
-            say('Connected · sharing room history');
+            say(direct ? 'Device connected' : 'Connected · sharing room history');
+            if (direct) stop.current = direct(dc, offer);
             paste('');
             set('');
           }
@@ -113,6 +122,7 @@ export default function Peer<Revision extends { id: string }>({
         dc.onclose = () => {
           if (pc.current === peer) reset();
         };
+        if (direct) return;
         let buffer = '';
         dc.onmessage = (e) => {
           if (pc.current !== peer) return;
@@ -155,9 +165,7 @@ export default function Peer<Revision extends { id: string }>({
         if (peer.iceGatheringState === 'complete' && pc.current === peer) {
           if (!peer.localDescription?.sdp.includes('a=candidate:')) {
             reset();
-            say(
-              'No direct network route is available. Use the same room in this browser or transfer a room file.',
-            );
+            say('No direct network route is available. Try a local network.');
             return;
           }
           set(JSON.stringify(peer.localDescription));
@@ -177,12 +185,13 @@ export default function Peer<Revision extends { id: string }>({
   }
   if (typeof RTCPeerConnection === 'undefined') return null;
   return (
-    <details>
+    <details open={direct ? true : undefined}>
       <summary>Pair with another device · optional</summary>
       <p>
-        Pair with one trusted person on a reachable network. Both rooms share their entire revision
-        histories, including removed text. Use fresh rooms for private work. Connection codes may
-        contain network addresses. Transfer them privately. No relay server.
+        Pair with one trusted person on a reachable network.{' '}
+        {!direct &&
+          'Both rooms share their entire revision histories, including removed text. Use fresh rooms for private work.'}{' '}
+        Connection codes may contain network addresses. Transfer them privately. No relay server.
       </p>
       <p role="status">{status}</p>
       {!open && (
@@ -191,12 +200,19 @@ export default function Peer<Revision extends { id: string }>({
           {output && (
             <label>
               Your connection code
-              <textarea rows={3} value={output} readOnly onFocus={(e) => e.target.select()} />
+              <textarea
+                aria-label="Your connection code"
+                rows={3}
+                value={output}
+                readOnly
+                onFocus={(e) => e.target.select()}
+              />
             </label>
           )}
           <label>
             Paste invitation or answer
             <textarea
+              aria-label="Paste invitation or answer"
               rows={2}
               value={input}
               onChange={(e) => paste(e.target.value)}

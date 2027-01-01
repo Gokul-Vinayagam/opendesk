@@ -124,12 +124,22 @@ Import a DOCX in Writer and choose **Create imported copy**. Compare fonts, half
 
 Matching uses the exact text of every nonempty paragraph. If the paragraphs diverge, Writer keeps the standard converted formatting. Deleted revisions, text boxes, inline objects, line breaks and complex fields can prevent matching. The extra formatting pass covers up to 10,000 nonempty paragraphs and two million characters of document XML. It does not resolve theme fonts or inherited Word styles.
 
+## Edit across devices
+
+1. In Writer, Sheets or Slides, finish the edit, save, and choose **Live tabs → Edit across devices**. Stop local tab syncing first if it is on. Download a starting copy and transfer it privately. This file is unencrypted. Only use projects from a trusted person. Remove linked attachments from a separate copy before pairing.
+2. In the same editor on the second device, open any project. Under **Live tabs → Edit across devices**, select **Load starting copy**, then **Open saved copy**. This creates a separate local project and preserves the previous file. Keep both starting copies unchanged until pairing completes.
+3. Choose **Set up pairing** on both devices. Select **Create invitation** on the first device. Send the code privately to the other person. Paste it on the second device and choose **Accept code and share**. Return the answer to the first person for the same step. Codes may include network addresses. Check that both dialogs show **Paired** before you edit.
+4. Close the dialogs and keep both editors open. The active button shows the connection status when reopened. A saved edit can transfer the whole native project, including comments, notes, embedded files and hidden content. Changes are saved to each local project. Receiving an update resets undo and redo. Complete any active cell edit and save local changes to allow updates. The other editor can wait while you present or export.
+5. Check that the latest edits reached both devices, then select **End device session**. A connection loss, overlapping changes or invalid data can stop updates. Keep both files for review. To resume, prepare matching copies again.
+
+This optional feature uses a direct WebRTC data channel with one trusted peer and no relay or account. It requires a reachable network, typically the same local network. Some browsers, VPNs and network policies prevent pairing. The file transfer option works without a live connection. Files are limited to 8 MiB per project. The initial comparison ignores only the local file ID. A matching file check does not verify the person's identity. Updates carry complete saved versions, so this works best with small projects. This mode does not synchronize separate revision histories or continue when the editor is closed.
+
 ## Live tabs
 
 1. Open a saved Writer, Sheets or Slides project in two tabs using the same browser profile and site. In each editor, select the two-panel **Live tabs** button near the save controls, then **Start syncing**. Use files up to 8 MiB. This setting lasts until you stop it, close the editor or reload.
 2. Change Writer formatting or a page header, commit a formula in Sheets, or move an object in Slides. The other tab follows the saved project. Automatic calculation updates dependent values. With manual calculation, recalculate as usual. An unfinished cell, presentation or busy export can delay updates. The amber dot indicates a pending update or an error. Open Live tabs for details.
 3. Incoming versions clear local undo and redo to protect other edits. The editor compares overlapping saves with the last common version. Independent Writer blocks, sheet cells or slide objects can be combined automatically. Names, worksheet structure, reordered content, overlapping changes or rapid further saves may require a conflict copy. Compare those versions before discarding anything. Avoid reorganizing a file during simultaneous edits.
-4. Choose **Stop syncing** to keep the current view. A later save still checks the stored revision. Live tabs reads the shared local database and sends revision notifications within this browser. It does not send the native file to another device. Use Shared draft for direct peer text editing.
+4. Choose **Stop syncing** to keep the current view. A later save still checks the stored revision. Live tabs reads the shared local database and sends revision notifications within this browser. Use **Edit across devices** for a direct native project connection or **Shared draft** for collaborative text editing.
 
 ## If two tabs save the same file
 
