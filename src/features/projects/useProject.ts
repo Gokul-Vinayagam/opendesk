@@ -178,7 +178,29 @@ export function useProject<T extends Native>(
     setAuto(autoEnabled.current);
   };
   return {
-    live,
+    live: {
+      ...live,
+      device: {
+        kind,
+        read,
+        current: () =>
+          !base.current &&
+          alive.current &&
+          saved.current === revision.current &&
+          editor.current &&
+          !editor.current.busy
+            ? latest.current
+            : undefined,
+        accept: (doc: T) => {
+          if (!editor.current || !latest.current || base.current) throw Error('Editor closed.');
+          editor.current.replace(doc);
+          change(() => doc);
+          if (!autoEnabled.current) void flush();
+        },
+        open: (source: T) => save({ ...source, id: crypto.randomUUID() }),
+        file: () => original.current,
+      },
+    },
     value,
     latest,
     status,
