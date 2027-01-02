@@ -90,7 +90,7 @@ export async function native(job: Job) {
     return r.json(
       a,
       readWriter,
-      'Each block includes its formatting, embedded images and comments. Tables with matching layouts offer a choice for each changed cell. Check row order. Structural changes use whole tables. Workspace attachments stay in place.',
+      'Each block includes its formatting, embedded images and comments. Tables with matching layouts offer a choice for each changed cell. Check row order. Simple rectangular tables can review inserted or deleted rows. Changed columns or merged grids use whole tables. Workspace attachments stay in place.',
     );
   }
   if (job.ext === 'openslides') {
@@ -139,7 +139,7 @@ export async function native(job: Job) {
     return r.json(
       a,
       readDeck,
-      'Choose objects, comments, notes and design separately on matching slides. Structural changes use whole slides. The workspace frame and custom shows are retained.',
+      'Choose layer order, objects, comments, notes and design separately on matching slides. Structural changes use whole slides. The workspace frame and custom shows are retained.',
     );
   }
   if (job.ext === 'ocr') {

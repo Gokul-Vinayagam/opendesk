@@ -35,6 +35,10 @@ export function portableOutputTests() {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([768, 768]);
     const pdf = await PDFDocument.load(await output('Export PDF'));
     expect(pdf.getPage(0).getSize()).toEqual({ width: 576, height: 576 });
+    await button('Export movie').click();
+    await page.getByLabel('Movie format').selectOption('gif');
+    const gif = await output('Create GIF');
+    expect([gif.readUInt16LE(6), gif.readUInt16LE(8)]).toEqual([360, 360]);
   });
   test('Correct a filtered shared table with a replacement list and undo', async ({
     page,

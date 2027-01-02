@@ -53,6 +53,7 @@ export default function BatchDownload({
         ))}
       </div>
       <RowAudit
+        subset
         action={
           batch.some((r) =>
             r.some(

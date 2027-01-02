@@ -1,14 +1,20 @@
 import { useState } from 'react';
 import { useWords } from '../../lib/locale';
 import { createTextFile, downloadFile } from '../../lib/storage';
-import { hasArgument, kinds, readRules, validRules, type Rule } from './columnChecks';
+import { hasArgument, kinds, loadProfile, validRules, type Rule } from './columnChecks';
 
 export default function ColumnChecks({
   names,
+  named,
+  keyColumn,
+  selectKey,
   rules,
   change,
 }: {
   names: string[];
+  named: boolean;
+  keyColumn: number;
+  selectKey: (index: number) => void;
   rules: Rule[];
   change: (checks: Rule[]) => void;
 }) {
@@ -31,9 +37,12 @@ export default function ColumnChecks({
     }
   }
   function save() {
-    const blob = new Blob([JSON.stringify({ version: 1, columns: names, checks: rules })], {
-      type: 'application/json',
-    });
+    const blob = new Blob(
+      [JSON.stringify({ version: 2, columns: names, checks: rules, key: keyColumn, named })],
+      {
+        type: 'application/json',
+      },
+    );
     if (blob.size > 60000) {
       say('Shorten headings or checks to stay within 60 KB.');
       return;
@@ -49,8 +58,20 @@ export default function ColumnChecks({
   async function load(file: File) {
     try {
       if (file.size > 60000) throw Error('Choose a checks file under 60 KB.');
-      const next = readRules(await file.text(), names);
-      if (!rules.length || confirm('Replace the current column checks?')) update(next);
+      const next = loadProfile(await file.text(), names, named);
+      if (
+        (next.moved || rules.length || (next.key !== undefined && next.key !== keyColumn)) &&
+        !confirm(
+          next.moved
+            ? 'Column order changed. Match checks by heading and use key column ' +
+                ((next.key ?? keyColumn) + 1) +
+                '?'
+            : 'Replace the current column checks and load the saved key if available?',
+        )
+      )
+        return;
+      if (next.key !== undefined) selectKey(next.key);
+      update(next.rules);
     } catch (e) {
       say(
         e instanceof SyntaxError
@@ -123,8 +144,8 @@ export default function ColumnChecks({
         </p>
       ))}
       <p>
-        Checks files include column names and rule values. Keep them private. Load checks for the
-        same columns in the same order.
+        Files include column names, the key and rule settings. Keep them private. Unique headings
+        can be reordered. Older files require the original order.
       </p>
       {!!rules.length && (
         <button type="button" onClick={save}>

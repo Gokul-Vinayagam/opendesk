@@ -65,7 +65,13 @@ it('applies one selected slide object while preserving local notes and design', 
     items: [s.items[0], next.items[1]],
   });
   next.items.reverse();
-  expect((await native({ ...input, right: json(other) })).items).toHaveLength(1);
+  const moved = { ...input, right: json(other) };
+  const layer = (await native(moved)).items.findIndex((v) => v.where.endsWith('Layer order'));
+  const reordered = await native({ ...moved, chosen: [layer] });
+  expect(readDeck(await reordered.blob!.text()).slides[0]).toEqual({
+    ...s,
+    items: [...s.items].reverse(),
+  });
 });
 it('presents a portrait frame, keeping the canvas visible if an object leaves the restored region', () => {
   const d = deck(),

@@ -5,7 +5,8 @@ import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
 const ColumnChecks = lazy(() => import('./ColumnChecks'));
 const empty: Rule[] = [];
-import { auditRows } from './audit';
+import { partitionRows } from './audit';
+import CheckedRows from './CheckedRows';
 const CleanTable = lazy(() => import('./CleanTable'));
 const CompareRows = lazy(() => import('./CompareRows'));
 export default function RowAudit({
@@ -15,6 +16,7 @@ export default function RowAudit({
   action,
   correction = action,
   initial,
+  subset = false,
 }: {
   rows: string[][];
   header: number;
@@ -22,6 +24,7 @@ export default function RowAudit({
   action?: TableAction;
   correction?: TableAction;
   initial?: TableInput;
+  subset?: boolean;
 }) {
   const t = useWords(),
     [open, setOpen] = useState(false),
@@ -44,8 +47,11 @@ export default function RowAudit({
   const shape = JSON.stringify([header, names]);
   const [profile, configure] = useState<{ shape: string; rules: Rule[] }>();
   const rules = profile?.shape === shape ? profile.rules : empty;
-  const issues = useMemo(
-    () => (open ? auditRows(rows, index, header, offset, rules) : []),
+  const { issues, passing, excluded } = useMemo(
+    () =>
+      open
+        ? partitionRows(rows, index, header, offset, rules)
+        : { issues: [], passing: [], excluded: [] },
     [open, rows, index, header, offset, rules],
   );
   if (!width || rows.length <= header) return null;
@@ -97,9 +103,24 @@ export default function RowAudit({
           <p role="status">
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
+          {issues.length > 0 && (
+            <CheckedRows
+              passing={passing}
+              excluded={excluded}
+              header={header}
+              action={subset ? action : undefined}
+            />
+          )}
           <Suspense fallback={<p>Loading comparison…</p>}>
             <ColumnChecks
               key={shape}
+              named={
+                header > 0 &&
+                rows[header - 1]?.length === width &&
+                rows[header - 1].every((v) => v.trim())
+              }
+              keyColumn={index}
+              selectKey={choose}
               names={names}
               rules={rules}
               change={(next) => {

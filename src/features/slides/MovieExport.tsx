@@ -1,7 +1,14 @@
 import { Film, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { availableMovieCodec, exportMovie } from './movieExport';
-import { blends, storyboard, type Format, type MovieOptions, type Blend } from './movie';
+import {
+  dimensions,
+  blends,
+  storyboard,
+  type Format,
+  type MovieOptions,
+  type Blend,
+} from './movie';
 import type { Deck } from './model';
 import './movie.css';
 
@@ -33,7 +40,7 @@ export default function MovieExport({
   progress: (s: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [codec, setCodec] = useState<Format>(),
+  const [encoder, setEncoder] = useState<{ format: Format; width: number; height: number }>(),
     [error, setError] = useState('');
   const [options, setOptions] = useState<MovieOptions>({
     format: 'gif',
@@ -44,14 +51,17 @@ export default function MovieExport({
     loop: true,
   });
   const [open, setOpen] = useState(false);
+  const { width, height } = dimensions('avc', deck);
+  const codec = encoder?.width === width && encoder.height === height ? encoder.format : undefined;
+  const gifSize = dimensions('gif', deck);
   useEffect(() => {
     if (!open || codec) return;
     const ctrl = new AbortController();
-    void availableMovieCodec(ctrl.signal)
+    void availableMovieCodec(ctrl.signal, { width, height })
       .then((format) => {
         if (!ctrl.signal.aborted) {
-          setCodec(format);
-          setOptions((o) => ({ ...o, format }));
+          setEncoder({ format, width, height });
+          setOptions((o) => (encoder && o.format === 'gif' ? o : { ...o, format }));
         }
       })
       .catch(() => {
@@ -59,7 +69,7 @@ export default function MovieExport({
           setError('Could not load the local encoder. Reopen this dialog to retry.');
       });
     return () => ctrl.abort();
-  }, [open, codec]);
+  }, [open, width, height, codec, encoder]);
   const info: { media?: boolean; summary?: string; error?: string } = open
     ? estimate(deck, options)
     : {};
@@ -121,10 +131,12 @@ export default function MovieExport({
               >
                 {codec !== 'gif' && (
                   <option value={codec}>
-                    MP4 · {codec === 'avc' ? 'H.264' : 'VP9'} · 1280 × 720
+                    MP4 · {codec === 'avc' ? 'H.264' : 'VP9'} · {width} × {height}
                   </option>
                 )}
-                <option value="gif">GIF · 640 × 360</option>
+                <option value="gif">
+                  GIF · {gifSize.width} × {gifSize.height}
+                </option>
               </select>
             </label>
             {codec === 'gif' && <p>MP4 needs a browser with local H.264 or VP9 encoding.</p>}

@@ -102,6 +102,19 @@ export function linkedOfficeTests() {
     const report = await readFile(await (await csv).path(), 'utf8');
     expect(report).toContain('2025-02-29');
     expect(report).not.toContain('2024-02-29');
+    await page.getByText('Separate checked rows', { exact: true }).click();
+    await page.getByLabel('Search flagged rows').fill('no matching row');
+    for (const [label, yes, no] of [
+      ['passing', '2024-02-29', '2025-02-29'],
+      ['excluded', '2025-02-29', '2024-02-29'],
+    ]) {
+      const file = page.waitForEvent('download');
+      await button('Download ' + label + ' rows').click();
+      const contents = await readFile(await (await file).path(), 'utf8');
+      expect(contents).toContain('"ID","Date"');
+      expect(contents).toContain(yes);
+      expect(contents).not.toContain(no);
+    }
     await expect(page.getByLabel('Shared text')).toHaveValue(input);
   });
 }

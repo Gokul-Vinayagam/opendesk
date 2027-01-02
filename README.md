@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Checked exports and slide movies** · Separate passing and excluded rows before making forms, slide decks or batch documents. Save the key with column rules and reuse them on reordered headings. GIF and MP4 exports follow the slide size. Review table row changes and slide layer order, edit more standard PDF fonts and keep boolean labels in Excel PivotTables. [Examples and limits across 20 areas](docs/suite-advances.md#release-coverage).
+
 **Office sync and column checks** · Link supported Word, Excel and PowerPoint packages to a device file, present a portrait or square deck and review individual slide objects or Writer headers. Use [column checks](docs/suite-advances.md#column-checks) to reuse data rules across tables, templates and forms. See [release coverage and limits](docs/suite-advances.md#release-coverage).
 
 **Portable exports and selective review** · Design → Slide size now applies to PDF, PNG, ODP and PowerPoint. Review individual Writer table cells, compare Office text around inserted paragraphs and select trailing PDF pages. Apply a correction list to sorted shared rows while preserving hidden records. [All 20 areas and current limits](docs/suite-advances.md#release-coverage).
@@ -452,16 +454,16 @@ Four document themes are included. Presentation mode provides keyboard navigatio
 
 This is an incremental Slides implementation, not completion of the original presentation roadmap or WPS parity. Remaining work includes advanced PPTX/ODP import fidelity, multiple master layouts, advanced table/chart styles, media trimming and advanced caption styling, motion paths and complex animation triggers, morph and cube effects, full-fidelity video with sound, font fidelity and broader accessibility/performance audits. PPTX supports a subset of transitions. Keep a native copy for complete playback settings. Fonts depend on the target viewer, and PDF selection positions for rotated objects are approximate. Import limits: 30 MB native project, 100 slides, 200 objects/slide, 5 MB and 20 megapixels per image. PDF and PNG export mount one slide at a time. Each canvas render still runs on the UI thread.
 
-The Slides branch is stacked on the unmerged Sheets branch; neither feature is deployed until reviewed and merged. Existing presentation conversion remains available through Converter.
-
 ### Slideshow movies
 
 In Slides, choose **Export → Export movie**. Set the time per scene, optionally keep existing auto-advance times, and choose Cut, Fade, Push or Wipe. Times round to the nearest tenth of a second. The preview estimates the scene count and total duration. One pass includes visible slides and master objects. Click steps can be shown separately or combined into one completed slide. The first empty step before a click is omitted. Click steps fade unless Cut is selected.
 
-| Output | Resolution | Local limits                                                                                                                                                    |
-| ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MP4    | 1280 × 720 | Up to 240 scenes or 10 minutes. Requires WebCodecs in a worker. Prefers H.264 and offers VP9 when H.264 encoding is unavailable. VP9 playback varies by player. |
-| GIF    | 640 × 360  | Up to 100 scenes or 2 minutes. Per-frame palettes with up to 256 colors and optional continuous looping.                                                        |
+Choose **Design → Slide size** before export. The movie fits the selected proportions within the dimensions below, swapping the limits for portrait slides. The encoder uses even pixel dimensions. A square slide produces a 720 × 720 MP4 or 360 × 360 GIF. If a restored frame would cut off objects, fit the full canvas in Slide size first.
+
+| Output | Maximum size | Local limits                                                                                                                                                    |
+| ------ | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MP4    | 1280 × 720   | Up to 240 scenes or 10 minutes. Requires WebCodecs in a worker. Prefers H.264 and offers VP9 when H.264 encoding is unavailable. VP9 playback varies by player. |
+| GIF    | 640 × 360    | Up to 100 scenes or 2 minutes. Per-frame palettes with up to 256 colors and optional continuous looping.                                                        |
 
 These are silent slideshows. Slide effects use the chosen transition, and objects appear in their finished positions. Media uses posters and labels. Notes, live ink, audio, individual effect paths and hidden slides are excluded. Keep the editable original for interactive playback.
 

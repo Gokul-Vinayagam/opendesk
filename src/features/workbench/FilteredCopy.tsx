@@ -91,6 +91,7 @@ export default function FilteredCopy({
         {matches} matching {matches === 1 ? 'row' : 'rows'}
       </p>
       <RowAudit
+        subset
         rows={subset}
         correction={
           matches > 0

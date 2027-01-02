@@ -1,5 +1,5 @@
 import type { PivotSpec } from './pivotMetrics';
-import type { Results, Sheet } from './model';
+import type { Results, Sheet, Value } from './model';
 const codes: Partial<Record<PivotSpec['metric'], string>> = {
   sum: 'sum',
   count: 'count',
@@ -44,7 +44,7 @@ export function labelItems(labels: Map<string, number>, sheet: Sheet, results: R
 
 export class PivotAxis {
   labels = new Map<string, number>();
-  private values: (string | number)[] = [];
+  private values: Value[] = [];
   private blank = false;
   private seen = new Set<string>();
   constructor(
@@ -53,9 +53,9 @@ export class PivotAxis {
   ) {}
   index(v: unknown) {
     const numeric = typeof v === 'number' && Number.isFinite(v);
-    if (!numeric && (typeof v !== 'string' || (v !== '' && !v.trim())))
+    if (!numeric && typeof v !== 'boolean' && (typeof v !== 'string' || (v !== '' && !v.trim())))
       throw Error(
-        'Use text, numbers or empty cells for pivot labels. Remove whitespace-only labels.',
+        'Use text, numbers, booleans or empty cells for pivot labels. Remove whitespace-only labels.',
       );
     const key = v === '' ? '(blank)' : String(v),
       idx = this.labels.get(key);
@@ -63,8 +63,8 @@ export class PivotAxis {
       throw Error('Rename the literal (blank) label to distinguish it from empty cells.');
     if (v === '') this.blank = true;
     if (idx !== undefined && typeof this.values[idx] !== typeof v)
-      throw Error('A number and a text label look identical. Use one type for this label.');
-    if (idx === undefined) this.values.push(v as number | string);
+      throw Error('Labels with different types look identical. Use one type for this label.');
+    if (idx === undefined) this.values.push(v as Value);
     return this.register(key);
   }
   private register(v: string) {
@@ -76,7 +76,7 @@ export class PivotAxis {
     }
     return '<x v="' + this.labels.get(v) + '"/>';
   }
-  cache(xml: (s: string | number) => string) {
+  cache(xml: (s: Value) => string) {
     const values = this.values.filter((v): v is number => typeof v === 'number');
     const blanks = this.blank ? ' containsBlank="1"' : '';
     const mixed = this.values.length > values.length + Number(this.blank);

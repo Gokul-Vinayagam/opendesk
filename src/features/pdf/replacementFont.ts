@@ -66,7 +66,9 @@ export async function replacementFont(
   faces: Faces,
   before: string,
 ) {
-  if (dict.get(key('Encoding')) !== key('WinAnsiEncoding')) return unsupported();
+  const encoding = dict.get(key('Encoding'));
+  const standard = !encoding || encoding === key('StandardEncoding');
+  if (!standard && encoding !== key('WinAnsiEncoding')) return unsupported();
   if (dict.has(key('FontDescriptor'))) {
     return {
       width: (text: string) => embeddedWidth(dict, before, text),
@@ -77,10 +79,23 @@ export async function replacementFont(
   const font = dict.lookup(key('BaseFont'), PDFName).decodeText() as StandardFonts;
   if (dict.get(key('Subtype')) !== key('Type1') || !Object.values(StandardFonts).includes(font))
     return unsupported();
+  if (
+    font === StandardFonts.Symbol ||
+    font === StandardFonts.ZapfDingbats ||
+    dict.has(key('ToUnicode'))
+  )
+    return unsupported();
+  // StandardEncoding and WinAnsi have the same printable ASCII bytes except
+  // the single quote and grave accent, which map to different glyphs.
+  function compatible(text: string) {
+    if (standard && /[^\x20-\x26\x28-\x5f\x61-\x7e]/.test(text)) return unsupported();
+    return text;
+  }
+  compatible(before);
   const face = faces.get(font) ?? (await doc.embedFont(font));
   faces.set(font, face);
   return {
-    width: (text: string) => face.widthOfTextAtSize(text, 12),
-    encode: (text: string) => face.encodeText(text).toString(),
+    width: (text: string) => face.widthOfTextAtSize(compatible(text), 12),
+    encode: (text: string) => face.encodeText(compatible(text)).toString(),
   };
 }

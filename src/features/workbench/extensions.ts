@@ -206,6 +206,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       case 'quote CSV fields':
         lines = lines.map((s) => '"' + s.replaceAll('"', '""') + '"');
         break;
+      case 'keep complete TSV rows with unique keys (with header)':
+        lines = auditLines(lines, true, true);
+        break;
       case 'audit all required TSV columns (with header)':
         lines = auditLines(lines, true);
         break;

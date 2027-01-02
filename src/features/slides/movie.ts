@@ -1,3 +1,4 @@
+import { pptxFrame } from './pptxFrame';
 import type { Deck, Slide } from './model';
 import { visibleSlide } from './master';
 import { buildCues, clickSteps } from './animation';
@@ -15,10 +16,12 @@ export type MovieOptions = {
   loop: boolean;
 };
 export type Scene = { slide: Slide; number: number; duration: number; transition: Blend };
+export type MovieSize = { width: number; height: number };
 export type MovieRequest =
-  | { type: 'probe' }
+  | { type: 'probe'; size: MovieSize }
   | {
       type: 'frame';
+      size: MovieSize;
       pixels: Uint8ClampedArray<ArrayBuffer>;
       options: MovieOptions;
       duration: number;
@@ -26,8 +29,13 @@ export type MovieRequest =
       last: boolean;
     };
 export type MovieReply = { codec?: Format; error?: string; result?: ArrayBuffer };
-export function dimensions(format: Format) {
-  return format === 'gif' ? { width: 640, height: 360 } : { width: 1280, height: 720 };
+export function dimensions(format: Format, deck: Pick<Deck, 'widthInches' | 'heightInches'> = {}) {
+  const { width, height } = pptxFrame(deck);
+  const factor =
+    Math.min(1280 / Math.max(width, height), 720 / Math.min(width, height)) /
+    (format === 'gif' ? 2 : 1);
+  const even = (v: number) => 2 * Math.round((v * factor) / 2);
+  return { width: even(width), height: even(height) };
 }
 export function storyboard(deck: Deck, options: MovieOptions) {
   const scenes: Scene[] = [];
@@ -36,9 +44,11 @@ export function storyboard(deck: Deck, options: MovieOptions) {
   let media = false;
   if (!Number.isFinite(options.seconds) || options.seconds < 1 || options.seconds > 60)
     throw new Error('Choose 1–60 seconds per step.');
+  const frame = pptxFrame(deck);
   for (const [index, source] of deck.slides.entries()) {
     if (source.hidden) continue;
     const s = visibleSlide(deck, source);
+    if (deck.restoreFrame) s.items.forEach(frame.position);
     if (s.items.some(isMedia)) media = true;
     const count = options.steps ? clickSteps(s) : 0;
     const cues = buildCues(s);

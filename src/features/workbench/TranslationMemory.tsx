@@ -59,6 +59,7 @@ export default function TranslationMemory({
         <TableSource load={(v) => applyPairs(incomingRows(v.raw, v.csv))} />
         {raw.trim() && raw.split(/\r?\n/).length <= 1001 && (
           <RowAudit
+            subset
             action={{ label: t('Use translation pairs'), apply: (r) => applyPairs(r, reverse) }}
             header={0}
             key={String(reverse)}
