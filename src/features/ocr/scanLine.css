@@ -1,0 +1,30 @@
+/* Keep the intrinsic width of a scan inside its own horizontal scroller. */
+.ocr-line-review,
+.ocr-line-review form,
+.ocr-line-review label,
+.ocr-line-review input,
+.ocr-line-crop {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.ocr-line-review {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ocr-line-review form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border, #ccc);
+}
+.ocr-line-review form > label:first-child {
+  flex-direction: column;
+  align-items: stretch;
+}
+.ocr-line-review > label {
+  flex-wrap: wrap;
+}

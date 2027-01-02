@@ -99,7 +99,18 @@ export default function OcrStudio() {
               <button
                 className="primary-button"
                 disabled={jobs.busy || !selected.length || !project.languages.length}
-                onClick={() => void jobs.recognize()}
+                onClick={() => {
+                  if (
+                    selected.some((p) =>
+                      p.lines?.some((l) => l.verified || l.original !== l.text),
+                    ) &&
+                    !confirm(
+                      'Recognize these pages again? This replaces verified lines and manual text corrections on the selected pages.',
+                    )
+                  )
+                    return;
+                  void jobs.recognize();
+                }}
               >
                 <ScanText size={17} /> Recognize selected ({selected.length})
               </button>

@@ -12,11 +12,7 @@ import { proof } from './language';
 import { analyze } from './analysis';
 import { operations, type Extension } from './operations';
 export { operations, type Extension } from './operations';
-export const sample: Extension = {
-  version: 1,
-  name: 'Clean checklist',
-  steps: ['trim', 'remove blank lines', 'unique lines', 'number lines'],
-};
+export { sample } from './operations';
 export function parseExtension(raw: string): Extension {
   const ext = JSON.parse(raw) as Extension;
   if (
@@ -206,8 +202,9 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
       case 'quote CSV fields':
         lines = lines.map((s) => '"' + s.replaceAll('"', '""') + '"');
         break;
+      case 'keep excluded TSV rows (with header)':
       case 'keep complete TSV rows with unique keys (with header)':
-        lines = auditLines(lines, true, true);
+        lines = auditLines(lines, true, step.startsWith('keep excluded') ? 'excluded' : true);
         break;
       case 'audit all required TSV columns (with header)':
         lines = auditLines(lines, true);

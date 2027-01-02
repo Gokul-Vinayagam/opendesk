@@ -53,6 +53,7 @@ export interface OcrWord {
   box: Box;
 }
 export interface OcrLine {
+  verified?: boolean;
   text: string;
   original: string;
   confidence: number;
@@ -108,6 +109,7 @@ export function correctPage(page: OcrPage, text: string): OcrPage {
         },
       }),
       text: value,
+      verified: old[i]?.text === value ? old[i].verified : undefined,
     })),
   };
 }

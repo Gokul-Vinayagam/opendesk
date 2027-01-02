@@ -1,6 +1,11 @@
 import { type Binding, compare, pullUpdate, pushUpdate, supportsPull } from './deviceUpdate';
 
-export async function syncCheck(binding: Binding, prior: string, signal: AbortSignal) {
+export async function syncCheck(
+  binding: Binding,
+  prior: string,
+  signal: AbortSignal,
+  profile?: File,
+) {
   const current = await compare(binding, signal);
   signal.throwIfAborted();
   const { state, device, hash, file, local } = current;
@@ -22,8 +27,8 @@ export async function syncCheck(binding: Binding, prior: string, signal: AbortSi
     };
   const incoming = state === 'Device changed';
   const base = incoming
-    ? await pullUpdate(binding, device, signal)
-    : await pushUpdate(binding, hash, signal);
+    ? await pullUpdate(binding, device, signal, profile)
+    : await pushUpdate(binding, hash, signal, profile);
   return {
     base,
     pending: '',

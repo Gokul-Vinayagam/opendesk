@@ -63,6 +63,32 @@ test('real OCR, corrections, multilingual searchable PDF and all exports persist
   await recognize(page);
   const text = page.getByLabel('Recognized text page 1');
   await expect(text).toHaveValue(/Invoice number 12345/i);
+  const review = page.getByText('Review uncertain lines', { exact: true });
+  await review.click();
+  await page.getByLabel('Review all confidence levels').check();
+  await page.getByRole('button', { name: 'Show scan', exact: true }).first().click();
+  const crop = page.getByRole('img', { name: /Processed scan · Page 1 · Line/ });
+  await expect(crop).toBeVisible();
+  await expect
+    .poll(() =>
+      crop.evaluate(
+        (el) => (el as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data[3],
+      ),
+    )
+    .toBe(255);
+  const zoom = page.getByLabel('Enlarge scan line');
+  await zoom.check();
+  expect(
+    await page.locator('.ocr-line-review').evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await zoom.uncheck();
+  await page.getByRole('button', { name: 'Mark as verified' }).first().click();
+  await expect(page.getByLabel('Project save status')).toHaveText('Saved');
+  await page.getByLabel('Show verified lines').check();
+  await expect(page.getByRole('button', { name: 'Reopen line' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reopen line' }).click();
+  await expect(page.getByRole('button', { name: 'Reopen line' })).toHaveCount(0);
+  await review.click();
   await page.getByText('Handwriting review · experimental', { exact: true }).click();
   await page.getByLabel('Handwriting line').selectOption('0');
   await page.getByRole('button', { name: 'Teach sample' }).click();

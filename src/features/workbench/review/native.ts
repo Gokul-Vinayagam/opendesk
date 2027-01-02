@@ -1,4 +1,4 @@
-import { pageChoices, slideChoices } from './details';
+import { pageChoices, slideChoices, slideSetup, sheetSetup } from './details';
 import { scanLines } from './scanLines';
 import { tableCells } from './tableCells';
 import type { WriterNode } from '../../writer/model';
@@ -118,6 +118,7 @@ export async function native(job: Job) {
       r.add('Master objects', describe(a.master), describe(b.master), ['design'])
     )
       a.master = b.master;
+    slideSetup(r, a, b);
     a.slides = blocks(
       r,
       a.slides,
@@ -139,7 +140,7 @@ export async function native(job: Job) {
     return r.json(
       a,
       readDeck,
-      'Choose layer order, objects, comments, notes and design separately on matching slides. Structural changes use whole slides. The workspace frame and custom shows are retained.',
+      'Choose layer order, objects, comments, notes and design separately on matching slides. Structural changes use whole slides. Slide size and handout settings can be reviewed separately. Workspace custom shows are retained.',
     );
   }
   if (job.ext === 'ocr') {
@@ -182,6 +183,7 @@ export async function native(job: Job) {
       JSON.stringify(sheet.merges) !== JSON.stringify(other.merges)
     )
       continue;
+    sheetSetup(r, sheet, other);
     for (const key of new Set([...Object.keys(sheet.cells), ...Object.keys(other.cells)])) {
       const x = sheet.cells[key],
         y = other.cells[key];
@@ -216,6 +218,6 @@ export async function native(job: Job) {
   return r.json(
     a,
     readNative,
-    'Review cell values, formulas, styles and comments. Only editable sheets with matching names and merges qualify. Linked pivot summaries refresh on save.',
+    'Review cell values, formulas, styles and comments. Equal-sized grids can also compare widths, frozen panes, validation, conditional formatting and print settings. Only editable sheets with matching names and merges qualify. Linked pivot summaries refresh on save.',
   );
 }

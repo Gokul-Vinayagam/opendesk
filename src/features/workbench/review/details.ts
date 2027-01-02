@@ -1,5 +1,6 @@
 import type { PageSetup } from '../../writer/model';
-import type { Slide, Item } from '../../slides/model';
+import type { Sheet } from '../../sheets/model';
+import type { Deck, Slide, Item } from '../../slides/model';
 import type { Review } from './plan';
 
 function choose<T>(r: Review, label: string, a: T, b: T) {
@@ -67,4 +68,34 @@ export function slideChoices(
     comments: discussion,
     items: reorder ? order.map((i) => picked[i - 1]) : picked,
   };
+}
+
+export function slideSetup(r: Review, a: Deck, b: Deck) {
+  const frame = (s: Deck) => ({
+    widthInches: s.widthInches,
+    heightInches: s.heightInches,
+    restoreFrame: s.restoreFrame,
+  });
+  Object.assign(a, choose(r, 'Slide size and frame', frame(a), frame(b)));
+  a.printStyle = choose(r, 'Handout settings', a.printStyle, b.printStyle);
+}
+export function sheetSetup(r: Review, a: Sheet, b: Sheet) {
+  if (a.rows !== b.rows || a.cols !== b.cols || b.protected) return;
+  const view = (s: Sheet) => ({ freeze: s.freeze, freezeCols: s.freezeCols, widths: s.widths });
+  const printing = (s: Sheet) => ({
+    landscape: s.landscape,
+    paper: s.paper,
+    printArea: s.printArea,
+  });
+  const checks = (s: Sheet) => ({ rules: s.rules, conditions: s.conditions });
+  for (const [name, extract] of [
+    ['Widths and frozen panes', view],
+    ['Print settings', printing],
+    ['Validation and conditional formatting', checks],
+  ] as const) {
+    Object.assign(
+      a,
+      choose<Record<string, unknown>>(r, a.name + ' · ' + name, extract(a), extract(b)),
+    );
+  }
 }

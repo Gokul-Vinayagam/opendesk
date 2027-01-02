@@ -72,14 +72,15 @@ export default function Replace({ s, page }: { s: Studio; page: number }) {
         }}
       />
       <p>
-        Edits are saved in a separate copy. Each edited Latin text run must fit its original width.
+        Edits are saved in a separate copy. Each edited text run must fit its original width.
         Supports WinAnsi and simple ASCII in standard Helvetica, Times and Courier fonts, including
-        basic marked spans and quoted line breaks. Some embedded WinAnsi fonts can reuse WinAnsi
-        characters already in that run. Custom spacing can follow matching word boundaries. For
-        adjustments inside a word, keep the same character count. By default, the entire run must
-        match exactly once. Image replacement supports a direct image and fits its existing frame.
-        Choose a draw number to edit just one use of a repeated image. Old objects can remain in the
-        file. Use Redact for sensitive content.
+        basic marked spans and quoted line breaks. Supported embedded WinAnsi and Identity-H
+        TrueType fonts can reuse characters from the same run. Identity-H needs a simple Unicode map
+        and unambiguous glyphs. Custom spacing can follow matching word boundaries. For adjustments
+        inside a word, keep the same character count. By default, the entire run must match exactly
+        once. Image replacement supports a direct image and fits its existing frame. Choose a draw
+        number to edit just one use of a repeated image. Old objects can remain in the file. Use
+        Redact for sensitive content.
       </p>
       {size > 1 && (
         <label>

@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import { blankBook } from '../src/features/sheets/model';
 import { calculate } from '../src/features/sheets/formulas';
 import { buildPivot } from '../src/features/sheets/pivot';
-import { drillRows } from '../src/features/sheets/pivotTrace';
+import { drillRows, reviewPivot } from '../src/features/sheets/pivotTrace';
 import { importBook } from '../src/features/sheets/io';
 import { deck, item } from '../src/features/slides/model';
 import { pptxExport } from '../src/features/slides/pptxExport';
@@ -61,6 +61,14 @@ it('traces a pivot by category, other rows and grand total and refuses stale dat
   b.sheets.push(p);
   const details = (cell: string) => drillRows(b, p.id, cell, calculate(b)).cells;
   expect(details('B2').B2.input).toBe('East');
+  expect(
+    reviewPivot(b, p.id, 'B3', calculate(b))
+      .slice(1)
+      .map((r) => r.slice(0, 2)),
+  ).toEqual([
+    ['3', 'West'],
+    ['4', 'North'],
+  ]);
   expect(details('B3').B2.input).toBe('West');
   expect(details('B3').B3.input).toBe('North');
   expect(details('B4').A4.input).toBe('4');

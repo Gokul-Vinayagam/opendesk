@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { read } from 'xlsx';
 import { Document, Packer, Paragraph } from 'docx';
 import { readFile } from 'node:fs/promises';
 export function linkedOfficeTests() {
@@ -115,6 +116,13 @@ export function linkedOfficeTests() {
       expect(contents).toContain(yes);
       expect(contents).not.toContain(no);
     }
+    const reportDownload = page.waitForEvent('download');
+    await button('Download review workbook').click();
+    const result = read(await readFile(await (await reportDownload).path()), { type: 'buffer' });
+    expect(result.SheetNames).toEqual(['Review', 'Passing', 'Excluded', 'Checks']);
+    expect(result.Sheets.Passing.B2.v).toBe('2024-02-29');
+    expect(result.Sheets.Excluded.B2.v).toBe('2025-02-29');
+    expect(result.Sheets.Review.C3.v).toContain('Date');
     await expect(page.getByLabel('Shared text')).toHaveValue(input);
   });
 }

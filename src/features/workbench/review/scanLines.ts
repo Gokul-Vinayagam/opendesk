@@ -23,7 +23,9 @@ export function scanLines(r: Review, number: number, left: OcrLine[], right: Ocr
     if (
       line.text !== alt.text &&
       r.add('Page ' + number + ' · Line ' + (i + 1), line.text, alt.text)
-    )
+    ) {
       line.text = alt.text;
+      delete line.verified;
+    }
   }
 }

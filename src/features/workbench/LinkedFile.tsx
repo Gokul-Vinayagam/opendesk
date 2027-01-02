@@ -1,3 +1,4 @@
+import SyncProfile from './SyncProfile';
 import { officeLink } from './officeLink';
 import FormatReview from './review/FormatReview';
 import { syncCheck } from './syncCheck';
@@ -26,6 +27,7 @@ export default function LinkedFile({
     [busy, lock] = useState(false),
     [msg, say] = useState('');
   const { handle } = binding;
+  const [profile, checkWith] = useState<File>();
   const [auto, start] = useState(false);
   const [eligible, allow] = useState(false);
   const [writing, mark] = useState(false);
@@ -38,7 +40,7 @@ export default function LinkedFile({
       try {
         if (auto) {
           if (pending) mark(true);
-          const result = await syncCheck(binding, pending, task.signal);
+          const result = await syncCheck(binding, pending, task.signal, profile);
           if (stopped) return;
           pending = result.pending;
           set(result.message);
@@ -81,7 +83,7 @@ export default function LinkedFile({
       task.abort();
       clearTimeout(timer);
     };
-  }, [binding, bind, busy, stamp, auto, handle.name]);
+  }, [binding, bind, busy, stamp, auto, handle.name, profile]);
   async function run(write: boolean | 'pull') {
     if (
       write === true &&
@@ -107,11 +109,11 @@ export default function LinkedFile({
     open('');
     try {
       if (write === 'pull') {
-        const base = await pullUpdate(binding, reviewed);
+        const base = await pullUpdate(binding, reviewed, undefined, profile);
         bind({ ...binding, base });
         say('Updated. Find the previous version in Recovery.');
       } else if (write) {
-        const base = await pushUpdate(binding, workspaceHash);
+        const base = await pushUpdate(binding, workspaceHash, undefined, profile);
         bind({ ...binding, base });
         say('Saved and verified.');
       } else {
@@ -141,6 +143,9 @@ export default function LinkedFile({
         Checks every 15 seconds while open. Device edits can be imported as separate copies. Start
         two-way sync to allow automatic updates for this session.
       </p>
+      {/\.(csv|tsv)$/i.test(handle.name) && (
+        <SyncProfile profile={profile} set={checkWith} disabled={auto} />
+      )}
       {officeLink.test(handle.name) && (
         <p>
           Use matching, trusted DOCX, XLSX or PPTX files up to 30 MB. Updates copy the entire
