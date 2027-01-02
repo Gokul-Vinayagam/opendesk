@@ -1,26 +1,26 @@
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { blend, dimensions, frameTimes, type Format, type MovieRequest } from './movie';
+import { blend, type MovieSize, frameTimes, type Format, type MovieRequest } from './movie';
 
 const sizeLimit = 32_000_000;
 function checkSize(size: number) {
   if (size > sizeLimit) throw new Error('Movie exceeds 32 MB. Split the presentation or use Cut.');
 }
-function config(format: Format): VideoEncoderConfig {
+function config(format: Format, size: MovieSize): VideoEncoderConfig {
   const avc = format === 'avc';
   return {
-    ...dimensions(format),
+    ...size,
     codec: avc ? 'avc1.42001f' : 'vp09.00.31.08',
     bitrate: 3_000_000,
     framerate: 16,
     ...(avc ? { avc: { format: 'avc' as const } } : {}),
   };
 }
-async function probe() {
+async function probe(size: MovieSize) {
   if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
     for (const codec of ['avc', 'vp9'] as const) {
       try {
-        if ((await VideoEncoder.isConfigSupported(config(codec))).supported) return codec;
+        if ((await VideoEncoder.isConfigSupported(config(codec, size))).supported) return codec;
       } catch {
         /* Try the next browser codec. */
       }
@@ -29,8 +29,7 @@ async function probe() {
   return 'gif';
 }
 
-function mp4(format: 'avc' | 'vp9') {
-  const { width, height } = dimensions(format);
+function mp4(format: 'avc' | 'vp9', { width, height }: MovieSize) {
   const target = new ArrayBufferTarget();
   const mux = new Muxer({
     target,
@@ -63,7 +62,7 @@ function mp4(format: 'avc' | 'vp9') {
       failure = new Error('MP4 encoding failed. Try GIF on this device.');
     },
   });
-  encoder.configure(config(format));
+  encoder.configure(config(format, { width, height }));
   return {
     async add(data: Uint8ClampedArray<ArrayBuffer>, duration: number, keyFrame: boolean) {
       if (failure) throw failure;
@@ -100,11 +99,12 @@ let previous: Uint8ClampedArray<ArrayBuffer> | undefined;
 self.onmessage = async ({ data }: MessageEvent<MovieRequest>) => {
   try {
     if (data.type === 'probe') {
-      self.postMessage({ codec: await probe() });
+      self.postMessage({ codec: await probe(data.size) });
       return;
     }
     const { options, pixels, duration, transition, last } = data;
-    const { width, height } = dimensions(options.format);
+    const { width, height } = data.size;
+    if (pixels.length !== width * height * 4) throw Error('Movie frame size changed.');
     const times = frameTimes(duration, transition, options.format === 'gif');
     const count = transition === 'Cut' ? 0 : options.format === 'gif' ? 3 : 6;
     for (const [i, delay] of times.entries()) {
@@ -123,7 +123,7 @@ self.onmessage = async ({ data }: MessageEvent<MovieRequest>) => {
         });
         checkSize(gif.bytesView().length);
       } else {
-        video ??= mp4(options.format);
+        video ??= mp4(options.format, data.size);
         await video.add(rgba, delay, i === 0);
       }
     }

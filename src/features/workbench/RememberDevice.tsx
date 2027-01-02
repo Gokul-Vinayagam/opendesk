@@ -1,17 +1,7 @@
 import { useState, useEffect } from 'react';
-import { openDB, type DBSchema } from 'idb';
+import { readLink, saveLink, refreshLink, type Remembered } from './deviceLinks';
 import { useWords } from '../../lib/locale';
 import type { Binding } from './deviceUpdate';
-interface Links extends DBSchema {
-  device: { key: string; value: Binding };
-}
-async function store() {
-  return openDB<Links>('opendesk-local-links', 1, {
-    upgrade(db) {
-      db.createObjectStore('device');
-    },
-  });
-}
 type PermissionHandle = FileSystemFileHandle & {
   requestPermission?: (mode: { mode: 'readwrite' }) => Promise<PermissionState>;
 };
@@ -24,20 +14,15 @@ export default function RememberDevice({
   binding?: Binding;
   bind: (b?: Binding) => void;
 }) {
-  const [saved, set] = useState<Binding>(),
+  const [saved, set] = useState<Remembered>(),
     [message, say] = useState(''),
     [busy, lock] = useState(false);
   const t = useWords();
   useEffect(() => {
     let live = true;
-    void store()
-      .then(async (db) => {
-        try {
-          const entry = await db.get('device', id);
-          if (live) set(entry);
-        } finally {
-          db.close();
-        }
+    void readLink(id)
+      .then((entry) => {
+        if (live) set(entry);
       })
       .catch(() => {
         if (live) say('This browser cannot remember links.');
@@ -46,19 +31,35 @@ export default function RememberDevice({
       live = false;
     };
   }, [id]);
+  useEffect(() => {
+    if (
+      !saved?.linkId ||
+      !binding ||
+      saved.handle !== binding.handle ||
+      saved.base === binding.base ||
+      busy
+    )
+      return;
+    let active = true;
+    void refreshLink(saved, binding)
+      .then((next) => {
+        if (!active) return;
+        if (next) set(next);
+        else say('The remembered link changed elsewhere. Recheck it before saving the link again.');
+      })
+      .catch(() => {
+        if (active) say('Could not refresh the remembered link. Update it before leaving.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [binding, saved, busy]);
   async function change(next?: Binding) {
     lock(true);
     try {
-      const db = await store();
-      try {
-        if (next) await db.put('device', next, id);
-        else await db.delete('device', id);
-        set(next);
-        if (!next) bind(undefined);
-        say(next ? 'Link saved in this browser.' : 'Link forgotten.');
-      } finally {
-        db.close();
-      }
+      set(await saveLink(id, next));
+      if (!next) bind(undefined);
+      say(next ? 'Link saved in this browser.' : 'Link forgotten.');
     } catch {
       say('Cannot store this file link. You can still work in this session.');
     } finally {
@@ -89,8 +90,8 @@ export default function RememberDevice({
     <fieldset disabled={busy}>
       <legend>Device link</legend>
       <p>
-        Only this browser remembers the file handle and last verified fingerprint. Reconnecting
-        checks for changes. Automatic writes stay off until you start two-way sync.
+        This browser remembers the file handle and updates its fingerprint when the copies match.
+        Reconnecting checks for changes. Automatic writes stay off until you start two-way sync.
       </p>
       {binding && (
         <button onClick={() => void change(binding)}>
@@ -100,6 +101,9 @@ export default function RememberDevice({
       {saved && (
         <>
           <p>{saved.handle.name}</p>
+          {!saved.linkId && binding && (
+            <p>Update this older link to remember future sync checkpoints.</p>
+          )}
           {!binding && (
             <button onClick={() => void reconnect()}>{t('Reconnect device file')}</button>
           )}

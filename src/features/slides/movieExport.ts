@@ -43,10 +43,13 @@ function request(worker: Worker, request: MovieRequest, signal: AbortSignal) {
     }
   });
 }
-export async function availableMovieCodec(signal: AbortSignal) {
+export async function availableMovieCodec(
+  signal: AbortSignal,
+  size: { width: number; height: number },
+) {
   const worker = createWorker();
   try {
-    return (await request(worker, { type: 'probe' }, signal)).codec ?? 'gif';
+    return (await request(worker, { type: 'probe', size }, signal)).codec ?? 'gif';
   } finally {
     worker.terminate();
   }
@@ -61,12 +64,12 @@ export async function exportMovie(
 ) {
   const { scenes } = storyboard(deck, options);
   const gif = options.format === 'gif';
-  const { width } = dimensions(options.format);
+  const size = dimensions(options.format, deck);
   const worker = createWorker();
   try {
     for (const [i, scene] of scenes.entries()) {
       progress('Rendering slide ' + scene.number + ' · scene ' + (i + 1) + ' of ' + scenes.length);
-      const pixels = await scenePixels(host, scene.slide, signal, width);
+      const pixels = await scenePixels(host, scene.slide, signal, deck, size);
       progress(
         'Encoding ' + (gif ? 'GIF' : 'MP4') + ' · scene ' + (i + 1) + ' of ' + scenes.length,
       );
@@ -75,6 +78,7 @@ export async function exportMovie(
         worker,
         {
           type: 'frame',
+          size,
           pixels,
           options,
           duration: scene.duration,

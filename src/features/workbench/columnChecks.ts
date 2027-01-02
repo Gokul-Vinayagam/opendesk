@@ -59,7 +59,7 @@ function validDate(s: string) {
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 // Compile once per pass. Each column owns its own duplicate index.
-export function compileChecks(rules: Rule[]) {
+export function compileChecks(rules: Rule[], held?: Set<number>) {
   return rules.map(({ column, kind, value }) => {
     const seen = new Map<string, number>();
     const allowed = new Set(value.split('|').map((v) => v.trim().normalize()));
@@ -73,7 +73,10 @@ export function compileChecks(rules: Rule[]) {
           return '';
         case 'unique': {
           const first = seen.get(s);
-          if (first !== undefined) return label + 'Repeated value from row ' + first;
+          if (first !== undefined) {
+            held?.add(first);
+            return label + 'Repeated value from row ' + first;
+          }
           seen.set(s, position);
           return '';
         }
@@ -109,4 +112,43 @@ export function compileChecks(rules: Rule[]) {
       return label + kinds[kind] + (value && kind !== 'list' ? ' ' + value : '');
     };
   });
+}
+
+export function loadProfile(raw: string, columns: string[], named: boolean) {
+  if (raw.length > 60000) throw Error('Choose a checks file under 60 KB.');
+  const data = JSON.parse(raw) as {
+    version: number;
+    columns: string[];
+    key: number;
+    checks: unknown;
+    named: boolean;
+  };
+  if (data?.version === 1) return { rules: readRules(raw, columns), key: undefined, moved: false };
+  if (
+    data?.version !== 2 ||
+    !Array.isArray(data.columns) ||
+    columns.length !== data.columns.length ||
+    typeof data.named !== 'boolean' ||
+    named !== data.named ||
+    !Number.isInteger(data.key) ||
+    data.key < 0 ||
+    data.key >= columns.length
+  )
+    throw Error('Check the key, column names and header settings.');
+  const rules = validRules(data.checks, columns.length);
+  if (data.columns.every((v, i) => v === columns[i])) return { key: data.key, rules, moved: false };
+  const lookup = new Map(columns.map((v, i) => [v, i]));
+  if (
+    !named ||
+    lookup.size !== columns.length ||
+    new Set(data.columns).size !== columns.length ||
+    data.columns.some((v) => !lookup.has(v))
+  )
+    throw Error('Match each heading exactly once or restore the original order.');
+  const position = (i: number) => lookup.get(data.columns[i])!;
+  return {
+    key: position(data.key),
+    rules: rules.map((r) => ({ ...r, column: position(r.column) })),
+    moved: true,
+  };
 }

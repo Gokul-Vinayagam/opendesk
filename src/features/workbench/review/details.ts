@@ -19,7 +19,7 @@ export function pageChoices(r: Review, a: PageSetup, b: PageSetup) {
   };
 }
 
-// Keep structural replacements atomic when the identity or order changed.
+// Object order is independently selectable when the identities still match.
 export function slideChoices(
   r: Review,
   a: Slide,
@@ -27,11 +27,12 @@ export function slideChoices(
   label: string,
   describe: (items: Item[]) => string,
 ) {
+  const byId = new Map(b.items.map((o) => [o.id, o]));
   if (
     a.id !== b.id ||
     a.items.length !== b.items.length ||
     new Set(a.items.map((o) => o.id)).size !== a.items.length ||
-    a.items.some((o, i) => o.id !== b.items[i].id || o.kind !== b.items[i].kind)
+    a.items.some((o) => byId.get(o.id)?.kind !== o.kind)
   )
     return;
   const { items, notes, comments, ...settings } = a;
@@ -39,23 +40,31 @@ export function slideChoices(
   const out = choose(r, label + ' · Design and timing', settings, next);
   const speaker = choose(r, label + ' · Speaker notes', notes, n);
   const discussion = choose(r, label + ' · Comments', comments, c);
+  const positions = new Map(items.map((o, i) => [o.id, i + 1]));
+  const order = incoming.map((o) => positions.get(o.id)!);
+  const reorder =
+    order.some((v, i) => v !== i + 1) &&
+    r.add(label + ' · Layer order', Array.from(positions.values()).join(' → '), order.join(' → '), [
+      'back to front',
+    ]);
+  const picked = items.map((o, i) => {
+    const alt = byId.get(o.id)!;
+    if (JSON.stringify(o) === JSON.stringify(alt)) return o;
+    const before = describe([o]),
+      after = describe([alt]);
+    return r.add(
+      label + ' · Object ' + (i + 1),
+      before,
+      after,
+      before === after ? ['format or media'] : [],
+    )
+      ? alt
+      : o;
+  });
   return {
     ...out,
     notes: speaker,
     comments: discussion,
-    items: items.map((o, i) => {
-      const alt = incoming[i];
-      if (JSON.stringify(o) === JSON.stringify(alt)) return o;
-      const before = describe([o]),
-        after = describe([alt]);
-      return r.add(
-        label + ' · Object ' + (i + 1),
-        before,
-        after,
-        before === after ? ['format or media'] : [],
-      )
-        ? alt
-        : o;
-    }),
+    items: reorder ? order.map((i) => picked[i - 1]) : picked,
   };
 }

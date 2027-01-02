@@ -1,7 +1,14 @@
 import { Film, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { availableMovieCodec, exportMovie } from './movieExport';
-import { blends, storyboard, type Format, type MovieOptions, type Blend } from './movie';
+import {
+  dimensions,
+  blends,
+  storyboard,
+  type Format,
+  type MovieOptions,
+  type Blend,
+} from './movie';
 import type { Deck } from './model';
 import './movie.css';
 
@@ -44,10 +51,12 @@ export default function MovieExport({
     loop: true,
   });
   const [open, setOpen] = useState(false);
+  const { width, height } = dimensions('avc', deck);
+  const gifSize = dimensions('gif', deck);
   useEffect(() => {
-    if (!open || codec) return;
+    if (!open) return;
     const ctrl = new AbortController();
-    void availableMovieCodec(ctrl.signal)
+    void availableMovieCodec(ctrl.signal, { width, height })
       .then((format) => {
         if (!ctrl.signal.aborted) {
           setCodec(format);
@@ -59,7 +68,7 @@ export default function MovieExport({
           setError('Could not load the local encoder. Reopen this dialog to retry.');
       });
     return () => ctrl.abort();
-  }, [open, codec]);
+  }, [open, width, height]);
   const info: { media?: boolean; summary?: string; error?: string } = open
     ? estimate(deck, options)
     : {};
@@ -84,6 +93,7 @@ export default function MovieExport({
         disabled={busy}
         onClick={() => {
           setError('');
+          setCodec(undefined);
           setOpen(true);
           dialog.current?.showModal();
         }}
@@ -121,10 +131,12 @@ export default function MovieExport({
               >
                 {codec !== 'gif' && (
                   <option value={codec}>
-                    MP4 · {codec === 'avc' ? 'H.264' : 'VP9'} · 1280 × 720
+                    MP4 · {codec === 'avc' ? 'H.264' : 'VP9'} · {width} × {height}
                   </option>
                 )}
-                <option value="gif">GIF · 640 × 360</option>
+                <option value="gif">
+                  GIF · {gifSize.width} × {gifSize.height}
+                </option>
               </select>
             </label>
             {codec === 'gif' && <p>MP4 needs a browser with local H.264 or VP9 encoding.</p>}

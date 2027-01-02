@@ -44,7 +44,7 @@ export function writePivots(files: Files, book: Book, results: Results) {
     )
       throw Error(
         problem +
-          'Use distinct text or numeric axes and a separate numeric value field without filters or grouping.',
+          'Use distinct text, boolean or numeric axes and a separate numeric value field without filters or grouping.',
       );
     const { s, e } = rangeOf(p.range);
     const width = e.c - s.c + 1;

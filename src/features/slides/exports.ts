@@ -85,8 +85,12 @@ export async function scenePixels(
   host: HTMLElement,
   slide: Slide,
   signal: AbortSignal,
-  width: number,
+  deck: Deck,
+  size: { width: number; height: number },
 ) {
+  const frame = pptxFrame(deck);
+  const scale = Math.min(size.width / (frame.width * 96), size.height / (frame.height * 96));
+  const width = scale * frame.ratio > 0.5 ? 1280 : 640;
   signal.throwIfAborted();
   const root = createRoot(host);
   try {
@@ -101,7 +105,28 @@ export async function scenePixels(
       const context = canvas.getContext('2d');
       if (!context || canvas.width !== width || canvas.height !== (width * 9) / 16)
         throw new Error('The slide could not be captured at the requested size.');
-      return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      if (
+        size.width === width &&
+        size.height === canvas.height &&
+        Math.abs(frame.left) + Math.abs(frame.top) < 0.001
+      )
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      const output = document.createElement('canvas');
+      output.width = size.width;
+      output.height = size.height;
+      try {
+        const ctx = output.getContext('2d');
+        if (!ctx) throw Error('Cannot create the movie frame.');
+        ctx.fillStyle = slide.background;
+        ctx.fillRect(0, 0, size.width, size.height);
+        ctx.imageSmoothingQuality = 'high';
+        const w = 1280 * scale * frame.ratio,
+          h = 720 * scale * frame.ratio;
+        ctx.drawImage(canvas, (size.width - w) / 2, (size.height - h) / 2, w, h);
+        return ctx.getImageData(0, 0, size.width, size.height).data;
+      } finally {
+        output.width = output.height = 0;
+      }
     } finally {
       canvas.width = canvas.height = 0;
     }

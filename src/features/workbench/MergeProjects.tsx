@@ -139,6 +139,7 @@ export default function MergeProjects({
           ) : (
             <>
               <RowAudit
+                subset
                 action={{ label: t('Use for batch'), apply: applyRows }}
                 rows={text
                   .replace(/\r\n?/g, '\n')

@@ -31,6 +31,7 @@ export default function ReviewRows({
         </table>
       </div>
       <RowAudit
+        subset
         action={{
           label: t('Use in table preview'),
           apply: (data) => {

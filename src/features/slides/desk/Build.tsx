@@ -17,8 +17,8 @@ export function Build() {
     return (
       <>
         <p>
-          Set the frame for presentations, PPTX, ODP, PDF and PNG. The editing canvas and movies use
-          16:9. Objects keep their proportions.
+          Set the frame for presentations, PPTX, ODP, PDF, PNG, GIF and MP4. The editing canvas
+          stays at 16:9. Objects keep their proportions.
         </p>
         <label>
           Slide proportions
