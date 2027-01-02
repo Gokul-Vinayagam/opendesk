@@ -44,7 +44,7 @@ export function labelItems(labels: Map<string, number>, sheet: Sheet, results: R
 
 export class PivotAxis {
   labels = new Map<string, number>();
-  private numbers?: boolean;
+  private values: (string | number)[] = [];
   private seen = new Set<string>();
   constructor(
     readonly field: number,
@@ -52,13 +52,14 @@ export class PivotAxis {
   ) {}
   index(v: unknown) {
     const numeric = typeof v === 'number' && Number.isFinite(v);
-    if (
-      (!numeric && (typeof v !== 'string' || !v.trim())) ||
-      (this.numbers !== undefined && numeric !== this.numbers)
-    )
-      throw Error('Use either nonempty text or numbers consistently within each pivot axis.');
-    this.numbers = numeric;
-    return this.register(String(v));
+    if (!numeric && (typeof v !== 'string' || !v.trim()))
+      throw Error('Use nonempty text or numbers for pivot labels.');
+    const key = String(v),
+      idx = this.labels.get(key);
+    if (idx !== undefined && typeof this.values[idx] !== typeof v)
+      throw Error('A number and a text label look identical. Use one type for this label.');
+    if (idx === undefined) this.values.push(v as number | string);
+    return this.register(key);
   }
   private register(v: string) {
     if (!this.labels.has(v)) {
@@ -70,19 +71,23 @@ export class PivotAxis {
     return '<x v="' + this.labels.get(v) + '"/>';
   }
   cache(xml: (s: string | number) => string) {
-    if (this.numbers) {
-      const values = Array.from(this.labels.keys(), Number);
+    const values = this.values.filter((v): v is number => typeof v === 'number');
+    if (values.length) {
+      const mixed = Number(values.length !== this.values.length);
       return (
-        '<sharedItems containsSemiMixedTypes="0" containsString="0" containsNumber="1" containsInteger="' +
+        (mixed
+          ? '<sharedItems containsSemiMixedTypes="1" containsMixedTypes="1" containsString="1"'
+          : '<sharedItems containsSemiMixedTypes="0" containsString="0"') +
+        ' containsNumber="1" containsInteger="' +
         Number(values.every(Number.isInteger)) +
         '" minValue="' +
         Math.min(...values) +
         '" maxValue="' +
         Math.max(...values) +
         '" count="' +
-        values.length +
+        this.values.length +
         '">' +
-        values.map(xml).join('') +
+        this.values.map(xml).join('') +
         '</sharedItems>'
       );
     }

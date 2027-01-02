@@ -1,3 +1,4 @@
+import { pptxFrame } from './pptxFrame';
 import { odpTiming } from './timingExport';
 import { zipSync, strToU8, type Zippable } from 'fflate';
 import { escapeXml } from '../converter/xml';
@@ -19,8 +20,7 @@ function safe(value: string) {
   return escapeXml(value);
 }
 const size = (n: number) => Number((n / 96).toFixed(9)) + 'in';
-const geometry = (o: Item) =>
-  `svg:x="${size(o.x)}" svg:y="${size(o.y)}" svg:width="${size(o.width)}" svg:height="${size(o.height)}"`;
+
 const paragraphs = (value: string, style = '') =>
   value
     .split(/\r?\n/)
@@ -40,6 +40,11 @@ export function odpExport(input: Deck) {
     );
   checkExpandedDeck(input);
   const d = readDeck(JSON.stringify(input));
+  const page = pptxFrame(d);
+  function geometry(o: Item) {
+    const { x, y, w, h } = page.position(o);
+    return `svg:x="${size(x * 96)}" svg:y="${size(y * 96)}" svg:width="${size(w * 96)}" svg:height="${size(h * 96)}"`;
+  }
   const files: Zippable = { mimetype: [strToU8(odpMime), { level: 0 }] };
   const manifest = [
     entry('/', odpMime),
@@ -87,12 +92,12 @@ export function odpExport(input: Deck) {
     }
     const pid = 'P' + id;
     styles.push(
-      `<style:style style:name="${pid}" style:family="paragraph"><style:paragraph-properties fo:text-align="${o.align}"/><style:text-properties fo:font-size="${o.fontSize * 0.75}pt" fo:font-style="${o.italic ? 'italic' : 'normal'}" fo:font-weight="${o.bold ? 'bold' : 'normal'}" fo:color="${o.color}"/></style:style>`,
+      `<style:style style:name="${pid}" style:family="paragraph"><style:paragraph-properties fo:text-align="${o.align}"/><style:text-properties fo:font-size="${o.fontSize * 0.75 * page.ratio}pt" fo:font-style="${o.italic ? 'italic' : 'normal'}" fo:font-weight="${o.bold ? 'bold' : 'normal'}" fo:color="${o.color}"/></style:style>`,
     );
     if (o.kind === 'table') {
       const rows = o.rows!;
       styles.push(
-        `<style:style style:name="C${id}" style:family="table-column"><style:table-column-properties style:column-width="${size(o.width / rows[0].length)}"/></style:style>`,
+        `<style:style style:name="C${id}" style:family="table-column"><style:table-column-properties style:column-width="${size((o.width * page.ratio) / rows[0].length)}"/></style:style>`,
       );
       const body = rows
         .map(
@@ -148,7 +153,7 @@ export function odpExport(input: Deck) {
     );
   files['styles.xml'] = strToU8(
     header +
-      `<office:document-styles ${namespaces}><office:styles/><office:automatic-styles><style:page-layout style:name="Wide"><style:page-layout-properties fo:page-width="${size(1280)}" fo:page-height="7.5in" style:print-orientation="landscape"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Default" style:page-layout-name="Wide"/></office:master-styles></office:document-styles>`,
+      `<office:document-styles ${namespaces}><office:styles/><office:automatic-styles><style:page-layout style:name="Wide"><style:page-layout-properties fo:page-width="${size(page.width * 96)}" fo:page-height="${size(page.height * 96)}" style:print-orientation="${page.width >= page.height ? 'landscape' : 'portrait'}"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Default" style:page-layout-name="Wide"/></office:master-styles></office:document-styles>`,
   );
   files['META-INF/manifest.xml'] = strToU8(
     header +

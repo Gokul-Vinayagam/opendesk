@@ -1,7 +1,7 @@
 import RowAudit from '../workbench/RowAudit';
 import { useState, useMemo } from 'react';
 import { useWords } from '../../lib/locale';
-import { filterRows } from './sharedGrid';
+import { filterRows, applyVisibleRows } from './sharedGrid';
 import { downloadRows } from '../../lib/csvCopy';
 export default function FilteredCopy({
   rows,
@@ -31,8 +31,8 @@ export default function FilteredCopy({
     <details>
       <summary>{t('Filter export rows')}</summary>
       <p>
-        Filter and sort a local copy. The shared grid stays in its original order. Formulas export
-        as text.
+        Filter and sort a local copy. Applying corrections updates matching rows in their original
+        positions. Hidden rows stay untouched. Formulas export as text.
       </p>
       <label>
         {t('Match column')}
@@ -93,10 +93,12 @@ export default function FilteredCopy({
       <RowAudit
         rows={subset}
         correction={
-          !order && !query && mode === 'contains' && subset.length === rows.length
+          matches > 0
             ? {
                 label: t('Apply to shared draft'),
-                apply: (data) => {
+                apply: (_, changes) => {
+                  if (!changes || busy) throw Error('Wait for the draft and preview again.');
+                  const data = applyVisibleRows(rows, subset, changes);
                   if (
                     data.some((r) => r.some((v) => v.length > 2000)) ||
                     data.map((r) => r.join('\t')).join('\n').length > 50000

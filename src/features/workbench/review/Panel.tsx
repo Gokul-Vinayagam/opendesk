@@ -186,7 +186,13 @@ export default function Panel(props: Request) {
                   </label>
                   {session.preview.pages && (
                     <Suspense fallback={<p>Rendering…</p>}>
-                      <PagePair key={index} pair={session.pair} page={index + 1} />
+                      <PagePair
+                        before={item.before}
+                        after={item.after}
+                        key={index}
+                        pair={session.pair}
+                        page={index + 1}
+                      />
                     </Suspense>
                   )}
                   <div className="actions">

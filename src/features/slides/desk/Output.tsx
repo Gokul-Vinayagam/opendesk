@@ -1,3 +1,4 @@
+import { pictureFrame } from '../pptxFrame';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { exportImage, exportPresentation } from '../exports';
@@ -19,6 +20,7 @@ export function Output() {
   async function make(signal: AbortSignal) {
     const host = exportHost.current!;
     if (all || pictures) {
+      const picture = pictureFrame(d);
       let bytes = 0;
       const files: { name: string; data: Uint8Array }[] = [],
         slides = [];
@@ -44,7 +46,7 @@ export function Output() {
           slides.push({
             ...slide(),
             name: v.name,
-            items: [{ ...item('image'), src, x: 0, y: 0, width: 1280, height: 720, text: v.name }],
+            items: [{ ...item('image'), src, ...picture.box, text: v.name }],
           });
         }
       }
@@ -56,7 +58,10 @@ export function Output() {
         );
         return;
       }
-      const buffer = await exportPresentation({ ...d, master: [], slides }, signal);
+      const buffer = await exportPresentation(
+        { ...d, ...picture.size, master: [], shows: undefined, slides },
+        signal,
+      );
       await saveOutput(new Blob([buffer], { type: mime }), d.name + ' pictures.pptx');
       return;
     }

@@ -1,3 +1,5 @@
+import { scanLines } from './scanLines';
+import { tableCells } from './tableCells';
 import type { WriterNode } from '../../writer/model';
 import { lineChanges } from '../lineChanges';
 import { Review, type Job } from './plan';
@@ -15,7 +17,14 @@ function styles(node: WriterNode) {
   walk(node);
   return [...names].join(', ');
 }
-function blocks<T>(r: Review, a: T[], b: T[], kind: string, describe: (v: T) => string) {
+function blocks<T>(
+  r: Review,
+  a: T[],
+  b: T[],
+  kind: string,
+  describe: (v: T) => string,
+  detail?: (x: T, y: T, label: string) => T | undefined,
+) {
   const key = (v: T) => JSON.stringify(v);
   const changes = lineChanges(a.map(key), b.map(key));
   const out: T[] = [];
@@ -32,6 +41,13 @@ function blocks<T>(r: Review, a: T[], b: T[], kind: string, describe: (v: T) => 
         ' ' +
         (c.left + offset + 1) +
         (x.length !== 1 || y.length !== 1 ? ' · ' + x.length + ' → ' + y.length : '');
+      if (detail && x.length === 1 && y.length === 1) {
+        const merged = detail(x[0], y[0], label);
+        if (merged) {
+          out.push(merged);
+          return;
+        }
+      }
       const use = r.add(label, before, after, before === after ? ['format or object'] : []);
       for (const v of use ? y : x) out.push(v);
     };
@@ -61,14 +77,21 @@ export async function native(job: Job) {
     const x = JSON.stringify(a.setup),
       y = JSON.stringify(b.setup);
     if (x !== y && r.add('Page setup and running text', x, y)) a.setup = b.setup;
-    a.body.content = blocks(r, a.body.content ?? [], b.body.content ?? [], 'Block', (node) =>
-      [node.type, styles(node), plainText(node)].filter(Boolean).join(' · '),
+    const describe = (node: WriterNode) =>
+      [node.type, styles(node), plainText(node)].filter(Boolean).join(' · ');
+    a.body.content = blocks(
+      r,
+      a.body.content ?? [],
+      b.body.content ?? [],
+      'Block',
+      describe,
+      (x, y, label) => tableCells(r, x, y, label, describe),
     );
     if (!a.body.content.length) a.body.content = [paragraph()];
     return r.json(
       a,
       readWriter,
-      'Each block includes its formatting, embedded images and comments. Tables are reviewed as whole blocks. Workspace attachments stay in place.',
+      'Each block includes its formatting, embedded images and comments. Tables with matching layouts offer a choice for each changed cell. Check row order. Structural changes use whole tables. Workspace attachments stay in place.',
     );
   }
   if (job.ext === 'openslides') {
@@ -122,19 +145,17 @@ export async function native(job: Job) {
     const pages = new Map(b.pages.map((p) => [p.id, p]));
     for (const page of a.pages) {
       const other = pages.get(page.id);
-      if (!other || page.source !== other.source || page.lines?.length !== other.lines?.length)
+      if (
+        !other ||
+        page.source !== other.source ||
+        !page.lines ||
+        !other.lines ||
+        page.width !== other.width ||
+        page.height !== other.height ||
+        page.angle !== other.angle
+      )
         continue;
-      page.lines?.forEach((line, i) => {
-        const alt = other.lines?.[i];
-        if (
-          alt &&
-          line.original === alt.original &&
-          JSON.stringify(line.box) === JSON.stringify(alt.box) &&
-          line.text !== alt.text &&
-          r.add('Page ' + page.number + ' · Line ' + (i + 1), line.text, alt.text)
-        )
-          line.text = alt.text;
-      });
+      scanLines(r, page.number, page.lines, other.lines);
     }
     return r.json(
       a,

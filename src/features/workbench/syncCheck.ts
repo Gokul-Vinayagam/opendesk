@@ -1,7 +1,7 @@
 import { type Binding, compare, pullUpdate, pushUpdate, supportsPull } from './deviceUpdate';
 
 export async function syncCheck(binding: Binding, prior: string, signal: AbortSignal) {
-  const current = await compare(binding);
+  const current = await compare(binding, signal);
   signal.throwIfAborted();
   const { state, device, hash, file, local } = current;
   if (

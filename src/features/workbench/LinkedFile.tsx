@@ -18,6 +18,7 @@ export default function LinkedFile({
 }) {
   const t = useWords(),
     [stamp, recheck] = useState(0),
+    [workspaceHash, recordHash] = useState(''),
     [reviewed, record] = useState(''),
     [state, set] = useState(''),
     [route, open] = useState(''),
@@ -42,9 +43,10 @@ export default function LinkedFile({
           set(result.message);
           if (result.base !== binding.base) bind({ ...binding, base: result.base });
         } else {
-          const check = await compare(binding);
+          const check = await compare(binding, task.signal);
           if (!stopped) {
             set(check.state);
+            recordHash(check.hash);
             allow(
               check.state === 'Same content' &&
                 supportsPull(handle.name) &&
@@ -108,7 +110,7 @@ export default function LinkedFile({
         bind({ ...binding, base });
         say('Updated. Find the previous version in Recovery.');
       } else if (write) {
-        const base = await pushUpdate(binding);
+        const base = await pushUpdate(binding, workspaceHash);
         bind({ ...binding, base });
         say('Saved and verified.');
       } else {

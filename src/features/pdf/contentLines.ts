@@ -8,6 +8,8 @@ function unsupported(): never {
 export function contentLines(source: string) {
   const commands: string[] = [],
     args: string[] = [];
+  const tagging =
+    /<<[\t\n\f\r ]*\/MCID[\t\n\f\r ]+([0-9]{1,10})[\t\n\f\r ]*>>[\t\n\f\r ]*BDC(?=$|[\t\n\f\r ()<>[\]%/])/y;
   const word = /\/?[^\s()[\]<>%/{}]+/y;
   const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
   let i = 0,
@@ -30,6 +32,25 @@ export function contentLines(source: string) {
       if (!literal || /[\r\n]/.test(source.slice(i, literal.end))) unsupported();
       args.push(source.slice(i, literal.end));
       i = literal.end;
+      continue;
+    }
+    // Only structural identifiers are portable through a text replacement.
+    // ActualText, Alt, optional content and indirect properties need separate handling.
+    if (c === '<' && source[i + 1] === '<') {
+      tagging.lastIndex = i;
+      const tag = tagging.exec(source);
+      if (
+        !tag ||
+        Number(tag[1]) > 2147483647 ||
+        array ||
+        args.length !== 1 ||
+        !/^\/[\w-]+$/.test(args[0]) ||
+        ++marked > 64
+      )
+        unsupported();
+      commands.push(args[0] + ' << /MCID ' + tag[1] + ' >> BDC');
+      args.length = 0;
+      i = tagging.lastIndex;
       continue;
     }
     if (c === '<') {

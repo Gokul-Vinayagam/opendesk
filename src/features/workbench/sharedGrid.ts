@@ -116,3 +116,27 @@ export function filterRows(
   }
   return header && rows.length ? [rows[0], ...matches] : matches;
 }
+
+// filterRows preserves the row references. Equal-looking rows remain distinct
+// even when the user sorts a filtered view before editing or removing one.
+export function applyVisibleRows(
+  rows: string[][],
+  subset: string[][],
+  changes: ReadonlyMap<number, string[] | undefined>,
+) {
+  const edits = new Map<string[], string[] | undefined>();
+  const source = new Set(rows);
+  if (source.size !== rows.length) throw Error('Refresh the shared table before applying changes.');
+  for (const [index, after] of changes) {
+    const original = subset[index];
+    if (!source.has(original) || edits.has(original))
+      throw Error('Rows changed. Preview corrections again.');
+    edits.set(original, after);
+  }
+  const result: string[][] = [];
+  for (const row of rows) {
+    const next = edits.has(row) ? edits.get(row) : row;
+    if (next) result.push(next);
+  }
+  return result;
+}

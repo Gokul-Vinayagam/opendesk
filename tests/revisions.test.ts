@@ -160,7 +160,9 @@ it('replaces double-quoted text inside a marked span while keeping spacing and a
   p.node.set(
     PDFName.of('Contents'),
     d.context.register(
-      d.context.flateStream('/Span BMC BT /F 12 Tf 40 400 Td 15 TL 2 .5 (Wide) " ET EMC'),
+      d.context.flateStream(
+        '/P<</MCID 17>>BDC /Span BMC BT /F 12 Tf 40 400 Td 15 TL 2 .5 (Wide) " ET EMC EMC',
+      ),
     ),
   );
   const bytes = await replaceContent((await d.save()).slice().buffer, {
@@ -175,7 +177,8 @@ it('replaces double-quoted text inside a marked span while keeping spacing and a
   if (!(raw instanceof PDFRawStream)) throw Error();
   const text = new TextDecoder().decode(decodePDFRawStream(raw).decode());
   expect(text).toContain('2 Tw\n.5 Tc\nT*\n<536C696D> Tj');
-  expect(text).toContain('ET\nEMC');
+  expect(text).toContain('/P << /MCID 17 >> BDC\n/Span BMC');
+  expect(text).toContain('ET\nEMC\nEMC');
   for (const cmd of ['/Span BMC', 'EMC', '/Span /P BDC EMC', '1 (text) "'])
     expect(() => contentLines(cmd)).toThrow();
 });
@@ -210,5 +213,11 @@ it('exports numeric pivot axes with typed shared items and restores the pivot li
   expect(importBook(bytes, 'table.xlsx').sheets[1].pivot).toMatchObject({ column: 1, row: 0 });
   s.cells.A2.input = 'Year';
   b.sheets[1] = buildPivot(b, spec, calculate(b));
-  expect(() => exportBook(b, calculate(b), 'xlsx', false, false, true)).toThrow(/consistently/);
+  const mixed = await exportBook(b, calculate(b), 'xlsx', false, false, true)[0].blob.arrayBuffer();
+  const cache = strFromU8(
+    unzipSync(new Uint8Array(mixed))['xl/pivotCache/pivotCacheDefinition2.xml'],
+  );
+  expect(cache).toContain('containsMixedTypes="1"');
+  expect(cache).toContain('<s v="Year"/><n v="2026"/>');
+  expect(importBook(mixed, 'table.xlsx').sheets[1].pivot).toMatchObject({ row: 0, column: 1 });
 });
