@@ -1,3 +1,5 @@
+import PenSettings from './PenSettings';
+import { presenterFrame } from './presenterFrame';
 import { useKeys } from './desk/keys';
 import { usePlayback, type Playback } from './desk/playback';
 import Transcripts from './Transcripts';
@@ -75,6 +77,7 @@ export default function Presenter({
     return () => clearInterval(id);
   }, []);
   useKeys(host, previous, next, safeExit);
+  const frame = presenterFrame(deck, current);
   return (
     <dialog
       onCancel={(e) => {
@@ -99,6 +102,7 @@ export default function Presenter({
           )
         }
         className="slide-present-page"
+        style={frame.outer}
         onClick={(e) => {
           if (
             !current.noClick &&
@@ -109,15 +113,18 @@ export default function Presenter({
         }}
         onPointerMove={(e) => setPoint({ x: e.clientX, y: e.clientY })}
       >
-        <Stage slide={current} readonly playback={step} action={action} />
-        <InkCanvas
-          strokes={strokesFor(ink.ink, current.id)}
-          change={(strokes) => ink.change(current.id, strokes)}
-          mode={mode}
-          color={penColor}
-          width={penWidth}
-        />
+        <div style={frame.inner}>
+          <Stage slide={current} readonly playback={step} action={action} />
+          <InkCanvas
+            strokes={strokesFor(ink.ink, current.id)}
+            change={(strokes) => ink.change(current.id, strokes)}
+            mode={mode}
+            color={penColor}
+            width={penWidth}
+          />
+        </div>
       </div>
+      {frame.fallback && <p role="status">Showing the full canvas to keep all objects visible.</p>}
       {msg && <p role="status">{msg}</p>}
       {laser && <span className="slide-laser" style={{ left: point.x, top: point.y }} />}
       <div className="slide-tools">
@@ -194,28 +201,12 @@ export default function Presenter({
           </select>
         </label>
         {mode !== 'off' && (
-          <>
-            <label>
-              Ink color
-              <input
-                aria-label="Ink color"
-                type="color"
-                value={penColor}
-                onChange={(e) => setPenColor(e.target.value)}
-              />
-            </label>
-            <label>
-              Ink width
-              <input
-                aria-label="Ink width"
-                type="range"
-                min="2"
-                max="24"
-                value={penWidth}
-                onChange={(e) => setPenWidth(Number(e.target.value))}
-              />
-            </label>
-          </>
+          <PenSettings
+            penColor={penColor}
+            setPenColor={setPenColor}
+            penWidth={penWidth}
+            setPenWidth={setPenWidth}
+          />
         )}
         <button disabled={!ink.canUndo} onClick={ink.undo}>
           Undo ink

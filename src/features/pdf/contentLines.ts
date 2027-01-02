@@ -18,6 +18,7 @@ export function contentLines(source: string) {
     tokens = 0;
   while (i < source.length) {
     const c = source[i];
+    if (c.charCodeAt(0) > 126) unsupported();
     if (/\s/.test(c)) {
       i++;
       continue;
@@ -29,8 +30,13 @@ export function contentLines(source: string) {
     if (++tokens > 250000 || args.length > 12000) unsupported();
     if (c === '(') {
       const literal = pdfLiteral(source, i);
-      if (!literal || /[\r\n]/.test(source.slice(i, literal.end))) unsupported();
-      args.push(source.slice(i, literal.end));
+      if (!literal || literal.bytes.some((b) => b > 255)) unsupported();
+      const raw = source.slice(i, literal.end);
+      args.push(
+        /[^ -~]/.test(raw)
+          ? '<' + literal.bytes.map((v) => v.toString(16).padStart(2, '0')).join('') + '>'
+          : raw,
+      );
       i = literal.end;
       continue;
     }
@@ -55,7 +61,7 @@ export function contentLines(source: string) {
     }
     if (c === '<') {
       const end = source.indexOf('>', i + 1);
-      if (end < 0 || /[^A-Fa-f\d\s]/.test(source.slice(i + 1, end))) unsupported();
+      if (end < 0 || /[^A-Fa-f\d \t\r\n\f]/.test(source.slice(i + 1, end))) unsupported();
       args.push(source.slice(i, end + 1).replace(/\s/g, ''));
       i = end + 1;
       continue;
@@ -69,7 +75,7 @@ export function contentLines(source: string) {
     }
     word.lastIndex = i;
     const item = word.exec(source)?.[0];
-    if (!item) unsupported();
+    if (!item || /[^ -~]/.test(item)) unsupported();
     i = word.lastIndex;
     if (item.startsWith('/') || number.test(item)) {
       args.push(item);

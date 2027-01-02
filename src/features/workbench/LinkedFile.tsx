@@ -1,3 +1,4 @@
+import { officeLink } from './officeLink';
 import FormatReview from './review/FormatReview';
 import { syncCheck } from './syncCheck';
 import CompareLink from './CompareLink';
@@ -140,6 +141,13 @@ export default function LinkedFile({
         Checks every 15 seconds while open. Device edits can be imported as separate copies. Start
         two-way sync to allow automatic updates for this session.
       </p>
+      {officeLink.test(handle.name) && (
+        <p>
+          Use matching, trusted DOCX, XLSX or PPTX files up to 30 MB. Updates copy the entire
+          package, including hidden content. Close other editors first. Signed or macro-enabled
+          packages are unsupported.
+        </p>
+      )}
       <p role="status">
         {state} {msg}
       </p>

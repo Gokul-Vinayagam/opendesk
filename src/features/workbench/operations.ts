@@ -48,6 +48,7 @@ export const operations = [
   'quote CSV fields',
   'sentence case',
   'audit TSV by first column (with header)',
+  'audit all required TSV columns (with header)',
   'CSV to TSV',
   'remove repeated TSV headings',
   'remove soft hyphens and zero-width spaces from TSV records',

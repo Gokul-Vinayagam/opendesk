@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Office sync and column checks** · Link supported Word, Excel and PowerPoint packages to a device file, present a portrait or square deck and review individual slide objects or Writer headers. Use [column checks](docs/suite-advances.md#column-checks) to reuse data rules across tables, templates and forms. See [release coverage and limits](docs/suite-advances.md#release-coverage).
+
 **Portable exports and selective review** · Design → Slide size now applies to PDF, PNG, ODP and PowerPoint. Review individual Writer table cells, compare Office text around inserted paragraphs and select trailing PDF pages. Apply a correction list to sorted shared rows while preserving hidden records. [All 20 areas and current limits](docs/suite-advances.md#release-coverage).
 
 **Review table corrections** · Keep individual rows unchanged in the cleanup preview. Remove soft hyphens and zero-width spaces from scanned records when appropriate. In Sheets, use sorted XLOOKUP and XMATCH with exact or nearest matches. [Examples](docs/suite-advances.md#review-table-corrections).

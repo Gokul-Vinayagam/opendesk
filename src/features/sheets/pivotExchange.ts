@@ -45,6 +45,7 @@ export function labelItems(labels: Map<string, number>, sheet: Sheet, results: R
 export class PivotAxis {
   labels = new Map<string, number>();
   private values: (string | number)[] = [];
+  private blank = false;
   private seen = new Set<string>();
   constructor(
     readonly field: number,
@@ -52,10 +53,15 @@ export class PivotAxis {
   ) {}
   index(v: unknown) {
     const numeric = typeof v === 'number' && Number.isFinite(v);
-    if (!numeric && (typeof v !== 'string' || !v.trim()))
-      throw Error('Use nonempty text or numbers for pivot labels.');
-    const key = String(v),
+    if (!numeric && (typeof v !== 'string' || (v !== '' && !v.trim())))
+      throw Error(
+        'Use text, numbers or empty cells for pivot labels. Remove whitespace-only labels.',
+      );
+    const key = v === '' ? '(blank)' : String(v),
       idx = this.labels.get(key);
+    if (idx !== undefined && (this.values[idx] === '') !== (v === ''))
+      throw Error('Rename the literal (blank) label to distinguish it from empty cells.');
+    if (v === '') this.blank = true;
     if (idx !== undefined && typeof this.values[idx] !== typeof v)
       throw Error('A number and a text label look identical. Use one type for this label.');
     if (idx === undefined) this.values.push(v as number | string);
@@ -72,12 +78,14 @@ export class PivotAxis {
   }
   cache(xml: (s: string | number) => string) {
     const values = this.values.filter((v): v is number => typeof v === 'number');
+    const blanks = this.blank ? ' containsBlank="1"' : '';
+    const mixed = this.values.length > values.length + Number(this.blank);
     if (values.length) {
-      const mixed = Number(values.length !== this.values.length);
       return (
         (mixed
           ? '<sharedItems containsSemiMixedTypes="1" containsMixedTypes="1" containsString="1"'
           : '<sharedItems containsSemiMixedTypes="0" containsString="0"') +
+        blanks +
         ' containsNumber="1" containsInteger="' +
         Number(values.every(Number.isInteger)) +
         '" minValue="' +
@@ -92,10 +100,13 @@ export class PivotAxis {
       );
     }
     return (
-      '<sharedItems count="' +
+      '<sharedItems' +
+      blanks +
+      (mixed ? '' : ' containsString="0"') +
+      ' count="' +
       this.labels.size +
       '">' +
-      [...this.labels.keys()].map(xml).join('') +
+      this.values.map(xml).join('') +
       '</sharedItems>'
     );
   }

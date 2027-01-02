@@ -1,3 +1,4 @@
+import { pageChoices, slideChoices } from './details';
 import { scanLines } from './scanLines';
 import { tableCells } from './tableCells';
 import type { WriterNode } from '../../writer/model';
@@ -34,8 +35,6 @@ function blocks<T>(
     const left = a.slice(c.left, c.left + c.before.length),
       right = b.slice(c.right, c.right + c.after.length);
     const replace = (x: T[], y: T[], offset: number) => {
-      const before = x.map(describe).join('\n'),
-        after = y.map(describe).join('\n');
       const label =
         kind +
         ' ' +
@@ -48,6 +47,8 @@ function blocks<T>(
           return;
         }
       }
+      const before = x.map(describe).join('\n'),
+        after = y.map(describe).join('\n');
       const use = r.add(label, before, after, before === after ? ['format or object'] : []);
       for (const v of use ? y : x) out.push(v);
     };
@@ -74,9 +75,7 @@ export async function native(job: Job) {
     const { readWriter, plainText, paragraph } = await import('../../writer/model');
     const a = readWriter(left),
       b = readWriter(right);
-    const x = JSON.stringify(a.setup),
-      y = JSON.stringify(b.setup);
-    if (x !== y && r.add('Page setup and running text', x, y)) a.setup = b.setup;
+    a.setup = pageChoices(r, a.setup, b.setup);
     const describe = (node: WriterNode) =>
       [node.type, styles(node), plainText(node)].filter(Boolean).join(' · ');
     a.body.content = blocks(
@@ -119,8 +118,13 @@ export async function native(job: Job) {
       r.add('Master objects', describe(a.master), describe(b.master), ['design'])
     )
       a.master = b.master;
-    a.slides = blocks(r, a.slides, b.slides, 'Slide', (s) =>
-      [s.name, s.background, s.transition, describe(s.items), s.notes].join('\n'),
+    a.slides = blocks(
+      r,
+      a.slides,
+      b.slides,
+      'Slide',
+      (s) => [s.name, s.background, s.transition, describe(s.items), s.notes].join('\n'),
+      (x, y, label) => slideChoices(r, x, y, label, describe),
     );
     const ids = new Set(a.slides.map((s) => s.id));
     if (
@@ -135,7 +139,7 @@ export async function native(job: Job) {
     return r.json(
       a,
       readDeck,
-      'Each slide includes its objects, timing, design, comments and notes. The workspace frame and custom shows are retained.',
+      'Choose objects, comments, notes and design separately on matching slides. Structural changes use whole slides. The workspace frame and custom shows are retained.',
     );
   }
   if (job.ext === 'ocr') {

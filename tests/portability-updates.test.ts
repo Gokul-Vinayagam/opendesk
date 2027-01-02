@@ -122,7 +122,9 @@ it('does not merge an ambiguous pivot label with a number', () => {
   axis.index(2);
   axis.index('Unknown');
   expect(() => axis.index('2')).toThrow(/identical/);
-  expect(() => axis.index('')).toThrow();
+  expect(axis.index('')).toBe('<x v="2"/>');
+  expect(() => axis.index('(blank)')).toThrow(/distinguish/);
+  expect(() => axis.index('  ')).toThrow();
 });
 it('maps filtered and sorted corrections back by original identity, even for duplicates', () => {
   const rows = [

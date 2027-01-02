@@ -1,7 +1,10 @@
+import type { Rule } from './columnChecks';
 import type { TableAction, TableInput } from './tableInput';
 import { useState, useMemo, lazy, Suspense } from 'react';
 import { useWords } from '../../lib/locale';
 import { downloadRows } from '../../lib/csvCopy';
+const ColumnChecks = lazy(() => import('./ColumnChecks'));
+const empty: Rule[] = [];
 import { auditRows } from './audit';
 const CleanTable = lazy(() => import('./CleanTable'));
 const CompareRows = lazy(() => import('./CompareRows'));
@@ -38,9 +41,12 @@ export default function RowAudit({
     { length: width },
     (_, i) => (header ? rows[header - 1]?.[i] : null) || 'Column ' + (i + 1),
   );
+  const shape = JSON.stringify([header, names]);
+  const [profile, configure] = useState<{ shape: string; rules: Rule[] }>();
+  const rules = profile?.shape === shape ? profile.rules : empty;
   const issues = useMemo(
-    () => (open ? auditRows(rows, index, header, offset) : []),
-    [open, rows, index, header, offset],
+    () => (open ? auditRows(rows, index, header, offset, rules) : []),
+    [open, rows, index, header, offset, rules],
   );
   if (!width || rows.length <= header) return null;
   const q = search.trim().toLowerCase();
@@ -92,6 +98,15 @@ export default function RowAudit({
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
           <Suspense fallback={<p>Loading comparison…</p>}>
+            <ColumnChecks
+              key={shape}
+              names={names}
+              rules={rules}
+              change={(next) => {
+                configure({ shape, rules: next });
+                show(20);
+              }}
+            />
             <CleanTable
               rows={rows}
               names={names}

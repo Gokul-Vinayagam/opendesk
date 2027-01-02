@@ -1,5 +1,5 @@
 import { selectOccurrence, type Selection } from './selectOccurrence';
-import { contentLines } from './contentLines';
+import { contentBytes } from './contentBytes';
 import { fitText } from './fitText';
 import { replacementFont, type Faces } from './replacementFont';
 import { drawTransform, draws } from './draws';
@@ -12,9 +12,7 @@ function refuse(): never {
 }
 function decode(stream: PDFRawStream) {
   if (stream.getContentsSize() > 2_000_000) refuse();
-  const data = decodePDFRawStream(stream).decode();
-  if (data.length > 4_000_000 || data.some((byte) => byte > 126)) refuse();
-  return contentLines(new TextDecoder().decode(data));
+  return contentBytes(decodePDFRawStream(stream).decode());
 }
 export class ReplacementError extends Error {}
 type TextChange = Extract<Replacement, { kind: 'text' }>;
