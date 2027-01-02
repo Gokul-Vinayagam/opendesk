@@ -81,7 +81,7 @@ export function writePivots(files: Files, book: Book, results: Results) {
           (v) => typeof v === 'string' && /^#(REF!|N\/A|DIV\/0!|VALUE!|NAME\?|NUM!|SPILL!)/.test(v),
         )
       )
-        throw Error(problem + 'Use nonempty row labels and numeric values. Check formula errors.');
+        throw Error(problem + 'Use numeric measure values. Check formula errors.');
       const record = '<r>' + row.map((v, j) => axis(j)?.index(v) ?? valueXml(v)).join('') + '</r>';
       size += record.length;
       if (size > 5000000) throw Error(problem + 'Narrow the source range before exporting.');

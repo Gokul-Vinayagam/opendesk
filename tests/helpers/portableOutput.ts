@@ -16,6 +16,15 @@ export function portableOutputTests() {
     await page.getByLabel('Width in inches').fill('8');
     await button('Apply size').click();
     await expect(page.getByLabel('Presentation save status')).toHaveText('Saved');
+    await button('Present').click();
+    const frame = page
+      .getByRole('dialog', { name: 'Presentation', exact: true })
+      .locator('.slide-present-page');
+    await expect(frame).toBeVisible();
+    await expect
+      .poll(async () => frame.evaluate((el) => Math.abs(el.clientWidth - el.clientHeight)))
+      .toBeLessThanOrEqual(1);
+    await button('Exit presentation').click();
     await page.getByRole('tab', { name: 'Export', exact: true }).click();
     async function output(label: string) {
       const waiting = page.waitForEvent('download');

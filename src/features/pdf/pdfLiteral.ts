@@ -9,12 +9,19 @@ export function pdfLiteral(source: string, start: number) {
     if (ch === '\\') {
       const next = source[++i];
       if (!next) return;
+      if (next === '\r' || next === '\n') {
+        if (next === '\r' && source[i + 1] === '\n') i++;
+        continue;
+      }
       if (/[0-7]/.test(next)) {
         let octal = next;
         while (octal.length < 3 && /[0-7]/.test(source[i + 1])) octal += source[++i];
         bytes.push(parseInt(octal, 8) & 255);
       } else if (/[()\\]/.test(next)) bytes.push(next.charCodeAt(0));
       else return;
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && source[i + 1] === '\n') i++;
+      bytes.push(10);
     } else bytes.push(ch.charCodeAt(0));
   }
 }

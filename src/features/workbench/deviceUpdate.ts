@@ -1,4 +1,5 @@
 import { getFile, putFile } from '../../lib/storage';
+import { checkOfficeLink, officeLink } from './officeLink';
 import { digest } from './snapshot';
 export type Binding = { handle: FileSystemFileHandle; base: string; id: string };
 export function changesSince(base: string, device: string, local: string) {
@@ -18,10 +19,11 @@ export async function compare({ handle, id, base }: Binding, signal?: AbortSigna
   return { state: changesSince(base, device, hash), file, device, local, hash };
 }
 export async function pushUpdate(binding: Binding, reviewed?: string, signal?: AbortSignal) {
-  const { state, local, hash } = await compare(binding, signal);
+  const { state, local, hash, file } = await compare(binding, signal);
   signal?.throwIfAborted();
   if (state !== 'Workspace changed' || (reviewed && reviewed !== hash))
     throw Error('Device content changed or already matches. Check both versions first.');
+  await checkOfficeLink(local, file, signal);
   const writer = await binding.handle.createWritable();
   try {
     if ((await digest(await binding.handle.getFile())) !== binding.base)
@@ -47,7 +49,9 @@ export async function pushUpdate(binding: Binding, reviewed?: string, signal?: A
 }
 
 export function supportsPull(name: string) {
-  return /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name);
+  return (
+    officeLink.test(name) || /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name)
+  );
 }
 export async function pullUpdate(binding: Binding, reviewed: string, signal?: AbortSignal) {
   const { state, local, device, file } = await compare(binding, signal);
@@ -58,6 +62,7 @@ export async function pullUpdate(binding: Binding, reviewed: string, signal?: Ab
     file.name.split('.').at(-1)?.toLowerCase() !== local.name.split('.').at(-1)?.toLowerCase()
   )
     throw Error('Use a separate copy for different file types.');
+  await checkOfficeLink(local, file, signal);
   const bytes = await file.arrayBuffer();
   signal?.throwIfAborted();
   const blob = new Blob([bytes], { type: local.type });
@@ -67,7 +72,10 @@ export async function pullUpdate(binding: Binding, reviewed: string, signal?: Ab
     const { importWriter } = await import('../writer/import');
     await importWriter(new File([blob], local.name), signal ?? new AbortController().signal);
   }
-  const text = binary ? '' : new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const text =
+    binary || officeLink.test(local.name)
+      ? ''
+      : new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   const project = /\.opendoc$/i.test(local.name)
     ? (await import('../writer/model')).readWriter(text)
     : /\.opensheet$/i.test(local.name)

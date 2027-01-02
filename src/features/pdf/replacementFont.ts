@@ -14,6 +14,23 @@ function unsupported(): never {
 }
 // An embedded subset may lack an otherwise valid WinAnsi character.
 // Reuse only byte codes demonstrated in this run, with explicit advances.
+const byteCodes = new Map(
+  Array.from(
+    new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 256 }, (_, i) => i)),
+    (char, byte) => [char, byte] as const,
+  ),
+);
+function winAnsi(char: string) {
+  const code = byteCodes.get(char);
+  if (
+    code === undefined ||
+    code < 32 ||
+    code === 127 ||
+    (char.charCodeAt(0) >= 128 && char.charCodeAt(0) < 160)
+  )
+    return unsupported();
+  return code;
+}
 export function embeddedWidth(dict: PDFDict, original: string, next: string) {
   const subtype = dict.get(key('Subtype'));
   if (
@@ -35,9 +52,8 @@ export function embeddedWidth(dict: PDFDict, original: string, next: string) {
   const allowed = new Set(original);
   let total = 0;
   for (const char of next) {
-    const code = char.charCodeAt(0);
-    if (!allowed.has(char) || code < 32 || code > 126 || code < start || code > end)
-      return unsupported();
+    const code = winAnsi(char);
+    if (!allowed.has(char) || code < start || code > end) return unsupported();
     const width = widths.lookup(code - start, PDFNumber).asNumber();
     if (!(width > 0 && width <= 10000)) return unsupported();
     total += width;
@@ -55,7 +71,7 @@ export async function replacementFont(
     return {
       width: (text: string) => embeddedWidth(dict, before, text),
       encode: (text: string) =>
-        '<' + Array.from(text, (c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('') + '>',
+        '<' + Array.from(text, (c) => winAnsi(c).toString(16).padStart(2, '0')).join('') + '>',
     };
   }
   const font = dict.lookup(key('BaseFont'), PDFName).decodeText() as StandardFonts;
