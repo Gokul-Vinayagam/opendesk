@@ -17,6 +17,10 @@ test('repair translation pairs and invalidate the preview when the source change
     apply = page.getByRole('button', { name: 'Use translation pairs', exact: true });
   await preview.click();
   await expect(page.getByText(/3 affected · 1 removed/)).toBeVisible();
+  await page.getByRole('button', { name: 'Clear correction selection' }).click();
+  await expect(apply).toHaveCount(0);
+  await page.getByLabel('Apply correction to row 1', { exact: true }).check();
+  await expect(page.getByText(/1 affected · 0 removed/)).toBeVisible();
   await expect(source).toHaveValue(input);
   await source.fill(input.replace('Red\tBleu', 'Red\tRouge'));
   await expect(apply).toHaveCount(0);

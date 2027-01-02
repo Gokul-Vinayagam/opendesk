@@ -3,6 +3,7 @@ export type CleanOptions = {
   find: string;
   value: string;
   whole: boolean;
+  artifacts: boolean;
   trim: boolean;
   spaces: boolean;
   pad: boolean;
@@ -16,6 +17,7 @@ export const defaults: CleanOptions = {
   find: '',
   value: '',
   whole: true,
+  artifacts: false,
   trim: false,
   spaces: false,
   pad: false,
@@ -50,7 +52,8 @@ export function cleanRows(rows: string[][], header: number, options: CleanOption
       continue;
     }
     const row = source.map((v) => {
-      const text = o.spaces ? v.replace(/[ \u00a0]+/g, ' ') : v;
+      const input = o.artifacts ? v.replace(/[\u00ad\u200b]/g, '') : v;
+      const text = o.spaces ? input.replace(/[ \u00a0]+/g, ' ') : input;
       return o.trim ? text.trim() : text;
     });
     if (o.pad) while (row.length < width) row.push('');
@@ -84,4 +87,31 @@ export function cleanRows(rows: string[][], header: number, options: CleanOption
       changes.push({ index: i, before: source, after: row });
   }
   return { output, changes, removed: rows.length - output.length };
+}
+
+// Apply exactly the rows shown in the preview, without running fill or
+// de-duplication a second time after the user rejects a change.
+export function reviewedRows(
+  source: string[][],
+  changes: ReturnType<typeof cleanRows>['changes'],
+  skipped: ReadonlySet<number>,
+) {
+  const chosen = new Map(
+    changes.filter((c) => !skipped.has(c.index)).map((c) => [c.index, c.after]),
+  );
+  const output: string[][] = [];
+  let size = 0;
+  source.forEach((row, index) => {
+    const next = chosen.has(index) ? chosen.get(index) : row;
+    if (next) {
+      size += next.reduce((n, v) => n + v.length + 1, 0);
+      output.push(next);
+    }
+  });
+  return {
+    output,
+    affected: chosen.size,
+    removed: source.length - output.length,
+    tooLarge: size > 550000,
+  };
 }

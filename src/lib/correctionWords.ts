@@ -1,6 +1,13 @@
 import { deviceWords } from './deviceWords';
 export const correctionWords = {
   ...deviceWords,
+  'Apply correction to row': ['வரிசையில் திருத்தத்தைப் பயன்படுத்து', 'पंक्ति में सुधार लागू करें'],
+  'Select all corrections': ['எல்லாத் திருத்தங்களையும் தேர்ந்தெடு', 'सभी सुधार चुनें'],
+  'Clear correction selection': ['திருத்தத் தேர்வுகளை நீக்கு', 'सभी सुधार अचयनित करें'],
+  'Remove soft hyphens and zero-width spaces': [
+    'மென் இணைப்புக்கோடுகளையும் அகலமற்ற இடைவெளிகளையும் நீக்கு',
+    'सॉफ़्ट हाइफ़न और शून्य चौड़ाई वाली खाली जगहें हटाएँ',
+  ],
   'Draft selection tools': ['வரைவுத் தேர்வுக் கருவிகள்', 'मसौदा चयन टूल'],
   'Preview selection': ['தேர்வின் முன்னோட்டம்', 'चयन का पूर्वावलोकन'],
   'Replace selected text': ['தேர்ந்த உரையை மாற்று', 'चयनित पाठ बदलें'],

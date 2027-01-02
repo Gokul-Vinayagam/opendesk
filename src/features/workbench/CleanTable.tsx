@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import CorrectionRows from './CorrectionRows';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { defaults, cleanRows } from './cleanRows';
+import { defaults, cleanRows, reviewedRows } from './cleanRows';
 import type { TableAction } from './tableInput';
 import { downloadRows } from '../../lib/csvCopy';
 import { useWords } from '../../lib/locale';
 import { saveReview } from './saveReview';
 type Review = ReturnType<typeof cleanRows> & { source: string[][]; header: number };
 const settings = [
+  ['artifacts', 'Remove soft hyphens and zero-width spaces'],
   ['trim', 'Trim cell edges'],
   ['spaces', 'Collapse repeated spaces'],
   ['pad', 'Pad short rows with empty cells'],
@@ -31,6 +33,7 @@ export default function CleanTable({
   const t = useWords(),
     [options, set] = useState(defaults),
     [review, show] = useState<Review>(),
+    [skipped, skip] = useState(new Set<number>()),
     [page, go] = useState(0),
     [message, say] = useState(''),
     [busy, lock] = useState(false),
@@ -43,7 +46,17 @@ export default function CleanTable({
         review.source.every(
           (r, i) => r.length === rows[i].length && r.every((v, j) => v === rows[i][j]),
         )));
+  const selected = useMemo(
+    () => review && reviewedRows(review.source, review.changes, skipped),
+    [review, skipped],
+  );
+  function choose(indices: Set<number>) {
+    skip(indices);
+    say('');
+    link('');
+  }
   function reset() {
+    skip(new Set());
     say('');
     show(undefined);
     go(0);
@@ -63,14 +76,14 @@ export default function CleanTable({
     }
   }
   async function save(apply: boolean) {
-    if (!review || !fresh) return;
+    if (!review || !fresh || !selected?.affected || selected.tooLarge) return;
     say('');
     lock(true);
     try {
       if (apply && action) {
-        action.apply(review.output);
+        action.apply(selected.output);
         reset();
-      } else link(await saveReview(review.output, header));
+      } else link(await saveReview(selected.output, header));
     } catch (e) {
       say(e instanceof Error ? e.message : 'Cannot use these rows.');
     } finally {
@@ -139,46 +152,33 @@ export default function CleanTable({
           {t('Preview corrections')}
         </button>
         {review && !fresh && <p role="alert">Source changed. Preview corrections again.</p>}
-        {review && fresh && (
+        {review && fresh && selected && (
           <>
             <p role="status">
-              {review.changes.length} affected · {review.removed} removed ·{' '}
-              {review.output.length - header} records after cleanup
+              {selected.affected} affected · {selected.removed} removed ·{' '}
+              {selected.output.length - header} records after cleanup
             </p>
             {!!review.changes.length && (
               <>
-                <div style={{ overflow: 'auto', maxHeight: 280 }}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Row</th>
-                        <th>{t('Current')}</th>
-                        <th>{t('After cleanup')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {review.changes.slice(page, page + 10).map((r) => (
-                        <tr key={r.index}>
-                          <th scope="row">{offset + 1 + r.index}</th>
-                          {[r.before, r.after].map((values, i) => (
-                            <td
-                              key={i}
-                              style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-                            >
-                              {values
-                                ? values.map((v, j) => (
-                                    <div key={j}>
-                                      {j + 1} · {v || '∅'}
-                                    </div>
-                                  ))
-                                : t('Removed row')}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <p>
+                  Uncheck a change to keep the original row. Other suggested values and removals
+                  stay as previewed.
+                </p>
+                <button type="button" onClick={() => choose(new Set())}>
+                  {t('Select all corrections')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => choose(new Set(review.changes.map((c) => c.index)))}
+                >
+                  {t('Clear correction selection')}
+                </button>
+                <CorrectionRows
+                  changes={review.changes.slice(page, page + 10)}
+                  skipped={skipped}
+                  choose={choose}
+                  offset={offset}
+                />
                 {page > 0 && (
                   <button type="button" onClick={() => go(page - 10)}>
                     Previous changes
@@ -189,11 +189,14 @@ export default function CleanTable({
                     Next changes
                   </button>
                 )}
-                {review.output.length > header && (
+                {selected.tooLarge && (
+                  <p role="alert">Reduce the corrected table to 500,000 characters.</p>
+                )}
+                {!!selected.affected && !selected.tooLarge && selected.output.length > header && (
                   <>
                     <button
                       type="button"
-                      onClick={() => downloadRows(review.output, 'Corrected table')}
+                      onClick={() => downloadRows(selected.output, 'Corrected table')}
                     >
                       Download corrected CSV
                     </button>

@@ -4,6 +4,8 @@ import { downloadFile } from '../../lib/storage';
 import { fileRoute } from '../../lib/fileRoute';
 import { useWords } from '../../lib/locale';
 import Peer from '../workbench/Peer';
+import ProjectGroup from './ProjectGroup';
+import type { GroupRole } from '../workbench/peerCodes';
 import { deviceChannel } from './deviceChannel';
 import { serializeProject, deviceLimit } from './deviceExchange';
 import type { Native } from './combine';
@@ -24,6 +26,7 @@ export default function DevicePair<T extends Native>({
   notice: string;
   report: (msg: string) => void;
 }) {
+  const [group, setGroup] = useState<{ role: GroupRole; start: T }>();
   const [expanded, expand] = useState(false);
   const [route, link] = useState('');
   const t = useWords();
@@ -34,7 +37,7 @@ export default function DevicePair<T extends Native>({
     serializeProject(clean);
     return clean;
   }
-  function start(download: boolean) {
+  function start(download: boolean, role?: GroupRole) {
     try {
       const clean = ready();
       report('');
@@ -45,7 +48,10 @@ export default function DevicePair<T extends Native>({
           if (blob.size > deviceLimit) throw Error('The export exceeds 24 MiB.');
           downloadFile({ ...file, blob, size: blob.size });
         }
-      } else setPair(true);
+      } else {
+        setGroup(role ? { role, start: clean } : undefined);
+        setPair(true);
+      }
     } catch (e) {
       report(e instanceof Error ? e.message : 'Save the project first.');
     }
@@ -67,23 +73,30 @@ export default function DevicePair<T extends Native>({
     <div className="native-device">
       {pair ? (
         <>
-          <p>
-            Keep both editors open. Closing this dialog keeps sharing active. Wait for “Paired”
-            before editing. If edits overlap, both files stay separate.
-          </p>
-          <Peer
-            kind="native-v1"
-            data={[]}
-            receive={() => {}}
-            direct={(dc, host) => {
-              report('Comparing starting files…');
-              const stop = deviceChannel(device, dc, host, report);
-              return stop;
-            }}
-          />
+          {group ? (
+            <ProjectGroup device={device} {...group} report={report} />
+          ) : (
+            <>
+              <p>
+                Keep both editors open. Closing this dialog keeps sharing active. Wait for “Paired”
+                before editing. If edits overlap, both files stay separate.
+              </p>
+              <Peer
+                kind="native-v1"
+                data={[]}
+                receive={() => {}}
+                direct={(dc, host) => {
+                  report('Comparing starting files…');
+                  const stop = deviceChannel(device, dc, host, report);
+                  return stop;
+                }}
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={() => {
+              setGroup(undefined);
               setPair(false);
               report('');
             }}
@@ -132,9 +145,22 @@ export default function DevicePair<T extends Native>({
             links stay local. Use a protected package to transfer their files. Maximum 24 MiB.
           </p>
           {typeof RTCPeerConnection !== 'undefined' ? (
-            <button type="button" onClick={() => start(false)}>
-              {t('Set up pairing')}
-            </button>
+            <>
+              {' '}
+              <button type="button" onClick={() => start(false)}>
+                {t('Set up pairing')}
+              </button>
+              <p>
+                In a group, the host shares the entire project and saved changes with up to three
+                guests, including people who join later. Only join a host you trust.
+              </p>
+              <button type="button" onClick={() => start(false, 'host')}>
+                {t('Host a group')}
+              </button>
+              <button type="button" onClick={() => start(false, 'guest')}>
+                {t('Join a group')}
+              </button>
+            </>
           ) : (
             <p>This browser only supports file transfer.</p>
           )}
