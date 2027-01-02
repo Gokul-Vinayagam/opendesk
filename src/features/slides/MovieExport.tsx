@@ -40,7 +40,7 @@ export default function MovieExport({
   progress: (s: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [codec, setCodec] = useState<Format>(),
+  const [encoder, setEncoder] = useState<{ format: Format; width: number; height: number }>(),
     [error, setError] = useState('');
   const [options, setOptions] = useState<MovieOptions>({
     format: 'gif',
@@ -52,15 +52,16 @@ export default function MovieExport({
   });
   const [open, setOpen] = useState(false);
   const { width, height } = dimensions('avc', deck);
+  const codec = encoder?.width === width && encoder.height === height ? encoder.format : undefined;
   const gifSize = dimensions('gif', deck);
   useEffect(() => {
-    if (!open) return;
+    if (!open || codec) return;
     const ctrl = new AbortController();
     void availableMovieCodec(ctrl.signal, { width, height })
       .then((format) => {
         if (!ctrl.signal.aborted) {
-          setCodec(format);
-          setOptions((o) => ({ ...o, format }));
+          setEncoder({ format, width, height });
+          setOptions((o) => (encoder && o.format === 'gif' ? o : { ...o, format }));
         }
       })
       .catch(() => {
@@ -68,7 +69,7 @@ export default function MovieExport({
           setError('Could not load the local encoder. Reopen this dialog to retry.');
       });
     return () => ctrl.abort();
-  }, [open, width, height]);
+  }, [open, width, height, codec, encoder]);
   const info: { media?: boolean; summary?: string; error?: string } = open
     ? estimate(deck, options)
     : {};
@@ -93,7 +94,6 @@ export default function MovieExport({
         disabled={busy}
         onClick={() => {
           setError('');
-          setCodec(undefined);
           setOpen(true);
           dialog.current?.showModal();
         }}
