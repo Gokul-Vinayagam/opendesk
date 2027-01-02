@@ -2,6 +2,23 @@ import { alignRuns } from './alignRuns';
 import { loadOffice } from '../../files/officeCopy';
 import { textRuns, writeCopy, type Changes, type Source } from '../../slides/preserve';
 import { Review, type Job } from './plan';
+// Use presentation slide IDs, never display positions, after an insertion or move.
+export function pairedParts(a: Source, b: Source) {
+  const key = (s: Source, i: number) =>
+    s.format
+      ? s.labels?.[i]
+      : (s.slideIds?.[i] ?? (a.slideIds || b.slideIds ? undefined : s.paths[i]));
+  const lookup = new Map<string, number>();
+  b.paths.forEach((_, i) => {
+    const id = key(b, i);
+    if (id) lookup.set(id, lookup.has(id) ? -1 : i);
+  });
+  return a.paths.map((_, i) => {
+    const id = key(a, i),
+      j = id ? lookup.get(id) : undefined;
+    return j === -1 ? undefined : j;
+  });
+}
 export async function office(job: Job, signal: AbortSignal) {
   const open = (blob: Blob) => loadOffice(new File([blob], job.name + '.' + job.ext), signal);
   const a = await open(job.left),
@@ -11,11 +28,15 @@ export async function office(job: Job, signal: AbortSignal) {
   let skipped = 0;
   const cells = a.format === 'xlsx';
   const label = (s: Source, i: number) => s.labels?.[i] ?? 'Slide ' + (i + 1);
-  const lookup = new Map(b.paths.map((_, i) => [label(b, i), i]));
+  const pairs = pairedParts(a, b);
   for (const i of a.paths.keys()) {
     signal.throwIfAborted();
-    const part = label(a, i),
-      j = lookup.get(part);
+    const part =
+        label(a, i) +
+        (!a.format && pairs[i] !== undefined && pairs[i] !== i
+          ? ' · incoming slide ' + (pairs[i]! + 1)
+          : ''),
+      j = pairs[i];
     if (j === undefined) {
       skipped++;
       continue;
@@ -40,7 +61,12 @@ export async function office(job: Job, signal: AbortSignal) {
   return r.result(
     cells
       ? 'Matches editable cells by visible sheet, address and type. Workspace formulas and styles stay in place.'
-      : 'Unchanged text anchors the comparison. Check alignment before choosing replacements. Workspace artwork and formatting stay in place. Unmatched parts, runs or groups skipped · ' +
+      : (!a.format
+          ? a.slideIds
+            ? 'Slide IDs anchor the comparison. '
+            : 'Check slide file names because IDs are missing. '
+          : '') +
+          'Unchanged text anchors the comparison. Check alignment before choosing replacements. Workspace artwork and formatting stay in place. Unmatched parts, runs or groups skipped · ' +
           skipped,
     job.chosen ? await writeCopy(a, changes, signal) : undefined,
   );

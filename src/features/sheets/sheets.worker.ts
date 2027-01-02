@@ -1,4 +1,5 @@
-import { drillRows } from './pivotTrace';
+import { reviewBook, type Report } from '../workbench/auditBook';
+import { drillRows, reviewPivot } from './pivotTrace';
 import { trials, type Trial } from './desk/trials';
 import { buildPivot, type PivotSpec } from './pivot';
 import { alterStructure } from './structure';
@@ -9,6 +10,7 @@ self.onmessage = ({
   data,
 }: MessageEvent<{
   mode: string;
+  report: Report;
   cell: string;
   trial: Trial;
   pivot: PivotSpec;
@@ -25,7 +27,12 @@ self.onmessage = ({
   linked?: boolean;
 }>) => {
   try {
-    if (data.mode === 'drill')
+    if (data.mode === 'reviewBook') postMessage({ result: reviewBook(data.report) });
+    else if (data.mode === 'reviewPivot')
+      postMessage({
+        result: reviewPivot(data.book, data.sheetId, data.cell, calculate(data.book)),
+      });
+    else if (data.mode === 'drill')
       postMessage({ result: drillRows(data.book, data.sheetId, data.cell, calculate(data.book)) });
     else if (data.mode === 'trial') postMessage({ result: trials(data.book, data.trial) });
     else if (data.mode === 'pivot')

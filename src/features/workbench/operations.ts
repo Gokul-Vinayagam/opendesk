@@ -48,6 +48,7 @@ export const operations = [
   'quote CSV fields',
   'sentence case',
   'audit TSV by first column (with header)',
+  'keep excluded TSV rows (with header)',
   'keep complete TSV rows with unique keys (with header)',
   'audit all required TSV columns (with header)',
   'CSV to TSV',
@@ -69,3 +70,8 @@ export interface Extension {
   steps: Operation[];
   version: 1;
 }
+export const sample: Extension = {
+  version: 1,
+  name: 'Clean checklist',
+  steps: ['trim', 'remove blank lines', 'unique lines', 'number lines'],
+};

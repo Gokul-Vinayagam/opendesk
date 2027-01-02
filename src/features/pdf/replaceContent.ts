@@ -1,9 +1,10 @@
-import { selectOccurrence, type Selection } from './selectOccurrence';
+import { simpleText, textCandidates } from './textCandidates';
+import type { Selection } from './selectOccurrence';
 import { contentBytes } from './contentBytes';
 import { fitText } from './fitText';
 import { replacementFont, type Faces } from './replacementFont';
 import { drawTransform, draws } from './draws';
-import { encodeRun, moveSpacing, textOperator, type Adjustment } from './textOperator';
+import { encodeRun, moveSpacing } from './textOperator';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import type { Replacement } from './studioTypes';
 const name = PDFName.of;
@@ -69,77 +70,14 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces, sel
     page.node.set(name('Resources'), res);
   } else {
     const { find, text } = change;
-    if (!find || !text || ![find, text].every((v) => /^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(v)))
-      refuse();
-    const fonts = res.lookupMaybe(name('Font'), PDFDict);
-    const candidates: {
-      index: number;
-      line: number;
-      font: PDFDict;
-      offsets: Adjustment[];
-      before: string;
-      after: string;
-      at?: number;
-    }[] = [];
-    source.forEach((stream, index) => {
-      let inside = false,
-        fontKey = '';
-      const lines = stream.split(/\r?\n/);
-      for (const [line, raw] of lines.entries()) {
-        const op = raw.trim();
-        if (op.endsWith(' BDC')) continue; // contentLines admits only a balanced MCID tag.
-        if (op === 'BT') {
-          if (inside) refuse();
-          inside = true;
-          fontKey = '';
-          continue;
-        }
-        if (op === 'ET') {
-          if (!inside) refuse();
-          inside = false;
-          continue;
-        }
-        const font = op.match(/^\/([\w-]+)\s+[\d.]+\s+Tf$/);
-        if (inside && font) {
-          fontKey = font[1];
-          continue;
-        }
-        if (inside && /(?:^| )(?:q|Q|gs)$/.test(op)) refuse();
-        const offsets: Adjustment[] = [];
-        const string = inside ? textOperator(op, offsets) : undefined;
-        if (string !== undefined) {
-          if (change.partial ? !string.includes(find) : string !== find) continue;
-          if (
-            !/^[\x20-\x7e\xa1-\xff€–—‘’“”•…]+$/.test(string) ||
-            string.length > 32767 ||
-            text.length > 32767 ||
-            candidates.length >= 1000
-          )
-            refuse();
-          const hit = selectOccurrence(string, change, selection);
-          if (!hit) continue;
-          if (!fonts) refuse();
-          const dict = fonts.lookup(name(fontKey), PDFDict);
-          candidates.push({
-            index,
-            line,
-            font: dict,
-            offsets,
-            before: string,
-            ...hit,
-          });
-          continue;
-        }
-        if (/[()<>]|\b(?:BT|ET|Tf|Tj|TJ)\b/.test(op)) refuse();
-      }
-      if (inside) refuse();
-    });
+    if (!find || !text || ![find, text].every(simpleText)) refuse();
+    const candidates = textCandidates(source, res, change, selection);
     if (!candidates.length) return 0;
     if (!change.all && candidates.length > 1)
       throw new ReplacementError('More than one match. Narrow the search or select Replace all.');
     const edits = new Map<number, string[]>();
-    for (const { index, line, font, before, after, offsets, at } of candidates) {
-      const face = await replacementFont(doc, font, faces, before);
+    for (const { index, line, font, composite, before, after, offsets, at } of candidates) {
+      const face = composite ?? (await replacementFont(doc, font, faces, before));
       const shifted = moveSpacing(offsets, before, find, text, at);
       if (!shifted)
         throw new ReplacementError(

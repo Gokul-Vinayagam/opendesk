@@ -53,21 +53,21 @@ export function partitionRows(
     excluded = rows.slice(0, header);
   for (let i = header; i < rows.length; i++)
     (held.has(i + 1 + offset) ? excluded : passing).push(rows[i]);
-  return { issues, passing, excluded };
+  return { issues, passing, excluded, held };
 }
-export function auditLines(lines: string[], required = false, keep = false) {
+export function auditLines(lines: string[], required = false, keep: boolean | 'excluded' = false) {
   if (lines.length > 25000) throw Error('Review up to 25,000 rows at a time.');
   const rows = lines.map((line) => line.split('\t'));
   if (rows.at(-1)?.length === 1 && rows.at(-1)?.[0] === '') rows.pop();
   if (required && (rows[0]?.length ?? 0) > 100) throw Error('Use up to 100 columns.');
-  const { issues, passing } = partitionRows(
+  const { issues, passing, excluded } = partitionRows(
     rows,
     0,
     1,
     0,
     required ? (rows[0] ?? []).map((_, column) => ({ column, kind: 'required', value: '' })) : [],
   );
-  if (keep) return passing.map((r) => r.join('\t'));
+  if (keep) return (keep === true ? passing : excluded).map((r) => r.join('\t'));
   return issues.length
     ? issues.map(({ row, issue }) => 'Row ' + row + ' · ' + issue)
     : ['No issues found using column 1 as the key.'];

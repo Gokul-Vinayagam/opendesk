@@ -151,7 +151,7 @@ export default function DevicePair<T extends Native>({
                 {t('Set up pairing')}
               </button>
               <p>
-                In a group, the host shares the entire project and saved changes with up to three
+                In a group, the host shares the entire project and saved changes with up to five
                 guests, including people who join later. Only join a host you trust.
               </p>
               <button type="button" onClick={() => start(false, 'host')}>

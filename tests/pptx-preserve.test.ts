@@ -1,3 +1,5 @@
+import { pairedParts } from '../src/features/workbench/review/office';
+import { powerpointSource } from '../src/features/slides/preserve';
 import { it, expect } from 'vitest';
 import { strToU8, strFromU8 } from 'fflate';
 import { pptxSlides } from '../src/features/converter/pptx';
@@ -82,4 +84,38 @@ it('resolves title formatting through layout and master even for local geometry'
     read(heading.replace('<a:r>', '<a:pPr algn="r"/><a:r><a:rPr sz="2400" i="0"/>'), layout, master)
       .items[0],
   ).toMatchObject({ fontSize: 32, italic: false, align: 'right' });
+});
+
+it('matches moved presentation slides by persistent IDs and leaves deleted slides alone', () => {
+  function source(ids: number[]) {
+    const entries: Record<string, Uint8Array> = {
+      '[Content_Types].xml': strToU8(
+        '<Types><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/></Types>',
+      ),
+      'ppt/presentation.xml': strToU8(
+        '<presentation xmlns:r="urn:test/relationships"><sldIdLst>' +
+          ids.map((id, i) => '<sldId id="' + id + '" r:id="ref' + i + '"/>').join('') +
+          '</sldIdLst></presentation>',
+      ),
+      'ppt/_rels/presentation.xml.rels': strToU8(
+        '<Relationships>' +
+          ids
+            .map(
+              (_, i) =>
+                '<Relationship Id="ref' +
+                i +
+                '" Type="urn:/slide" Target="slides/page' +
+                i +
+                '.xml"/>',
+            )
+            .join('') +
+          '</Relationships>',
+      ),
+    };
+    ids.forEach((id, i) => {
+      entries['ppt/slides/page' + i + '.xml'] = slide(String(id));
+    });
+    return powerpointSource(entries, 'Deck.pptx');
+  }
+  expect(pairedParts(source([256, 257, 258]), source([259, 258, 256]))).toEqual([2, undefined, 1]);
 });

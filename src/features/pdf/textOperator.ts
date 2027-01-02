@@ -2,7 +2,11 @@ import { pdfLiteral } from './pdfLiteral';
 // Recognize complete, isolated PDF string-drawing operators. Nonzero TJ
 // adjustments affect positioning and cannot be flattened safely.
 export type Adjustment = { at: number; value: string };
-export function textOperator(line: string, offsets?: Adjustment[]): string | undefined {
+export function textOperator(
+  line: string,
+  offsets?: Adjustment[],
+  twoByte?: (bytes: number[]) => string,
+): string | undefined {
   const array = line.startsWith('[') && /\]\s*TJ$/.test(line);
   const nextLine = line.endsWith("'");
   if (!array && !/[)>]\s*(?:Tj|')$/.test(line)) return;
@@ -22,6 +26,7 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
       const literal = pdfLiteral(source, i);
       if (
         !literal ||
+        (twoByte && literal.bytes.length % 2 !== 0) ||
         ++parts > 5000 ||
         bytes.length + literal.bytes.length > 32767 ||
         (!array && parts > 1)
@@ -37,6 +42,7 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
     i = token.lastIndex;
     if (value.startsWith('<')) {
       const digits = value.slice(1, -1).replace(/\s/g, '');
+      if (twoByte && Math.ceil(digits.length / 2) % 2 !== 0) throw Error('Partial glyph');
       if (digits.length > 65534) return;
       const padded = digits.length % 2 ? digits + '0' : digits;
       for (let j = 0; j < padded.length; j += 2) bytes.push(parseInt(padded.slice(j, j + 2), 16));
@@ -44,13 +50,14 @@ export function textOperator(line: string, offsets?: Adjustment[]): string | und
       if (!Number.isFinite(Number(value)) || value.length > 24) return;
       if (Number(value) !== 0) {
         if (!offsets || offsets.length >= 5000) return;
-        offsets.push({ at: bytes.length, value });
+        offsets.push({ at: twoByte ? bytes.length / 2 : bytes.length, value });
       }
       continue;
     } else return;
     if (++parts > 5000 || bytes.length > 32767 || (!array && parts > 1)) return;
   }
   if (!parts || bytes.some((x) => x > 255)) return;
+  if (twoByte) return twoByte(bytes);
   return new TextDecoder('windows-1252').decode(new Uint8Array(bytes));
 }
 

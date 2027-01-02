@@ -45,7 +45,7 @@ export class PivotTrace {
       .sort((a, b) => a - b);
   }
 }
-export function drillRows(book: Book, sheetId: string, cell: string, results: Results) {
+function traceSource(book: Book, sheetId: string, cell: string, results: Results) {
   const pivot = book.sheets.find((s) => s.id === sheetId),
     spec = pivot?.pivot,
     source = book.sheets.find((s) => s.id === spec?.source);
@@ -64,6 +64,22 @@ export function drillRows(book: Book, sheetId: string, cell: string, results: Re
     throw Error('The summary changed. Refresh the pivot before inspecting rows.');
   const indices = [s.r, ...trace.indices],
     width = e.c - s.c + 1;
+  if (indices.length < 2) throw Error('No matching records.');
+  return { indices, width, s, source };
+}
+export function reviewPivot(book: Book, sheetId: string, cell: string, results: Results) {
+  const { indices, width, s, source } = traceSource(book, sheetId, cell, results);
+  if (width >= 100 || indices.length > 8000 || (width + 1) * indices.length > 50000)
+    throw Error('Review up to 8,000 rows and 50,000 cells including the source row numbers.');
+  return indices.map((r, i) => [
+    i ? String(r + 1) : 'Source row',
+    ...Array.from({ length: width }, (_, j) =>
+      String(results[source.id][address(r, s.c + j)] ?? ''),
+    ),
+  ]);
+}
+export function drillRows(book: Book, sheetId: string, cell: string, results: Results) {
+  const { indices, width, s, source } = traceSource(book, sheetId, cell, results);
   if (
     indices.length < 2 ||
     width >= 1000 ||

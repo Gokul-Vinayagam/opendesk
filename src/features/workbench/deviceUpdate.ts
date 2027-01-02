@@ -18,12 +18,20 @@ export async function compare({ handle, id, base }: Binding, signal?: AbortSigna
   signal?.throwIfAborted();
   return { state: changesSince(base, device, hash), file, device, local, hash };
 }
-export async function pushUpdate(binding: Binding, reviewed?: string, signal?: AbortSignal) {
+export async function pushUpdate(
+  binding: Binding,
+  reviewed?: string,
+  signal?: AbortSignal,
+  profile?: File,
+) {
   const { state, local, hash, file } = await compare(binding, signal);
   signal?.throwIfAborted();
   if (state !== 'Workspace changed' || (reviewed && reviewed !== hash))
     throw Error('Device content changed or already matches. Check both versions first.');
   await checkOfficeLink(local, file, signal);
+  if (profile)
+    await (await import('./checkSync')).checkSync(local.blob, local.name, file.name, profile);
+  signal?.throwIfAborted();
   const writer = await binding.handle.createWritable();
   try {
     if ((await digest(await binding.handle.getFile())) !== binding.base)
@@ -53,7 +61,12 @@ export function supportsPull(name: string) {
     officeLink.test(name) || /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name)
   );
 }
-export async function pullUpdate(binding: Binding, reviewed: string, signal?: AbortSignal) {
+export async function pullUpdate(
+  binding: Binding,
+  reviewed: string,
+  signal?: AbortSignal,
+  profile?: File,
+) {
   const { state, local, device, file } = await compare(binding, signal);
   if (state !== 'Device changed' || device !== reviewed)
     throw Error('Content changed since the check. Review both versions again.');
@@ -66,6 +79,7 @@ export async function pullUpdate(binding: Binding, reviewed: string, signal?: Ab
   const bytes = await file.arrayBuffer();
   signal?.throwIfAborted();
   const blob = new Blob([bytes], { type: local.type });
+  if (profile) await (await import('./checkSync')).checkSync(blob, local.name, file.name, profile);
   if ((await digest(blob)) !== device) throw Error('Device changed while reading.');
   const binary = /\.(rtf|odt)$/i.test(local.name);
   if (binary) {

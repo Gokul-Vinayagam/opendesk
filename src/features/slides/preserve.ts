@@ -10,6 +10,7 @@ export type Changes = Map<number, Map<number, string>>;
 export type Source = {
   format?: 'docx' | 'xlsx';
   labels?: string[];
+  slideIds?: string[];
   entries: Parts;
   paths: string[];
   name: string;
@@ -46,7 +47,13 @@ export function powerpointSource(entries: Parts, name: string): Source {
   }
   const list = children(read(presentation).documentElement, 'sldIdLst')[0];
   if (!list) throw new Error('This presentation has no slide list.');
-  const slides = children(list, 'sldId').map((el) => {
+  const nodes = children(list, 'sldId');
+  const ids = nodes.map((el) => el.getAttribute('id') ?? '');
+  const slideIds =
+    ids.every((v) => /^[1-9]\d{0,9}$/.test(v)) && new Set(ids).size === ids.length
+      ? ids
+      : undefined;
+  const slides = nodes.map((el) => {
     const id = Array.from(el.attributes).find(
       (a) => a.localName === 'id' && a.namespaceURI?.endsWith('/relationships'),
     )?.value;
@@ -57,7 +64,7 @@ export function powerpointSource(entries: Parts, name: string): Source {
   });
   if (!slides.length || new Set(slides).size !== slides.length)
     throw new Error('Invalid slide list.');
-  return { entries, paths: slides, name };
+  return { entries, paths: slides, name, slideIds };
 }
 
 function page(bytes: Uint8Array, word = false) {

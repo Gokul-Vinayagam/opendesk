@@ -56,10 +56,9 @@ export function groupEditingTest() {
     await action(home, 'Host a group').click();
     const slot = (n: number) => home.getByRole('group', { name: 'Guest ' + n, exact: true });
     const add = action(home, 'Add guest');
-    await add.click();
-    await add.click();
+    for (let i = 2; i <= 5; i++) await add.click();
     await expect(add).toHaveCount(0);
-    await action(slot(3), 'Remove guest').click();
+    for (let i = 5; i >= 3; i--) await action(slot(i), 'Remove guest').click();
     await expect(add).toBeVisible();
     await expect(slot(1).getByLabel('Paste invitation or answer')).toHaveCount(0);
     if (browserName !== 'chromium') {

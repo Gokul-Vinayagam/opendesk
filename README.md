@@ -1,5 +1,7 @@
 # OpenDesk
 
+**Review scans and records** · Compare an OCR line with its scan and mark it verified. Export the complete review as a four-sheet XLSX, inspect records behind a PivotTable total or apply column checks before CSV and TSV sync. Review moved PowerPoint slides by slide ID and reuse supported embedded Identity-H glyphs in PDF edits. [Workflows and limits](docs/suite-advances.md#release-coverage).
+
 **Checked exports and slide movies** · Separate passing and excluded rows before making forms, slide decks or batch documents. Save the key with column rules and reuse them on reordered headings. GIF and MP4 exports follow the slide size. Review table row changes and slide layer order, edit more standard PDF fonts and keep boolean labels in Excel PivotTables. [Examples and limits across 20 areas](docs/suite-advances.md#release-coverage).
 
 **Office sync and column checks** · Link supported Word, Excel and PowerPoint packages to a device file, present a portrait or square deck and review individual slide objects or Writer headers. Use [column checks](docs/suite-advances.md#column-checks) to reuse data rules across tables, templates and forms. See [release coverage and limits](docs/suite-advances.md#release-coverage).
@@ -10,7 +12,7 @@
 
 **Protected project transfer** · In Writer, Sheets and Slides, review linked files and transfer copies in a passphrase-protected package. Live editing supports projects up to 24 MiB and sends the changed portion of the file. [Transfer guide](docs/suite-advances.md#protected-project-packages).
 
-**Edit across devices** · Pair two devices or [host a group](docs/suite-advances.md#group-editing) with up to three guests in Writer, Sheets or Slides. Each person keeps a local copy. The host forwards saved changes over direct browser connections. [Pairing, privacy and limits](docs/suite-advances.md#edit-across-devices).
+**Edit across devices** · Pair two devices or [host a group](docs/suite-advances.md#group-editing) with up to five guests in Writer, Sheets or Slides. Each person keeps a local copy. The host forwards saved changes over direct browser connections. [Pairing, privacy and limits](docs/suite-advances.md#edit-across-devices).
 
 **DOCX formatting** · Writer can recover direct font, color, highlight and paragraph styles when the text in the converted copy matches the source. Matching tables can keep solid cell fills. Check the copy before sharing.
 

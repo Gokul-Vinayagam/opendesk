@@ -51,13 +51,20 @@ export function reconcile(base: Native, mine: Native, other: Native, decisions: 
         a.length === b.length &&
         b.length === c.length &&
         a.every((n, i) => n.type === b[i].type && n.type === c[i].type);
+      const { header: h, footer: f, ...layout } = base.setup,
+        { header: lh, footer: lf, ...ll } = mine.setup,
+        { header: rh, footer: rf, ...rl } = other.setup;
       const content = same
         ? a.map((n, i) => pick('Block ' + (i + 1), n, b[i], c[i]))
         : pick('Document body', a, b, c);
       return {
         ...other,
         body: { ...pick('Document properties', shape, local, remote), content },
-        setup: pick('Page layout', base.setup, mine.setup, other.setup),
+        setup: {
+          ...pick('Page layout', layout, ll, rl),
+          header: pick('Header', h, lh, rh),
+          footer: pick('Footer', f, lf, rf),
+        },
         attachments: pick('Attachments', base.attachments, mine.attachments, other.attachments),
       };
     }
@@ -116,14 +123,19 @@ export function reconcile(base: Native, mine: Native, other: Native, decisions: 
       );
       const slides = aligned(a, b, c)
         ? a.map((slide, i) => {
-            const { items: x, ...before } = slide,
-              { items: y, ...left } = b[i],
-              { items: z, ...right } = c[i];
+            const { items: x, notes: n, comments: d, ...before } = slide,
+              { items: y, notes: m, comments: e, ...left } = b[i],
+              { items: z, notes: o, comments: f, ...right } = c[i];
             const label = 'Slide ' + (i + 1);
             const items = aligned(x, y, z)
               ? x.map((o, j) => pick(label + ' · ' + o.kind + ' ' + (j + 1), o, y[j], z[j]))
               : pick(label + ' objects', x, y, z);
-            return { ...pick(label + ' settings and notes', before, left, right), items };
+            return {
+              ...pick(label + ' settings', before, left, right),
+              notes: pick(label + ' notes', n, m, o),
+              comments: pick(label + ' comments', d, e, f),
+              items,
+            };
           })
         : pick('Slide order and content', a, b, c);
       return { ...settings, slides };

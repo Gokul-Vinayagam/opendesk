@@ -1,3 +1,4 @@
+import PivotReview from './PivotReview';
 import { useWords } from '../../lib/locale';
 import { sheetTask } from './client';
 import type { Sheet } from './model';
@@ -41,6 +42,9 @@ export default function PivotSummary({ editor }: { editor: Editor }) {
           >
             {editing ? 'Close settings' : 'Edit pivot'}
           </button>
+        )}
+        {source && !source.protected && !editor.book?.structureLocked && (
+          <PivotReview editor={editor} />
         )}
         {source && !source.protected && !editor.book?.structureLocked && (
           <button

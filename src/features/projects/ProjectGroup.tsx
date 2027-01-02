@@ -73,12 +73,12 @@ export default function ProjectGroup<T extends Native>({
           </fieldset>
         );
       })}
-      {host && slots.length < 3 && (
+      {host && slots.length < 5 && (
         <button
           type="button"
           onClick={() => {
             const id = next.current++;
-            setSlots((all) => [...all, { id, status: '' }]);
+            setSlots((all) => (all.length >= 5 ? all : [...all, { id, status: '' }]));
           }}
         >
           {t('Add guest')}

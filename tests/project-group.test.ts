@@ -187,3 +187,13 @@ it('keeps private and group codes separate and enforces host and guest roles', (
   expect(() => readCode(invite, 'host')).toThrow();
   expect(() => readCode(reply, 'guest')).toThrow();
 });
+it('delivers five independent guest edits through one host without losing cells', async () => {
+  const g = group(blankBook(), readNative);
+  for (let i = 0; i < 5; i++) await g.join();
+  g.tick();
+  for (let id = 1; id <= 5; id++) g.files[id] = edit(g.files[id], 'A' + id, 'entry ' + id);
+  g.tick(50);
+  expect(g.failures.size).toBe(0);
+  for (const b of g.files)
+    for (let id = 1; id <= 5; id++) expect(b.sheets[0].cells['A' + id].input).toBe('entry ' + id);
+});

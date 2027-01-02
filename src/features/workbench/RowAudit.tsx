@@ -6,6 +6,7 @@ import { downloadRows } from '../../lib/csvCopy';
 const ColumnChecks = lazy(() => import('./ColumnChecks'));
 const empty: Rule[] = [];
 import { partitionRows } from './audit';
+import ReviewBook from './ReviewBook';
 import CheckedRows from './CheckedRows';
 const CleanTable = lazy(() => import('./CleanTable'));
 const CompareRows = lazy(() => import('./CompareRows'));
@@ -103,6 +104,14 @@ export default function RowAudit({
           <p role="status">
             {matches.length} of {issues.length} flagged rows shown by this filter
           </p>
+          <ReviewBook
+            rows={rows}
+            names={names}
+            column={index}
+            header={header}
+            offset={offset}
+            rules={rules}
+          />
           {issues.length > 0 && (
             <CheckedRows
               passing={passing}
