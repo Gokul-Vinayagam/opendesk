@@ -67,8 +67,11 @@ export class Exchange<T extends Native> {
     private host: boolean,
     private send: (frame: string | Uint8Array<ArrayBuffer>) => void,
     private report: (status: string) => void,
+    startingCopy?: T,
   ) {
-    const doc = editor.current();
+    // Each late guest compares against the original invitation, then receives
+    // the difference between that snapshot and the host's latest saved edit.
+    const doc = startingCopy ?? editor.current();
     if (!doc) throw Error('Finish editing and save before pairing.');
     this.base = localLinks(doc);
     this.acknowledged = doc;
@@ -131,6 +134,7 @@ export class Exchange<T extends Native> {
         this.waiting = true;
         return;
       }
+      if (current.id !== this.base.id) throw Error('Project changed. Start a new session.');
       if (this.waiting) {
         this.waiting = false;
         this.status();

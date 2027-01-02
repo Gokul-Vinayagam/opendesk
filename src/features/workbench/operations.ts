@@ -50,6 +50,7 @@ export const operations = [
   'audit TSV by first column (with header)',
   'CSV to TSV',
   'remove repeated TSV headings',
+  'remove soft hyphens and zero-width spaces from TSV records',
   'pad short TSV rows',
   'collapse repeated TSV spaces',
   'fill down first TSV column',

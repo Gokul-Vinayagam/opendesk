@@ -58,12 +58,14 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
         lines = csvToTabs(lines.join('\n'));
         break;
       case 'remove repeated TSV headings':
+      case 'remove soft hyphens and zero-width spaces from TSV records':
       case 'pad short TSV rows':
       case 'collapse repeated TSV spaces': {
         const data = lines.map((line) => line.split('\t'));
         lines = cleanRows(data, 1, {
           ...defaults,
           repeated: step === 'remove repeated TSV headings',
+          artifacts: step === 'remove soft hyphens and zero-width spaces from TSV records',
           pad: step === 'pad short TSV rows',
           spaces: step === 'collapse repeated TSV spaces',
         }).output.map((row) => row.join('\t'));

@@ -5,6 +5,7 @@ export function deviceChannel<T extends Native>(
   channel: RTCDataChannel,
   host: boolean,
   report: (s: string) => void,
+  startingCopy?: T,
 ) {
   let stopped = false;
   let tick: number | undefined;
@@ -34,6 +35,7 @@ export function deviceChannel<T extends Native>(
       (status) => {
         if (!stopped) report(status);
       },
+      startingCopy,
     );
     channel.onmessage = (e) => {
       try {

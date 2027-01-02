@@ -13,9 +13,37 @@ function vector(arg: unknown): unknown[] {
     fail();
   return arg.flat();
 }
+// Validate the order while materializing normalized keys. A wrong order must
+// not silently pick a plausible price or rate from a different row.
+function sortedLookup(target: unknown, list: unknown[], mode: number, ascending: boolean) {
+  if (mode === 2 || (typeof target !== 'number' && typeof target !== 'string')) return fail();
+  const keys = list.map((value) => {
+    const key = normalize(value);
+    return typeof key === 'number' || typeof key === 'string' ? key : fail();
+  });
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (typeof key !== typeof target || (i && (ascending ? key < keys[i - 1] : key > keys[i - 1])))
+      return fail();
+  }
+  let lo = 0,
+    hi = keys.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ascending ? keys[mid] < target : keys[mid] > target) lo = mid + 1;
+    else hi = mid;
+  }
+  if (keys[lo] === target) return lo;
+  if (!mode) return -1;
+  const candidate = (mode === 1) === ascending ? lo : lo - 1;
+  return candidate < keys.length ? candidate : -1;
+}
+
 export function locate(key: unknown, list: unknown[], mode: unknown = 0, search: unknown = 1) {
-  if (![0, 1, -1, 2].includes(Number(mode)) || ![1, -1].includes(Number(search))) fail();
+  if (![0, 1, -1, 2].includes(Number(mode)) || ![1, -1, 2, -2].includes(Number(search))) fail();
   const target = normalize(key);
+  if (Math.abs(Number(search)) === 2)
+    return sortedLookup(target, list, Number(mode), Number(search) === 2);
   let best = -1;
   for (let p = 0; p < list.length; p++) {
     const i = Number(search) === -1 ? list.length - 1 - p : p;

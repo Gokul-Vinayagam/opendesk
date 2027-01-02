@@ -1,11 +1,15 @@
 import { useRef, useEffect, useState } from 'react';
+import { connectionCode, readCode, type GroupRole } from './peerCodes';
+
 export default function Peer<Revision extends { id: string }>({
   kind = 'notes',
+  group,
   direct,
   data,
   receive,
 }: {
-  kind?: 'draft' | 'notes' | 'native-v1';
+  kind?: 'draft' | 'notes' | 'native-v1' | 'native-group-v1';
+  group?: GroupRole;
   direct?: (dc: RTCDataChannel, host: boolean) => () => void;
   data: Revision[];
   receive: (r: Revision) => void;
@@ -78,7 +82,7 @@ export default function Peer<Revision extends { id: string }>({
   async function pair(offer: boolean) {
     say('Preparing connection…');
     try {
-      const remote = offer ? undefined : (JSON.parse(input) as RTCSessionDescriptionInit);
+      const remote = offer ? undefined : readCode(input, group);
       if (remote && !remote.sdp?.includes('a=candidate:')) {
         reset();
         say('The other browser provided no direct network route. Try a local network.');
@@ -168,7 +172,7 @@ export default function Peer<Revision extends { id: string }>({
             say('No direct network route is available. Try a local network.');
             return;
           }
-          set(JSON.stringify(peer.localDescription));
+          set(connectionCode(peer.localDescription, group));
           say(
             offer
               ? 'Give the invitation to the other person.'
@@ -186,9 +190,15 @@ export default function Peer<Revision extends { id: string }>({
   if (typeof RTCPeerConnection === 'undefined') return null;
   return (
     <details open={direct ? true : undefined}>
-      <summary>Pair with another device · optional</summary>
+      <summary>
+        {group
+          ? group === 'host'
+            ? 'Invite a guest'
+            : 'Connect to the host'
+          : 'Pair with another device · optional'}
+      </summary>
       <p>
-        Pair with one trusted person on a reachable network.{' '}
+        {!group && 'Pair with one trusted person on a reachable network. '}
         {!direct &&
           'Both rooms share their entire revision histories, including removed text. Use fresh rooms for private work.'}{' '}
         Connection codes may contain network addresses. Transfer them privately. No relay server.
@@ -196,7 +206,9 @@ export default function Peer<Revision extends { id: string }>({
       <p role="status">{status}</p>
       {!open && (
         <>
-          {!output && <button onClick={() => void pair(true)}>Create invitation</button>}
+          {group !== 'guest' && !output && (
+            <button onClick={() => void pair(true)}>Create invitation</button>
+          )}
           {output && (
             <label>
               Your connection code
@@ -209,19 +221,24 @@ export default function Peer<Revision extends { id: string }>({
               />
             </label>
           )}
-          <label>
-            Paste invitation or answer
-            <textarea
-              aria-label="Paste invitation or answer"
-              rows={2}
-              value={input}
-              onChange={(e) => paste(e.target.value)}
-              maxLength={32000}
-            />
-          </label>
-          <button disabled={!input.trim()} onClick={() => void pair(false)}>
-            Accept code and share
-          </button>
+          {(group !== 'host' || output) && (
+            <>
+              {' '}
+              <label>
+                Paste invitation or answer
+                <textarea
+                  aria-label="Paste invitation or answer"
+                  rows={2}
+                  value={input}
+                  onChange={(e) => paste(e.target.value)}
+                  maxLength={32000}
+                />
+              </label>
+              <button disabled={!input.trim()} onClick={() => void pair(false)}>
+                Accept code and share
+              </button>
+            </>
+          )}
         </>
       )}
       <button onClick={reset}>Disconnect</button>
