@@ -1,8 +1,12 @@
+import { correctionList } from './correctionList';
 export type CleanOptions = {
   column: number;
   find: string;
   value: string;
   whole: boolean;
+  pairs: string;
+  unicode: boolean;
+  onlyColumn: boolean;
   artifacts: boolean;
   trim: boolean;
   spaces: boolean;
@@ -17,6 +21,9 @@ export const defaults: CleanOptions = {
   find: '',
   value: '',
   whole: true,
+  pairs: '',
+  unicode: false,
+  onlyColumn: false,
   artifacts: false,
   trim: false,
   spaces: false,
@@ -36,7 +43,11 @@ export function cleanRows(rows: string[][], header: number, options: CleanOption
   const width = rows.reduce((n, r) => Math.max(n, r.length), 0);
   if (width > 100 || rows.length > 8000 || rows.length * width > 50000)
     throw Error('Limit the preview to 8,000 rows, 100 columns and 50,000 cells.');
-  const headings = output.map(heading);
+  const headings = o.repeated && header ? rows.map(heading) : [];
+  const first = headings.slice(0, header);
+  const pairs = correctionList(o.pairs, o.unicode);
+  if (pairs.size && o.find)
+    throw Error('Use either a correction list or a single search. Clear the other first.');
   let last = '',
     size = 0;
   for (let i = header; i < rows.length; i++) {
@@ -44,21 +55,26 @@ export function cleanRows(rows: string[][], header: number, options: CleanOption
     if (
       o.repeated &&
       header &&
-      headings.every((h, j) => rows[i + j] && heading(rows[i + j]) === h)
+      rows[i + header - 1] &&
+      headings[i] === headings[0] &&
+      first.every((v, j) => headings[i + j] === v)
     ) {
       for (let j = 0; j < header; j++) changes.push({ index: i + j, before: rows[i + j] });
       i += header - 1;
       last = '';
       continue;
     }
-    const row = source.map((v) => {
+    const row = source.map((raw, j) => {
+      if (o.onlyColumn && j !== o.column) return raw;
+      const v = o.unicode ? raw.normalize() : raw;
       const input = o.artifacts ? v.replace(/[\u00ad\u200b]/g, '') : v;
       const text = o.spaces ? input.replace(/[ \u00a0]+/g, ' ') : input;
       return o.trim ? text.trim() : text;
     });
     if (o.pad) while (row.length < width) row.push('');
     const cell = row[o.column];
-    if (o.find && cell !== undefined) {
+    if (cell !== undefined && pairs.has(cell)) row[o.column] = pairs.get(cell)!;
+    else if (o.find && cell !== undefined) {
       if (o.whole) {
         if (cell === o.find) row[o.column] = o.value;
       } else {
@@ -110,6 +126,7 @@ export function reviewedRows(
   });
   return {
     output,
+    chosen,
     affected: chosen.size,
     removed: source.length - output.length,
     tooLarge: size > 550000,

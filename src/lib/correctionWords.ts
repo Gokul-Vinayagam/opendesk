@@ -1,6 +1,13 @@
 import { deviceWords } from './deviceWords';
 export const correctionWords = {
   ...deviceWords,
+  'Use a correction list': ['திருத்தப் பட்டியலைப் பயன்படுத்து', 'सुधार सूची का उपयोग करें'],
+  'Original and replacement values': ['அசல் மற்றும் மாற்று மதிப்புகள்', 'मूल और बदले हुए मान'],
+  'Normalize Unicode text': ['யூனிகோடு உரையைச் சீராக்கு', 'यूनिकोड पाठ को सामान्य करें'],
+  'Limit text cleanup to the correction column': [
+    'தேர்ந்தெடுத்த நெடுவரிசையில் மட்டும் உரையைச் சீராக்கு',
+    'केवल चुने हुए स्तंभ का पाठ साफ़ करें',
+  ],
   'Apply correction to row': ['வரிசையில் திருத்தத்தைப் பயன்படுத்து', 'पंक्ति में सुधार लागू करें'],
   'Select all corrections': ['எல்லாத் திருத்தங்களையும் தேர்ந்தெடு', 'सभी सुधार चुनें'],
   'Clear correction selection': ['திருத்தத் தேர்வுகளை நீக்கு', 'सभी सुधार अचयनित करें'],

@@ -89,6 +89,7 @@ async function editPage(doc: PDFDocument, change: Replacement, faces: Faces, sel
       const lines = stream.split(/\r?\n/);
       for (const [line, raw] of lines.entries()) {
         const op = raw.trim();
+        if (op.endsWith(' BDC')) continue; // contentLines admits only a balanced MCID tag.
         if (op === 'BT') {
           if (inside) refuse();
           inside = true;

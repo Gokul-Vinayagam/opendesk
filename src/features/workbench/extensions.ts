@@ -59,6 +59,7 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
         break;
       case 'remove repeated TSV headings':
       case 'remove soft hyphens and zero-width spaces from TSV records':
+      case 'normalize Unicode in TSV records':
       case 'pad short TSV rows':
       case 'collapse repeated TSV spaces': {
         const data = lines.map((line) => line.split('\t'));
@@ -66,6 +67,7 @@ export function applyExtension(source: string, ext: Extension, terms = '', pairs
           ...defaults,
           repeated: step === 'remove repeated TSV headings',
           artifacts: step === 'remove soft hyphens and zero-width spaces from TSV records',
+          unicode: step === 'normalize Unicode in TSV records',
           pad: step === 'pad short TSV rows',
           spaces: step === 'collapse repeated TSV spaces',
         }).output.map((row) => row.join('\t'));

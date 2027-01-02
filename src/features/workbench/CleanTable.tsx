@@ -8,6 +8,8 @@ import { useWords } from '../../lib/locale';
 import { saveReview } from './saveReview';
 type Review = ReturnType<typeof cleanRows> & { source: string[][]; header: number };
 const settings = [
+  ['onlyColumn', 'Limit text cleanup to the correction column'],
+  ['unicode', 'Normalize Unicode text'],
   ['artifacts', 'Remove soft hyphens and zero-width spaces'],
   ['trim', 'Trim cell edges'],
   ['spaces', 'Collapse repeated spaces'],
@@ -81,7 +83,7 @@ export default function CleanTable({
     lock(true);
     try {
       if (apply && action) {
-        action.apply(selected.output);
+        action.apply(selected.output, selected.chosen);
         reset();
       } else link(await saveReview(selected.output, header));
     } catch (e) {
@@ -136,6 +138,23 @@ export default function CleanTable({
           />
           Match the whole cell
         </label>
+        <details>
+          <summary>{t('Use a correction list')}</summary>
+          <p>
+            Paste up to 500 tab-separated pairs, one per line, without headings. Leave Find in
+            column empty. Each whole cell is matched once after text cleanup. A blank replacement
+            clears it.
+          </p>
+          <label>
+            {t('Original and replacement values')}
+            <textarea
+              rows={4}
+              maxLength={50000}
+              value={options.pairs}
+              onChange={(e) => change({ pairs: e.target.value })}
+            />
+          </label>
+        </details>
         {settings.map(([key, label]) =>
           key === 'repeated' && !header ? null : (
             <label key={key}>

@@ -1,3 +1,5 @@
+import { pptxFrame } from './pptxFrame';
+import { framedImage, framedText } from './stillFrame';
 import html2canvas from 'html2canvas';
 import { positionedText } from '../writer/pagination';
 import { addInvisibleText } from '../ocr/invisibleText';
@@ -59,14 +61,22 @@ async function pageCanvas(element: HTMLElement, signal: AbortSignal, width = 128
     logging: false,
   });
 }
-export async function pageImage(element: HTMLElement, signal: AbortSignal) {
-  const c = await pageCanvas(element, signal);
+async function pageImage(
+  element: HTMLElement,
+  signal: AbortSignal,
+  frame: ReturnType<typeof pptxFrame>,
+  background: string,
+) {
+  const source = await pageCanvas(element, signal);
+  let c = source;
   try {
     signal.throwIfAborted();
+    c = framedImage(source, frame, background);
     return await new Promise<Blob>((resolve, reject) =>
       c.toBlob((b) => (b ? resolve(b) : reject(new Error('Image export failed.'))), 'image/png'),
     );
   } finally {
+    source.width = source.height = 0;
     c.width = 0;
     c.height = 0;
   }
@@ -110,17 +120,20 @@ export async function exportImage(
   signal.throwIfAborted();
   const root = createRoot(host);
   try {
-    flushSync(() =>
-      root.render(createElement(Stage, { slide: visibleSlide(d, s), readonly: true })),
-    );
+    const slide = visibleSlide(d, s),
+      frame = pptxFrame(d);
+    if (d.restoreFrame) slide.items.forEach(frame.position);
+    flushSync(() => root.render(createElement(Stage, { slide, readonly: true })));
     const element = host.querySelector<HTMLElement>('.slide-stage')!;
-    const b = await pageImage(element, signal);
+    const b = await pageImage(element, signal, frame, slide.background);
     signal.throwIfAborted();
     if (pdf) {
       const image = await pdf.embedPng(await b.arrayBuffer());
-      const page = pdf.addPage([960, 540]);
-      page.drawImage(image, { x: 0, y: 0, width: 960, height: 540 });
-      addInvisibleText(pdf, page, positionedText(element), 960 / element.clientWidth);
+      const width = frame.width * 72,
+        height = frame.height * 72;
+      const page = pdf.addPage([width, height]);
+      page.drawImage(image, { x: 0, y: 0, width, height });
+      addInvisibleText(pdf, page, framedText(positionedText(element), frame), 0.75);
     }
     return b;
   } finally {

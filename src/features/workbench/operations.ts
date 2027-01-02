@@ -51,6 +51,7 @@ export const operations = [
   'CSV to TSV',
   'remove repeated TSV headings',
   'remove soft hyphens and zero-width spaces from TSV records',
+  'normalize Unicode in TSV records',
   'pad short TSV rows',
   'collapse repeated TSV spaces',
   'fill down first TSV column',

@@ -17,11 +17,11 @@ export function Build() {
     return (
       <>
         <p>
-          Set the PPTX page size. Other exports and the editor use the 16:9 canvas. Objects keep
-          their proportions.
+          Set the page size for PPTX, ODP, PDF and PNG. The editor, playback and movies use the 16:9
+          canvas. Objects keep their proportions.
         </p>
         <label>
-          PPTX proportions
+          Slide proportions
           <select
             value={ratio}
             onChange={(e) => {

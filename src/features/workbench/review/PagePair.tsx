@@ -43,14 +43,26 @@ function Page({ blob, page, label }: { blob: Blob; page: number; label: string }
 export default function PagePair({
   pair,
   page,
+  before,
+  after,
 }: {
   pair: { left: Blob; right: Blob };
   page: number;
+  before: string;
+  after: string;
 }) {
   return (
     <div className="pair">
-      <Page label="Workspace page" blob={pair.left} page={page} />
-      <Page label="Incoming page" blob={pair.right} page={page} />
+      {before ? (
+        <Page label="Workspace page" blob={pair.left} page={page} />
+      ) : (
+        <p>No workspace page. Select to append.</p>
+      )}
+      {after ? (
+        <Page label="Incoming page" blob={pair.right} page={page} />
+      ) : (
+        <p>No incoming page. Select to remove.</p>
+      )}
     </div>
   );
 }

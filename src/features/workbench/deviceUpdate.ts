@@ -6,16 +6,19 @@ export function changesSince(base: string, device: string, local: string) {
   if (device === base) return 'Workspace changed';
   return local === base ? 'Device changed' : 'Both copies changed';
 }
-export async function compare({ handle, id, base }: Binding) {
-  const local = await getFile(id);
+export async function compare({ handle, id, base }: Binding, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const [local, file] = await Promise.all([getFile(id), handle.getFile()]);
+  signal?.throwIfAborted();
   if (!local) throw Error('Local file removed.');
-  const file = await handle.getFile(),
-    device = await digest(file),
-    hash = await digest(local.blob);
+  const device = await digest(file);
+  signal?.throwIfAborted();
+  const hash = await digest(local.blob);
+  signal?.throwIfAborted();
   return { state: changesSince(base, device, hash), file, device, local, hash };
 }
 export async function pushUpdate(binding: Binding, reviewed?: string, signal?: AbortSignal) {
-  const { state, local, hash } = await compare(binding);
+  const { state, local, hash } = await compare(binding, signal);
   signal?.throwIfAborted();
   if (state !== 'Workspace changed' || (reviewed && reviewed !== hash))
     throw Error('Device content changed or already matches. Check both versions first.');
@@ -25,15 +28,13 @@ export async function pushUpdate(binding: Binding, reviewed?: string, signal?: A
       throw Error('The device file changed. Update stopped.');
     signal?.throwIfAborted();
     await writer.write(local.blob);
-    if (reviewed) {
-      const latest = await getFile(binding.id);
-      if (
-        !latest ||
-        (await digest(latest.blob)) !== hash ||
-        (await digest(await binding.handle.getFile())) !== binding.base
-      )
-        throw Error('Files changed during sync. Review both copies.');
-    }
+    const latest = await getFile(binding.id);
+    if (
+      !latest ||
+      (await digest(latest.blob)) !== hash ||
+      (await digest(await binding.handle.getFile())) !== binding.base
+    )
+      throw Error('Files changed during sync. Review both copies.');
     signal?.throwIfAborted();
     await writer.close();
   } catch (e) {
@@ -49,7 +50,7 @@ export function supportsPull(name: string) {
   return /\.(txt|md|csv|tsv|odt|rtf|opendoc|opensheet|openslides)$/i.test(name);
 }
 export async function pullUpdate(binding: Binding, reviewed: string, signal?: AbortSignal) {
-  const { state, local, device, file } = await compare(binding);
+  const { state, local, device, file } = await compare(binding, signal);
   if (state !== 'Device changed' || device !== reviewed)
     throw Error('Content changed since the check. Review both versions again.');
   if (
@@ -57,16 +58,16 @@ export async function pullUpdate(binding: Binding, reviewed: string, signal?: Ab
     file.name.split('.').at(-1)?.toLowerCase() !== local.name.split('.').at(-1)?.toLowerCase()
   )
     throw Error('Use a separate copy for different file types.');
-  const blob = new Blob([await file.arrayBuffer()], { type: local.type });
+  const bytes = await file.arrayBuffer();
+  signal?.throwIfAborted();
+  const blob = new Blob([bytes], { type: local.type });
   if ((await digest(blob)) !== device) throw Error('Device changed while reading.');
   const binary = /\.(rtf|odt)$/i.test(local.name);
   if (binary) {
     const { importWriter } = await import('../writer/import');
-    await importWriter(new File([blob], local.name), new AbortController().signal);
+    await importWriter(new File([blob], local.name), signal ?? new AbortController().signal);
   }
-  const text = binary
-    ? ''
-    : new TextDecoder('utf-8', { fatal: true }).decode(await blob.arrayBuffer());
+  const text = binary ? '' : new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   const project = /\.opendoc$/i.test(local.name)
     ? (await import('../writer/model')).readWriter(text)
     : /\.opensheet$/i.test(local.name)

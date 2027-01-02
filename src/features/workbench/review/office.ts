@@ -1,3 +1,4 @@
+import { alignRuns } from './alignRuns';
 import { loadOffice } from '../../files/officeCopy';
 import { textRuns, writeCopy, type Changes, type Source } from '../../slides/preserve';
 import { Review, type Job } from './plan';
@@ -7,6 +8,7 @@ export async function office(job: Job, signal: AbortSignal) {
     b = await open(job.right);
   const r = new Review(job);
   const changes: Changes = new Map();
+  let skipped = 0;
   const cells = a.format === 'xlsx';
   const label = (s: Source, i: number) => s.labels?.[i] ?? 'Slide ' + (i + 1);
   const lookup = new Map(b.paths.map((_, i) => [label(b, i), i]));
@@ -14,12 +16,17 @@ export async function office(job: Job, signal: AbortSignal) {
     signal.throwIfAborted();
     const part = label(a, i),
       j = lookup.get(part);
-    if (j === undefined) continue;
+    if (j === undefined) {
+      skipped++;
+      continue;
+    }
     const x = textRuns(a, i),
       y = textRuns(b, j);
-    if (!cells && x.length !== y.length) continue;
+
     const key = (v: (typeof x)[number]) => (cells ? v.name : String(v.index));
-    const map = new Map(y.map((v) => [key(v), v]));
+    const aligned = cells ? undefined : alignRuns(x, y);
+    skipped += aligned?.skipped ?? 0;
+    const map = aligned?.matched ?? new Map(y.map((v) => [key(v), v]));
     const edits = new Map<number, string>();
     for (const v of x) {
       const alt = map.get(key(v));
@@ -33,7 +40,8 @@ export async function office(job: Job, signal: AbortSignal) {
   return r.result(
     cells
       ? 'Matches editable cells by visible sheet, address and type. Workspace formulas and styles stay in place.'
-      : 'Matches editable text runs by position in corresponding parts with equal run counts. Check alignment. Workspace artwork and formatting stay in place.',
+      : 'Unchanged text anchors the comparison. Check alignment before choosing replacements. Workspace artwork and formatting stay in place. Unmatched parts, runs or groups skipped · ' +
+          skipped,
     job.chosen ? await writeCopy(a, changes, signal) : undefined,
   );
 }

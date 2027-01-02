@@ -1,6 +1,10 @@
 import type { Book, Results } from '../sheets/model';
 import { incomingRows } from './incoming';
-export type TableAction = { keep?: boolean; label: string; apply: (rows: string[][]) => void };
+export type TableAction = {
+  keep?: boolean;
+  label: string;
+  apply: (rows: string[][], changes?: ReadonlyMap<number, string[] | undefined>) => void;
+};
 export type TableInput = { raw: string; csv: boolean };
 export function asTabs(rows: string[][], max = 500000) {
   if (rows.some((row) => row.some((v) => /[\t\r\n]/.test(v))))
