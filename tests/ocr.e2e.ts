@@ -76,6 +76,12 @@ test('real OCR, corrections, multilingual searchable PDF and all exports persist
       ),
     )
     .toBe(255);
+  const zoom = page.getByLabel('Enlarge scan line');
+  await zoom.check();
+  expect(
+    await page.locator('.ocr-line-review').evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await zoom.uncheck();
   await page.getByRole('button', { name: 'Mark as verified' }).first().click();
   await expect(page.getByLabel('Project save status')).toHaveText('Saved');
   await page.getByLabel('Show verified lines').check();

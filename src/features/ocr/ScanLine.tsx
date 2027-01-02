@@ -1,8 +1,11 @@
 import { useRef, useState, useEffect } from 'react';
+import { useWords } from '../../lib/locale';
 import { getAsset } from './assets';
 import type { OcrPage } from './types';
 
 export default function ScanLine({ page, index }: { page: OcrPage; index: number }) {
+  const t = useWords(),
+    [zoom, enlarge] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [error, say] = useState('');
   const line = page.lines?.[index],
@@ -42,16 +45,24 @@ export default function ScanLine({ page, index }: { page: OcrPage; index: number
     };
   }, [line, id, page.width, page.height]);
   return (
-    <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+    <div className="ocr-line-crop">
       {error ? (
         <p role="alert">{error}</p>
       ) : (
-        <canvas
-          ref={canvas}
-          role="img"
-          aria-label={'Processed scan · Page ' + page.number + ' · Line ' + (index + 1)}
-          style={{ maxWidth: 'none', display: 'block' }}
-        />
+        <>
+          <label>
+            <input type="checkbox" checked={zoom} onChange={(e) => enlarge(e.target.checked)} />
+            {t('Enlarge scan line')}
+          </label>
+          <div style={{ overflowX: 'auto', maxWidth: '100%', contain: 'inline-size' }}>
+            <canvas
+              ref={canvas}
+              role="img"
+              aria-label={'Processed scan · Page ' + page.number + ' · Line ' + (index + 1)}
+              style={{ maxWidth: zoom ? 'none' : '100%', height: 'auto', display: 'block' }}
+            />
+          </div>
+        </>
       )}
       {!!line?.words.length && (
         <p style={{ overflowWrap: 'anywhere' }}>

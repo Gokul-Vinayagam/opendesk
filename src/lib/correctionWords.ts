@@ -1,6 +1,7 @@
 import { deviceWords } from './deviceWords';
 export const correctionWords = {
   ...deviceWords,
+  'Enlarge scan line': ['வரியைப் பெரிதாக்கு', 'स्कैन पंक्ति बड़ी करें'],
   'Remove checks': ['சரிபார்ப்புகளை நீக்கு', 'जाँच हटाएँ'],
   'Download review workbook': [
     'சரிபார்ப்புப் பணிப்புத்தகத்தைப் பதிவிறக்கு',

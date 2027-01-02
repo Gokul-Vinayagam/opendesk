@@ -1,3 +1,4 @@
+import './scanLine.css';
 import { useMemo, useState } from 'react';
 import { useWords } from '../../lib/locale';
 import type { OcrProject } from './types';
@@ -32,7 +33,7 @@ export default function Uncertain({
         Check the lowest word or line confidence first. Corrections keep the original coordinates
         and scanned image.
       </p>
-      <fieldset disabled={disabled}>
+      <fieldset className="ocr-line-review" disabled={disabled}>
         <label>
           <input
             type="checkbox"
